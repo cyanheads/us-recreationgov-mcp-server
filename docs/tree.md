@@ -1,6 +1,6 @@
 # us-recreationgov-mcp-server - Directory Structure
 
-Generated on: 2026-12-22 19:53:38
+Generated on: 2026-12-22 20:02:18
 
 ```text
 us-recreationgov-mcp-server/
@@ -27,6 +27,7 @@ us-recreationgov-mcp-server/
 │   ├── booking-history.json.gz
 │   └── us-states.json.gz
 ├── changelog/
+│   ├── 0.1.x/
 │   └── template.md
 ├── docs/
 │   └── design.md
@@ -373,6 +374,7 @@ us-recreationgov-mcp-server/
 ├── biome.json
 ├── bun.lock
 ├── bunfig.toml
+├── CHANGELOG.md
 ├── CLAUDE.md
 ├── devcheck.config.json
 ├── Dockerfile
