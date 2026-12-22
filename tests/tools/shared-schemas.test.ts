@@ -1,0 +1,258 @@
+/**
+ * @fileoverview Tests for the inputs the tools share, as the values models and
+ * form clients send them: blank, padded, repeated, numbers for text, and arrays
+ * as JSON strings.
+ * @module tests/tools/shared-schemas.test
+ */
+
+import { z } from '@cyanheads/mcp-ts-core';
+import { describe, expect, it } from 'vitest';
+import {
+  choice,
+  choiceList,
+  idList,
+  monthList,
+  nearSchema,
+  optionalId,
+  optionalText,
+  siteFilterInputs,
+  toRig,
+} from '@/mcp-server/tools/definitions/_shared-schemas.js';
+import { findCampgroundsTool } from '@/mcp-server/tools/definitions/find-campgrounds.tool.js';
+import { findCampsitesTool } from '@/mcp-server/tools/definitions/find-campsites.tool.js';
+import { listReferenceTool } from '@/mcp-server/tools/definitions/list-reference.tool.js';
+import { call, useDirectory } from './harness.js';
+
+const accepts = (schema: z.ZodType, value: unknown) => schema.safeParse(value).success;
+
+describe('idList', () => {
+  const upToThree = idList(1, 3, 'IDs.');
+  const optional = idList(0, 3, 'IDs.');
+
+  it.each<[what: string, sent: unknown, ids: string[]]>([
+    ['padded IDs', [' 1 ', '2\n'], ['1', '2']],
+    ['blanks among IDs', ['1', '', '  '], ['1']],
+    ['repeats, by what they come to', ['1', 1, ' 1'], ['1']],
+    ['numbers', [232147, 7], ['232147', '7']],
+    ['one ID on its own', '1', ['1']],
+    ['one number on its own', 1, ['1']],
+    ['the largest whole number JSON keeps', [Number.MAX_SAFE_INTEGER], ['9007199254740991']],
+    ['more than the maximum before repeats go', ['1', '2', '3', '3', ''], ['1', '2', '3']],
+    ['IDs that aren’t numbers', ['AP22173', 'a-b'], ['AP22173', 'a-b']],
+  ])('reads %s', (_what, sent, ids) => {
+    expect(upToThree.parse(sent)).toEqual(ids);
+  });
+
+  it.each<[what: string, sent: unknown]>([
+    ['more than the maximum', ['1', '2', '3', '4']],
+    ['nothing', undefined],
+    ['an empty list', []],
+    ['only blanks', ['', ' ']],
+    ['a number too large to be exact', [Number.MAX_SAFE_INTEGER + 1]],
+    ['part of a number', [1.5]],
+    ['an object', [{ id: '1' }]],
+    ['null', [null]],
+  ])('refuses %s', (_what, sent) => {
+    expect(accepts(upToThree, sent)).toBe(false);
+  });
+
+  it('is empty when it is optional and holds none', () => {
+    for (const sent of [undefined, [], [''], ' ']) expect(optional.parse(sent)).toEqual([]);
+    expect(accepts(optional, ['1', '2', '3', '4'])).toBe(false);
+  });
+});
+
+describe('text and choices', () => {
+  it('trims text, and reads a blank as unset', () => {
+    const text = optionalText('Text.');
+    expect(text.parse('  Loop A ')).toBe('Loop A');
+    for (const blank of ['', ' \n', undefined]) expect(text.parse(blank)).toBeUndefined();
+    expect(accepts(text, 5)).toBe(false);
+  });
+
+  it('takes a number for an ID', () => {
+    const id = optionalId('ID.');
+    expect(id.parse(1092)).toBe('1092');
+    expect(id.parse(' 1092 ')).toBe('1092');
+    expect(id.parse('')).toBeUndefined();
+  });
+
+  it('folds case, spaces, and hyphens in a choice', () => {
+    const types = choiceList(['tent_only', 'walk_in'], 'Types.');
+    expect(types.parse(['Tent Only', 'tent-only', ' TENT_ONLY ', 'walk - in', ''])).toEqual([
+      'tent_only',
+      'walk_in',
+    ]);
+    expect(types.parse('Walk-In')).toEqual(['walk_in']);
+    for (const none of [undefined, [], ['', ' ']]) expect(types.parse(none)).toEqual([]);
+    expect(accepts(types, ['tent_only', 'cave'])).toBe(false);
+
+    const usage = choice(['overnight', 'day'], 'overnight', 'Usage.');
+    expect(usage.parse(' DAY ')).toBe('day');
+    for (const blank of [undefined, '']) expect(usage.parse(blank)).toBe('overnight');
+    expect(accepts(usage, 'night')).toBe(false);
+  });
+
+  it('reads months from 1 to 12, as text or numbers', () => {
+    const months = monthList('Months.');
+    expect(months.parse([7, '7', ' 08 ', ''])).toEqual([7, 8]);
+    expect(months.parse(12)).toEqual([12]);
+    expect(months.parse(undefined)).toEqual([]);
+    for (const bad of [0, 13, 'July', 7.5]) expect(accepts(months, [bad])).toBe(false);
+  });
+});
+
+describe('near', () => {
+  const at = (fields: object) => accepts(nearSchema, { latitude: 35, longitude: -111, ...fields });
+
+  it('defaults to 50 miles and stays on the globe', () => {
+    expect(nearSchema.parse({ latitude: 35, longitude: -111 })?.radius_miles).toBe(50);
+    for (const latitude of [90, -90]) expect(at({ latitude })).toBe(true);
+    for (const longitude of [180, -180]) expect(at({ longitude })).toBe(true);
+    for (const latitude of [90.01, -90.01]) expect(at({ latitude })).toBe(false);
+    for (const longitude of [180.01, -180.01]) expect(at({ longitude })).toBe(false);
+    expect(at({ radius_miles: 0.1 })).toBe(true);
+    for (const radius_miles of [0, -5, Number.POSITIVE_INFINITY]) {
+      expect(at({ radius_miles })).toBe(false);
+    }
+  });
+
+  it('needs both coordinates', () => {
+    expect(accepts(nearSchema, { latitude: 35 })).toBe(false);
+    expect(accepts(nearSchema, undefined)).toBe(true);
+  });
+});
+
+describe('site filters', () => {
+  const site = z.object(siteFilterInputs);
+
+  it('takes the amperages sites have', () => {
+    for (const min_amps of [15, 20, 30, 50]) expect(accepts(site, { min_amps })).toBe(true);
+    for (const min_amps of [0, 25, 100]) expect(accepts(site, { min_amps })).toBe(false);
+  });
+
+  it('takes whole numbers of people from 1', () => {
+    for (const min_people of [1, 200]) expect(accepts(site, { min_people })).toBe(true);
+    for (const min_people of [0, -1, 2.5]) expect(accepts(site, { min_people })).toBe(false);
+  });
+
+  it('takes a rig of a known type with lengths above 0', () => {
+    expect(accepts(site, { rig: { type: 'van', length_ft: 18.5 } })).toBe(true);
+    for (const rig of [
+      { type: 'boat', length_ft: 20 },
+      { type: 'van', length_ft: 0 },
+      { type: 'van', length_ft: 20, combined_length_ft: -1 },
+      { length_ft: 20 },
+    ]) {
+      expect(accepts(site, { rig })).toBe(false);
+    }
+  });
+});
+
+describe('toRig', () => {
+  const reasonFor = (rig: Parameters<typeof toRig>[0]) => {
+    try {
+      toRig(rig);
+    } catch (error) {
+      return (error as { data?: { reason?: string } }).data?.reason;
+    }
+    return;
+  };
+
+  it('needs a length for every type but a tent', () => {
+    expect(toRig(undefined)).toBeUndefined();
+    expect(toRig({ type: 'tent' })).toEqual({ type: 'tent' });
+    for (const type of [
+      'van',
+      'truck_camper',
+      'popup',
+      'trailer',
+      'fifth_wheel',
+      'motorhome',
+    ] as const) {
+      expect(reasonFor({ type })).toBe('rig_length_missing');
+      expect(reasonFor({ type, combined_length_ft: 40 })).toBe('rig_length_missing');
+      expect(toRig({ type, length_ft: 20 })).toEqual({ type, lengthFt: 20 });
+    }
+  });
+
+  it('takes a hitched length no shorter than the rig', () => {
+    const rig = { type: 'trailer', length_ft: 30 } as const;
+    expect(toRig({ ...rig, combined_length_ft: 30 })).toEqual({
+      type: 'trailer',
+      lengthFt: 30,
+      combinedFt: 30,
+    });
+    expect(reasonFor({ ...rig, combined_length_ft: 29.9 })).toBe('combined_length_too_short');
+  });
+
+  it('leaves a hitched length out of a tent', () => {
+    expect(toRig({ type: 'tent', length_ft: 10, combined_length_ft: 30 })).toEqual({
+      type: 'tent',
+      lengthFt: 10,
+    });
+  });
+});
+
+describe('through a tool', () => {
+  useDirectory();
+  const LOOK_ROCK = '10207636';
+
+  it.each<[what: string, facility_ids: unknown]>([
+    ['a JSON string of text', '["10207636","258617"]'],
+    ['a JSON string of numbers', '[10207636, 258617]'],
+    ['numbers', [10207636, 258617]],
+    ['a padded JSON string with a blank and a repeat', ' ["10207636", "", " 258617 ", 258617] '],
+  ])('reads IDs sent as %s', async (_what, facility_ids) => {
+    const { data } = await call(findCampsitesTool, { facility_ids } as never);
+    expect(data.per_facility.map(({ facility_id, found }) => [facility_id, found])).toEqual([
+      [LOOK_ROCK, true],
+      ['258617', true],
+    ]);
+  });
+
+  it('reads choices sent as a JSON string', async () => {
+    const input = { hookups: '["Electric","water"]', site_types: '["rv"]' };
+    const { data } = await call(findCampgroundsTool, input as never);
+    expect(data.applied_filters).toMatchObject({
+      hookups: ['electric', 'water'],
+      site_types: ['rv'],
+    });
+    expect(data.campgrounds.map(({ facility_id }) => facility_id)).toEqual([LOOK_ROCK]);
+  });
+
+  it('treats a form’s untouched fields as unset', async () => {
+    const blank = { query: '', state: ' ', agency: '', area_id: '', activity: '', usage: '' };
+    const { data } = await call(findCampgroundsTool, {
+      ...blank,
+      hookups: [],
+      site_types: [''],
+    } as never);
+    expect(data.total).toBe(11);
+    expect(data.applied_filters).toEqual({ usage: 'overnight' });
+  });
+});
+
+describe('what a client is told', () => {
+  /** The properties of a tool's published input schema. */
+  const published = (input: z.ZodType) => {
+    const { properties = {}, required = [] } = z.toJSONSchema(input, { io: 'input' });
+    return { properties: properties as Record<string, Record<string, unknown>>, required };
+  };
+
+  it('requires only what a call can’t go without', () => {
+    expect(published(findCampgroundsTool.input).required).toEqual([]);
+    expect(published(findCampsitesTool.input).required).toEqual(['facility_ids']);
+    expect(published(listReferenceTool.input).required).toEqual(['topic']);
+  });
+
+  it('publishes the bounds a caller can hit, and no maximum it would lower', () => {
+    const { properties } = published(findCampsitesTool.input);
+    expect(properties.facility_ids).toMatchObject({ type: 'array', minItems: 1, maxItems: 10 });
+    expect(properties.limit).toMatchObject({ type: 'integer', minimum: 1, default: 25 });
+    expect(properties.limit).not.toHaveProperty('maximum');
+    expect(properties.offset).toMatchObject({ type: 'integer', minimum: 0, default: 0 });
+    expect(properties.min_people).toMatchObject({ type: 'integer', minimum: 1 });
+    expect(published(listReferenceTool.input).properties.limit).toMatchObject({ default: 100 });
+  });
+});

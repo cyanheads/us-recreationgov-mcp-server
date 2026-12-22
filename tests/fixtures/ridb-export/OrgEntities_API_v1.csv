@@ -1,0 +1,36 @@
+EntityID,OrgID,EntityType
+10004589,130,Campground
+10060971,128,Campground
+10158475,131,Campground
+10207636,128,Campground
+1024,131,Rec Area
+10314707,131,Campground
+1050,131,Rec Area
+1052,131,Rec Area
+1064,131,Rec Area
+1085,131,Rec Area
+1092,131,Rec Area
+130,129,Rec Area
+16822,131,Rec Area
+232147,131,Campground
+232447,128,Campground
+233260,131,Permit
+233273,131,Permit
+233396,131,Permit
+233552,130,Campground
+234640,128,Ticket Facility
+238992,131,Campground
+239049,131,Campground
+250001,129,Campground
+256494,131,Facility
+258617,128,Campground
+2616,128,Rec Area
+2649,128,Rec Area
+273,130,Rec Area
+2739,128,Rec Area
+2818,128,Rec Area
+2907,128,Rec Area
+2991,128,Rec Area
+3120,126,Rec Area
+445863,131,Permit
+450,130,Rec Area

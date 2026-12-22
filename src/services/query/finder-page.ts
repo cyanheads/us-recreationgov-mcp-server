@@ -1,0 +1,96 @@
+/**
+ * @fileoverview One page of a finder whose filters all run in SQL: the records
+ * on it, the counts around it, and what the caller should know. The finder then
+ * reads the full rows of the page.
+ * @module services/query/finder-page
+ */
+
+import type { Directory } from '@/services/directory/directory-store.js';
+import {
+  type AppliedFilters,
+  type Candidate,
+  type Finder,
+  type PlaceFilters,
+  readCandidates,
+  readNearMisses,
+  type SortedBy,
+  sortedBy,
+  sortOut,
+} from './filters.js';
+import {
+  asNearMisses,
+  describeHidden,
+  describePastEnd,
+  describeUnplaced,
+  describeZeroHit,
+  type Noun,
+} from './zero-hit.js';
+
+/** The part of a page every finder returns, beside its rows. */
+export interface FinderPage {
+  applied: AppliedFilters;
+  hiddenUnlisted: number;
+  nextOffset?: number;
+  notices: string[];
+  sortedBy: SortedBy;
+  total: number;
+}
+
+/** What to page, and how to talk about it. */
+export interface FinderRun {
+  /** What `filters` let through, when the finder narrowed it further. Read when absent. */
+  candidates?: readonly Candidate[];
+  filters: PlaceFilters;
+  finder: Finder;
+  includeUnlisted: boolean;
+  /** Set when a notice of the finder's own already says why nothing can match. */
+  isExplained?: boolean;
+  limit: number;
+  noun: Noun;
+  offset: number;
+  /** The filter that names records or facilities by ID; see `describeZeroHit`. */
+  pinned?: string | undefined;
+}
+
+/** Runs the search. `records` are the page's, in order; `shown` are all that match. */
+export function readFinderPage(
+  directory: Directory,
+  run: FinderRun,
+): FinderPage & { records: Candidate[]; shown: Candidate[] } {
+  const { filters, finder, includeUnlisted, isExplained, limit, noun, offset } = run;
+  const candidates = run.candidates ?? readCandidates(directory, finder, filters, run);
+  const { hidden, shown, unplaced } = sortOut(candidates);
+  const records = shown.slice(offset, offset + limit);
+  const nextOffset = offset + records.length;
+  return {
+    applied: { ...filters.applied, ...(includeUnlisted && { include_unlisted: true }) },
+    hiddenUnlisted: hidden.length,
+    ...(records.length > 0 && nextOffset < shown.length && { nextOffset }),
+    records,
+    shown,
+    sortedBy: sortedBy(filters),
+    total: shown.length,
+    notices: [
+      ...filters.notices,
+      ...describeHidden(directory, finder, hidden, noun),
+      ...(shown.length === 0 && !isExplained ? explainNoMatch(directory, run) : []),
+      ...(shown.length > 0 && records.length === 0
+        ? [describePastEnd(offset, shown.length, noun)]
+        : []),
+      ...describeUnplaced(unplaced, noun),
+    ],
+  };
+}
+
+function explainNoMatch(directory: Directory, run: FinderRun): string[] {
+  const { filters, finder, noun, pinned } = run;
+  const misses = readNearMisses(directory, finder, filters, run);
+  return describeZeroHit({
+    directory,
+    filters,
+    finder,
+    misses: asNearMisses(misses.filter(({ isHidden }) => !isHidden)),
+    noun,
+    pinned,
+  });
+}

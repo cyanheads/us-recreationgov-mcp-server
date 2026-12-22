@@ -1,0 +1,3 @@
+MediaID,MediaType,EntityID,EntityType,Title,Subtitle,Description,EmbedCode,Height,Width,URL,Credits,IsPrimary,IsPreview,IsGallery
+00000249-049f-4a1b-ad9a-c603a891dc99,Image,68609,Campsite,Hernando Point Campground Site 10,,Hernando Point Campground Site 10,,525,700,https://cdn.recreation.gov/public/2018/09/01/21/06/68609_0e6b3701-0aaa-4a2c-be3d-c665f345ea41_700.webp,Staff photo,false,true,false
+000019d0-4263-49f2-9530-04346ea15695,Image,53298,Campsite,SITE 17,,SITE 17,,525,700,https://cdn.recreation.gov/public/2024/09/16/18/46/53298_e68222c7-04e5-45cb-93b3-23819de609f3_700.webp,Staff photo,false,false,true

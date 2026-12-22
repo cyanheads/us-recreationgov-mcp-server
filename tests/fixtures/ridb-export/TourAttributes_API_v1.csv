@@ -1,0 +1,190 @@
+AttributeID,AttributeName,AttributeValue,EntityID,EntityType
+1,Accessibility,No,100,Tour
+3,Amenities,Restrooms available at 1.1 miles and 2.5 miles.,100,Tour
+19,Directions To Tour,All tours begin at the Visitor Center.,100,Tour
+21,Distance (miles),4,100,Tour
+43,Important Information,There are two brief restroom stops. Comfortable walking shoes and a light sweater or jacket are recommended for this trip.  ,100,Tour
+49,Long Description,This physically demanding trip will give you an excellent idea of the size and complexity of the Mammoth Cave System.  Learn how the caves natural and cultural histories are interwoven.  See some of the most dramatic passages in this mammoth cave. <b>Note</b>: Mammoth Cave does not offer the Grand Avenue Tour year-round. Please check the <a href=https://www.nps.gov/maca/planyourvisit/gocavetours.htm>current program schedule</a>.,100,Tour
+62,Num of Steps,670,100,Tour
+66,Physical Effort,Difficult,100,Tour
+95,Tour Days / Hours Description,Seasonal,100,Tour
+96,Tour Days of Week,Sunday,100,Tour
+1,Accessibility,No.,1012,Tour
+3,Amenities,No restrooms available.,1012,Tour
+19,Directions To Tour,All tours begin at visitor center.,1012,Tour
+21,Distance (miles),2,1012,Tour
+43,Important Information,Tour Park Facility Operational Hours: Tours run every day except Christmas Day.  Visitor Center closes early on Christmas Eve. Visitor Center hours vary with season.If you fear heights or close places and/or cannot climb steps this tour is not recommended.  This tour has an elevation change of 300 feet and will involve a total of 540 steps.,1012,Tour
+49,Long Description,"Take a walk along the Historic Tour route with a side trip to visit an underground hospital used in the 1840’s to treat consumptive patients. Your journey through the natural entrance will take you past saltpeter mining operations and across the Bottomless Pit as you wind through small passages and visit the beautiful Mammoth Dome. The entirety of the Historic Tour is seen on this tour. Limited areas of the Discovery Self-Guided, Mammoth Passage, Star Chamber, River Styx, and Violet City Lantern Tours are visited on this route. This tour does not visit dripstone formation areas.",1012,Tour
+62,Num of Steps,540,1012,Tour
+66,Physical Effort,Moderate,1012,Tour
+95,Tour Days / Hours Description,Daily,1012,Tour
+96,Tour Days of Week,Sunday,1012,Tour
+1,Accessibility,No,104,Tour
+3,Amenities,No restrooms available.,104,Tour
+19,Directions To Tour,All tours begin at visitor center.,104,Tour
+21,Distance (miles),3,104,Tour
+43,Important Information,Tour Park Facility Operational Hours: Tours run every day except Christmas Day.  Visitor Center closes early on Christmas Eve. Visitor Center hours vary with season.Children must be six years of age.  Only adults will carry the provided lanterns.  This trip has numerous hills without handrails and 160 steps will be encountered on the tour.  No flash photography or flashlights are allowed on this trip.,104,Tour
+49,Long Description,Walk by lantern light through some of the caves largest passages as guides recreate the experiences of the first visitors in the 1800s. See evidence of saltpeter production an underground hospital and prehistoric mineral mining. <b>Note</b>: Mammoth Cave does not offer the Violet City Lantern Tour year-round. Please check the <a href=https://www.nps.gov/maca/planyourvisit/gocavetours.htm>current program schedule</a>.,104,Tour
+62,Num of Steps,160,104,Tour
+66,Physical Effort,Difficult,104,Tour
+95,Tour Days / Hours Description,Seasonal.,104,Tour
+96,Tour Days of Week,Sunday,104,Tour
+1,Accessibility,None. ,105,Tour
+3,Amenities,No restrooms are available.,105,Tour
+19,Directions To Tour,All tours begin at the Visitor Center.,105,Tour
+21,Distance (miles),2.5,105,Tour
+43,Important Information,Tour Park Facility Operational Hours: Tours run every day except Christmas Day.  Visitor Center closes early on Christmas Eve. Visitor Center hours vary with season.This trip has an elevation change of nearly 360 feet and descends and climbs over 500 steps.  Low light in river passage.,105,Tour
+49,Long Description,Trace the stages of cave development from solid layers of limestone to the worlds longest known cave system. Follow the course of water from ridge top to river bottom and witness the persistence and power required to create this geologic marvel. <b>Note</b>: Mammoth Cave does not offer the River Styx Tour year-round. Please check the <a href=https://www.nps.gov/maca/planyourvisit/gocavetours.htm>current program schedule</a>.,105,Tour
+62,Num of Steps,560,105,Tour
+66,Physical Effort,Moderate,105,Tour
+95,Tour Days / Hours Description,Seasonal.,105,Tour
+96,Tour Days of Week,Sunday,105,Tour
+1,Accessibility,Easy walking with limited stairs.,106,Tour
+3,Amenities,No restrooms are available.,106,Tour
+19,Directions To Tour,All tours begin at the Visitor Center.,106,Tour
+21,Distance (miles),.25,106,Tour
+43,Important Information,Tour Park Facility Operational Hours: Tours run every day except Christmas Day.  Visitor Center closes early on Christmas Eve. Visitor Center hours vary with season.This trip has a total of twelve steps and a short ramp at the entrance.  There are 49 optional steps at the Drapery Room resulting in an elevation change of 40 feet.,106,Tour
+49,Long Description,Depart by bus and journey over the top of the cave to the Frozen Niagara Entrance.  This entrance created in 1924 makes it possible to see this decorative area of the cave.,106,Tour
+62,Num of Steps,18,106,Tour
+66,Physical Effort,Easy,106,Tour
+95,Tour Days / Hours Description,Daily (except for Christmas Day),106,Tour
+96,Tour Days of Week,Sunday,106,Tour
+1,Accessibility,No,107,Tour
+3,Amenities,No restrooms available,107,Tour
+19,Directions To Tour,All tours begin at visitor center,107,Tour
+21,Distance (miles),0.75,107,Tour
+43,Important Information,Tour Park Facility Operational Hours:  Tours run every day except Christmas Day.  Visitor Center closes early on Christmas Eve.  Visitor Center tours may vary with season.  ,107,Tour
+49,Long Description,"Follow your guide to the Historic Entrance where the cave was first discovered more that 4,000 years ago.  Entering the cave, imagine early visitors as they walked through these Mammoth Passages  Visit one of the largest rooms in the cave and see remains of an early saltpeter mining operation.",107,Tour
+62,Num of Steps,160,107,Tour
+66,Physical Effort,Moderate,107,Tour
+96,Tour Days of Week,Sunday,107,Tour
+1,Accessibility,No,108,Tour
+3,Amenities,No restrooms available,108,Tour
+19,Directions To Tour,All tours begin at visitor center,108,Tour
+21,Distance (miles),0.75,108,Tour
+43,Important Information,Tour Park Facility Operational Hours:  Tours run every day except Christmas Day.  Visitor Center closes early on Christmas Eve.  Visitor Center tours may vary with season.  ,108,Tour
+49,Long Description,"Visit the Rotunda, one of the largest rooms in the cave; explore a vast canyon passageway; and learn about 19th-century saltpeter mining operations and the geologic origins of Mammoth Cave on this self-guiding tour.",108,Tour
+62,Num of Steps,160,108,Tour
+66,Physical Effort,Moderate,108,Tour
+96,Tour Days of Week,Sunday,108,Tour
+1,Accessibility,No,109,Tour
+3,Amenities,Restrooms available,109,Tour
+19,Directions To Tour,All tours begin at visitor center,109,Tour
+21,Distance (miles),2,109,Tour
+43,Important Information,Tour Park Facility Operational Hours:  Tours run every day except Christmas Day.  Visitor Center closes early on Christmas Eve.  Visitor Center tours may vary with season.,109,Tour
+49,Long Description,"Descend and ascend nearly 200 stairs at the Carmichael Entrance of Mammoth Cave, pass the craggy breakdown of the Rocky Mountains and enter gypsum encrusted Cleaveland Avenue. <b>Note</b>: Mammoth Cave does not offer the Snowball Tour year-round. Please check the <a href=https://www.nps.gov/maca/planyourvisit/gocavetours.htm>current program schedule</a>.",109,Tour
+66,Physical Effort,Moderate,109,Tour
+96,Tour Days of Week,Sunday,109,Tour
+19,Directions To Tour,All tours leave from the Visitor Center.,115,Tour
+21,Distance (miles),1,115,Tour
+43,Important Information," Sturdy walking shoes recommended.  Temperature in the cave is 54 degrees farenheit.  Tour Park facility operational hours: Tours run every day except Christmas Day.  Visitor Center closes early on Christmas Eve. Visitor Center hours vary with season.  If you fear heights or close places and/or cannot climb steps, this tour is not recommended.  This tour has an elevation change of 140 feet and will involve 230 steps.",115,Tour
+49,Long Description,"Some areas of Mammoth Cave just seem magical, and Gothic Avenue is one of those special places. This tour begins at the Visitor Center and enters the famous Historic Entrance and passes through the Rotunda and the Church. The tour enters Gothic Avenue, one of the most historically significant passageways in the cave. This area showcases hundreds of examples of visitor experiences still visible today, from the multitude of nineteenth-century candle-written signatures to the dozens and dozens of stone monuments left behind by visitors nearly 200 years ago. Portions of this tour are also seen on the Star Chamber, Historic and Violet City Lantern Tours. <b>Note</b>: Mammoth Cave does not offer the Gothic Avenue Tour year-round. Please check the <a href=https://www.nps.gov/maca/planyourvisit/gocavetours.htm>current program schedule</a>.",115,Tour
+62,Num of Steps,230,115,Tour
+66,Physical Effort,Moderate,115,Tour
+95,Tour Days / Hours Description,"Sunday, Monday, Tuesday, Wednesday, Thursday, Friday, Saturday",115,Tour
+96,Tour Days of Week,Sunday,115,Tour
+1,Accessibility,No.,185,Tour
+3,Amenities,"Restroom facilities and water fountains will be available in the snowball room. <br> However, No food or beverages, other than water, are permitted or provided.                                     ",185,Tour
+19,Directions To Tour,All tours begin at the visitor center,185,Tour
+21,Distance (miles),2,185,Tour
+43,Important Information,"The ENTIRE Cleaveland Avenue tour route is seen on the Snowball and parts of the Grand Avenue tours.<br>.Ticket ages:<br> Youth - ages 6-12 (children 5 & under are free and do not require a ticket).<br>Adult - ages 13 & over. Interagency Senior - 62 & over with pass, Interagency Access - no age requirement with pass.<br>   Any youth under the age of 16 must be accompanied by an adult 18 years or older, on all tours.<br> Will Call pickup: 30 minutes prior to tour time.",185,Tour
+49,Long Description,"Descend nearly 200 stairs at the Carmichael Entrance, pass the craggy breakdown of the Rocky Mountains and enter gypsum encrusted Cleaveland Avenue. This tour showcases gypsum in various crystalline shapes and sizes. The beautifully elliptical Cleaveland Avenue terminates in the Snowball Room, viewed by visitors since 1840s. Visitors retrace Cleaveland Avenue, ascending nearly 200 stairs to the Carmichael Entrance. The entire route is seen on the Grand Avenue Tour. Restroom facilities and water fountains will be available in the Snowball Room. However, no food or beverages, other than water are permitted or provided. <b>Note</b>: Mammoth Cave may not offer the Cleaveland Avenue Tour year-round. Please check the <a href=https://www.nps.gov/maca/planyourvisit/gocavetours.htm>current program schedule</a>.",185,Tour
+62,Num of Steps,230,185,Tour
+66,Physical Effort,Moderate,185,Tour
+1,Accessibility,"Wheelchairs, scooters, and other assistive devices are allowed.",219,Tour
+3,Amenities,Accessible restrooms are available.,219,Tour
+21,Distance (miles),0.5,219,Tour
+43,Important Information,Notice: This tour could be canceled on short notice for elevator maintenance/repair.,219,Tour
+49,Long Description,"See unique gypsum formations, historic cave writing and more on accessible cave trails. Using the elevator entrance, this 1/2 mile round trip provides visitors with special needs an opportunity to visit the Snowball Room and includes portions of the Cleaveland Avenue Tour and Grand Avenue Tour. Wheelchairs, scooters and other assistive devices are allowed. Accessible restrooms are available in the Snowball Room.  Please note that no transportation or mobility assistive devices, such as wheelchairs, walkers, or canes are available. NPS employees will not transport or assist visitors or visitor equipment. If visitors need assistance with the Parks accessible features, they must bring a companion with them for aid. Participants and their companions meet at the Visitor Center for a caravan to the elevator entrance. Assistive devices will need to be decontaminated upon exiting the cave to limit the spread of White Nose Syndrome.             ",219,Tour
+66,Physical Effort,Easy,219,Tour
+96,Tour Days of Week,Sunday,219,Tour
+1,Accessibility,No.,91,Tour
+3,Amenities,No restrooms are available,91,Tour
+19,Directions To Tour,All tours begin at the Visitor Center.,91,Tour
+21,Distance (miles),1.5,91,Tour
+43,Important Information,This is a night tour bring a flashlight to return to the visitor center.  Participants must carry lanterns. ,91,Tour
+49,Long Description,See the cave by lantern light as it was seen by Ralph Waldo Emerson and Jenny Lind and other 19th century notables. Follow the passageway taken daily by Dr. John Croghan as he tended consumptive patients in his hospital 160 feet underground. <b>Note</b>: Mammoth Cave does not offer the Star Chamber Tour year-round. Please check the <a href=https://www.nps.gov/maca/planyourvisit/gocavetours.htm>current program schedule</a>.,91,Tour
+62,Num of Steps,200,91,Tour
+66,Physical Effort,Moderate,91,Tour
+95,Tour Days / Hours Description,Seasonal.,91,Tour
+96,Tour Days of Week,Sunday,91,Tour
+1,Accessibility,None. ,92,Tour
+3,Amenities,No restrooms are available.,92,Tour
+19,Directions To Tour,All tours begin at the Visitor Center.,92,Tour
+21,Distance (miles),2,92,Tour
+43,Important Information,Tour Park Facility Operational Hours: Tours run every day except Christmas Day.  Visitor Center closes early on Christmas Eve. Visitor Center hours vary with season.This tour includes 200 steps and a steep hill climb outside.,92,Tour
+49,Long Description,Walk a hillside trail down to Mammoth Caves most famous entrance as you follow the path traced through nearly 200 years of touring. Experience the gently lit ambience of a large trunk passage in the worlds longest cave. <b>Note</b>: Mammoth Cave does not offer the Broadway Tour year-round. Please check the <a href=https://www.nps.gov/maca/planyourvisit/gocavetours.htm>current program schedule</a>.,92,Tour
+62,Num of Steps,200,92,Tour
+66,Physical Effort,Moderate,92,Tour
+95,Tour Days / Hours Description,Seasonal.,92,Tour
+96,Tour Days of Week,Sunday,92,Tour
+1,Accessibility,No.,93,Tour
+3,Amenities,No restrooms available.,93,Tour
+19,Directions To Tour,All tours begin at visitor center.,93,Tour
+21,Distance (miles),2,93,Tour
+43,Important Information,Tour Park Facility Operational Hours: Tours run every day except Christmas Day.  Visitor Center closes early on Christmas Eve. Visitor Center hours vary with season.If you fear heights or close places and/or cannot climb steps this tour is not reccomended.  This tour has an elevation change of 300 feet and will involve a total of 440 steps.,93,Tour
+49,Long Description,Entering the cave through the Historic Entrance you will feel the excitement that intrigued the earliest explorers and visitors.  Discover the historic role Mammoth Cave played during the War of 1812.,93,Tour
+62,Num of Steps,440,93,Tour
+66,Physical Effort,Moderate,93,Tour
+95,Tour Days / Hours Description,Daily,93,Tour
+96,Tour Days of Week,Sunday,93,Tour
+1,Accessibility,No.,94,Tour
+3,Amenities,No restrooms are available.,94,Tour
+19,Directions To Tour,All tours begin at the visitor center.,94,Tour
+21,Distance (miles),1,94,Tour
+43,Important Information,Tour Park Facility Operational Hours: Tours run every day except Christmas Day.  Visitor Center closes early on Christmas Eve. Visitor Center hours vary with season.Hard hats headlamps and knee pads are provided.  Parents and guardians and/or chaperones are required to attend the first 15 minutes of the tour to help children suit up.  They should pick up their children promptly at the end of the tour.,94,Tour
+49,Long Description,This tour offers an off-trail adventure for children 8 - 12. Begin with a short hike through the forest down to the historic entrance and see how the surface and sub-surface are connected. <b>Note</b>: Mammoth Cave does not offer the Trog Tour year-round. Please check the <a href=https://www.nps.gov/maca/planyourvisit/gocavetours.htm>current program schedule</a>.,94,Tour
+62,Num of Steps,80,94,Tour
+66,Physical Effort,Moderate,94,Tour
+95,Tour Days / Hours Description,Seasonal.,94,Tour
+96,Tour Days of Week,Sunday,94,Tour
+1,Accessibility,No.,95,Tour
+3,Amenities,No restrooms are available.,95,Tour
+19,Directions To Tour,All tours begin at the Visitor Center.,95,Tour
+21,Distance (miles),1.25,95,Tour
+43,Important Information,Tour Park Facility Operational Hours: Tours run every day except Christmas Day.  Visitor Center closes early on Christmas Eve. Visitor Center hours vary with season.Must be at least 10 years of age.  Children ages 10 - 17 must be accompanied by an adult.  Organized youth groups must have at least 2 adult representatives.,95,Tour
+49,Long Description,"A good choice for families who want to learn and experience the basics of responsible caving. This tour is difficult, and visits passages off traditional tour routes. It requires some hands and knees crawling and squeezing through narrow openings on the belly. <b>Note</b>: Mammoth Cave does not offer the Introduction to Caving Tour year-round. Please check the <a href=https://www.nps.gov/maca/planyourvisit/gocavetours.htm>current program schedule</a>.",95,Tour
+62,Num of Steps,300,95,Tour
+66,Physical Effort,Difficult,95,Tour
+95,Tour Days / Hours Description,Seasonal.,95,Tour
+96,Tour Days of Week,Sunday,95,Tour
+1,Accessibility,No.,96,Tour
+3,Amenities,No restrooms are available.,96,Tour
+19,Directions To Tour,All tours begin at the Visitor Center,96,Tour
+21,Distance (miles),6,96,Tour
+43,Important Information,Tour Park Facility Operational Hours: Tours run every day except Christmas Day.  Visitor Center closes early on Christmas Eve. Visitor Center hours vary with season.Helmets lights and knee pads provided.,96,Tour
+49,Long Description,Hand and knee crawling belly crawls as tight as 9 through small cave passages off traditional walking tour routes. Visitors are required to perform several freehold climbs up or down ten-foot cave walls. <b>Note</b>: Mammoth Cave does not offer the Wild Cave Tour year-round. Please check the <a href=https://www.nps.gov/maca/planyourvisit/gocavetours.htm>current program schedule</a>.,96,Tour
+62,Num of Steps,500,96,Tour
+66,Physical Effort,Difficult,96,Tour
+95,Tour Days / Hours Description,Varies with season.,96,Tour
+96,Tour Days of Week,Sunday,96,Tour
+1,Accessibility,Easy walking with limited stairs,97,Tour
+3,Amenities,No restrooms are available.,97,Tour
+19,Directions To Tour,All tours begin at the Visitor Center.,97,Tour
+21,Distance (miles),.25,97,Tour
+43,Important Information,Tour Park Facility Operational Hours: Tours run every day except Christmas Day.  Visitor Center closes early on Christmas Eve. Visitor Center hours vary with season.This trip has a total of twelve steps and a short ramp at the entrance.  There are 49 optional steps at the Drapery Room resulting in an elevation change of 40 feet.,97,Tour
+49,Long Description,Caravan in your private vehicle over the top of the cave to the Frozen Niagara Entrance.  Walk through this fairyland of formations through the most photographed area of Mammoth Cave.  See rooms of formations in the most photographed area of Mammoth Cave. <b>Note</b>: Mammoth Cave does not offer the Focus on Frozen Niagara Tour year-round. Please check the <a href=https://www.nps.gov/maca/planyourvisit/gocavetours.htm>current program schedule</a>. ,97,Tour
+62,Num of Steps,18,97,Tour
+66,Physical Effort,Easy,97,Tour
+95,Tour Days / Hours Description,Seasonal tour.,97,Tour
+96,Tour Days of Week,Sunday,97,Tour
+1,Accessibility,Not accessible.,98,Tour
+3,Amenities,No restrooms.,98,Tour
+19,Directions To Tour,All tours depart from the Visitor Center.,98,Tour
+21,Distance (miles),.75,98,Tour
+43,Important Information,This trip will have an elevation change of 250 feet and you will descend and climb a total of 500 steps.,98,Tour
+49,Long Description,This trip begins with a bus ride over the top of the cave to the Domes and Dripstones.  Discovered in the 1920s it opened a whole new opportunity for visitors to see Mammoth Cave.,98,Tour
+62,Num of Steps,500,98,Tour
+66,Physical Effort,Moderate,98,Tour
+95,Tour Days / Hours Description,Daily,98,Tour
+96,Tour Days of Week,Sunday,98,Tour
+1,Accessibility,No.,99,Tour
+3,Amenities,No restrooms are available.,99,Tour
+19,Directions To Tour,All tours begin at the Visitor Center.,99,Tour
+21,Distance (miles),1,99,Tour
+43,Important Information,Tour Park Facility Operational Hours: Tours run every day except Christmas Day.  Visitor Center closes early on Christmas Eve. Visitor Center hours vary with season.Some visitors must carry lanterns.  No electrical lighting.  No flash photography.  This trip will have an elevation change of 30 feet and you will descend and climb a total of 40 steps some of which are steep and uneven.,99,Tour
+49,Long Description,Exploring this geologic beauty by lantern light offers a shadowed backdrop for the multitudes of dripstone gypsum and helictite formations. <b>Note</b>: Mammoth Cave does not offer the Great Onyx Tour year-round. Please check the <a href=https://www.nps.gov/maca/planyourvisit/gocavetours.htm>current program schedule</a>.,99,Tour
+62,Num of Steps,40,99,Tour
+66,Physical Effort,Easy,99,Tour
+95,Tour Days / Hours Description,Seasonal tour.,99,Tour
+96,Tour Days of Week,Sunday,99,Tour

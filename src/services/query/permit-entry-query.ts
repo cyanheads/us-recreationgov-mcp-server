@@ -1,0 +1,199 @@
+/**
+ * @fileoverview Lists the entry points, zones, and launch segments RIDB
+ * publishes under permits. Most permits publish none, so the result says how
+ * many each permit asked about has.
+ * @module services/query/permit-entry-query
+ */
+
+import type { Directory } from '@/services/directory/directory-store.js';
+import type { FacilityKind, PermitEntryRow, SqlBoolean } from '@/services/directory/types.js';
+import { getHistory } from '@/services/history/booking-history.js';
+import { type FacilityListRow, readFacilityRows } from './facility-fields.js';
+import { describeUnknownFacilities, labelFacility } from './facility-query.js';
+import { addFilter, type Finder, type PlaceInput, placeFilters } from './filters.js';
+import { type FinderPage, readFinderPage } from './finder-page.js';
+import { facilityPage } from './page-url.js';
+import { joinNames } from './phrasing.js';
+import { present } from './present.js';
+import type { Noun } from './zero-hit.js';
+
+const ENTRIES: Noun = { one: 'entry', many: 'entries' };
+
+/** An entry has no page of its own, so its permit's decides whether it is hidden. */
+const ENTRY_FINDER: Finder = {
+  table: 'permit_entry',
+  place: 'facility',
+  from: 'permit_entry JOIN facility ON facility.id = permit_entry.facility_id',
+  scope: 'TRUE',
+  search: { table: 'entry_fts', weights: '10, 3, 2, 2, 1' },
+  page: { kind: 'facility', id: 'facility.id' },
+};
+
+export interface PermitEntrySearch extends Pick<PlaceInput, 'query' | 'state'> {
+  /** Empty for every permit. */
+  facilityIds: readonly string[];
+  includeUnlisted: boolean;
+  limit: number;
+  offset: number;
+}
+
+export interface PermitEntryResult {
+  booking_url?: string;
+  /** Markdown, as are `directions`, `important_information`, and `parking`. */
+  description?: string;
+  directions?: string;
+  district?: string;
+  entry_id: string;
+  facility_id: string;
+  facility_name: string;
+  important_information?: string;
+  latitude?: number;
+  longitude?: number;
+  name: string;
+  parking?: string;
+  town?: string;
+  type: string;
+  zone?: string;
+}
+
+/** One facility asked about, in the order asked. */
+export interface PermitFacility {
+  booking_url?: string;
+  /** Entries RIDB publishes for it, whatever the other filters say. */
+  entries_published: number;
+  facility_id: string;
+  found: boolean;
+  name?: string;
+}
+
+/**
+ * Runs one search and reads its page.
+ *
+ * @throws {McpError} `unknown_state`.
+ */
+export function findPermitEntries(
+  directory: Directory,
+  search: PermitEntrySearch,
+): FinderPage & { entries: PermitEntryResult[]; facilities: PermitFacility[] } {
+  const { facilityIds, includeUnlisted, limit, offset, query, state } = search;
+  const filters = placeFilters(directory.handle, { query, state }, 'facility');
+  if (facilityIds.length > 0) {
+    addFilter(
+      filters,
+      'facility_ids',
+      [...facilityIds],
+      'permit_entry.facility_id IN (SELECT value FROM json_each(?))',
+      JSON.stringify(facilityIds),
+    );
+  }
+  const facilities = readPermitFacilities(directory, facilityIds);
+  const page = readFinderPage(directory, {
+    filters,
+    finder: ENTRY_FINDER,
+    includeUnlisted,
+    isExplained: facilityIds.length > 0 && facilities.every((one) => one.entries_published === 0),
+    limit,
+    noun: ENTRIES,
+    offset,
+    pinned: 'facility_ids',
+  });
+  return {
+    ...page,
+    entries: readEntries(
+      directory,
+      page.records.map(({ id }) => id),
+    ),
+    facilities,
+    notices: [
+      ...describeUnknownFacilities(
+        facilities.filter(({ found }) => !found).map(({ facility_id: id }) => id),
+      ),
+      ...describeEmptyPermits(facilities),
+      ...page.notices,
+    ],
+  };
+}
+
+function readPermitFacilities(directory: Directory, ids: readonly string[]): PermitFacility[] {
+  const rows = readFacilityRows<FacilityListRow & { entry_count: number }>(directory, ids, [
+    'entry_count',
+  ]);
+  return ids.map((id) => {
+    const row = rows.get(id);
+    if (!row) return { facility_id: id, found: false, entries_published: 0 };
+    const { url } = facilityPage(directory, {
+      id,
+      kind: row.kind,
+      reservable: row.reservable === 1,
+    });
+    return present({
+      facility_id: id,
+      found: true,
+      name: row.name,
+      entries_published: row.entry_count,
+      booking_url: url,
+    });
+  });
+}
+
+type EntryRow = PermitEntryRow & {
+  facility_name: string;
+  kind: FacilityKind;
+  reservable: SqlBoolean;
+};
+
+function readEntries(directory: Directory, ids: readonly string[]): PermitEntryResult[] {
+  const rows = directory.handle
+    .prepare<EntryRow>(
+      `SELECT permit_entry.*, facility.name AS facility_name, facility.kind, facility.reservable
+       FROM permit_entry JOIN facility ON facility.id = permit_entry.facility_id
+       WHERE permit_entry.id IN (SELECT value FROM json_each(?))`,
+    )
+    .all(JSON.stringify(ids));
+  const rowById = new Map(rows.map((row) => [row.id, row]));
+  return ids.flatMap((id) => {
+    const row = rowById.get(id);
+    if (!row) return [];
+    const { url } = facilityPage(directory, {
+      id: row.facility_id,
+      kind: row.kind,
+      reservable: row.reservable === 1,
+    });
+    return [
+      present({
+        entry_id: row.id,
+        facility_id: row.facility_id,
+        facility_name: row.facility_name,
+        name: row.name,
+        type: row.type,
+        zone: row.zone,
+        district: row.district,
+        town: row.town,
+        description: row.description,
+        important_information: row.important_information,
+        directions: row.directions,
+        parking: row.parking,
+        latitude: row.lat,
+        longitude: row.lon,
+        booking_url: url,
+      }),
+    ];
+  });
+}
+
+/** Permits without entries, and where to look instead. */
+function describeEmptyPermits(facilities: readonly PermitFacility[]): string[] {
+  const empty = facilities.flatMap(({ booking_url, entries_published, facility_id, name }) =>
+    name !== undefined && entries_published === 0 ? [{ booking_url, facility_id, name }] : [],
+  );
+  if (empty.length === 0) return [];
+  const hasPage = empty.some(({ booking_url: url }) => url !== undefined);
+  const hasHistory = empty.some(({ facility_id: id }) => getHistory(id) !== undefined);
+  const next = [
+    ...(hasPage ? ['use the booking_url in per_facility'] : []),
+    ...(hasHistory ? [`${hasPage ? '' : 'use '}recreation_get_booking_history for demand`] : []),
+  ];
+  return [
+    `RIDB publishes no entries for ${joinNames(empty.map(labelFacility))}${next.length > 0 ? `; ${next.join(', and ')}` : ''}.`,
+  ];
+}

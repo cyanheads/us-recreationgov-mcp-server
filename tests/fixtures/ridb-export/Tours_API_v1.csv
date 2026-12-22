@@ -1,0 +1,23 @@
+TourID,FacilityID,TourName,TourType,TourDescription,TourDuration,TourAccessible,CreatedDate,LastUpdatedDate
+100,234640,Grand Avenue,Cave Tour,"Dramatic cave changes, dry cave vs. damp cave, gypsum, dripstone, and early exploration.",240,false,2014-05-02,2018-06-14
+10086911,10086910,Bear Lake Rd Corridor + Full Park Access,Historic Tour,2450 - across two hour windows,180,false,2021-04-30,2021-04-30
+10086912,10086910,Park Access (Excludes Bear Lake Rd Corridor),Historic Tour,Remaining quota populated into park access,180,true,2021-04-30,2021-04-30
+1012,234640,Extended Historic Tour,Cave Tour,"Large trunk passages, oldest tour route and cultural history.",135,false,2019-03-21,2019-03-21
+104,234640,Violet City Lantern,Cave Tour,"Lantern-light experience, prehistoric cave users, 19th century tours, early cave exploration and commercial uses.",180,false,2014-05-02,2018-06-14
+105,234640,River Styx,Cave Tour,"Geologic development, water continuing to impact the cave.",150,false,2014-05-02,2018-06-14
+106,234640,Frozen Niagara,Cave Tour,"Focus on formation of cave, development of dripstone and animal life.",75,false,2014-05-02,2018-06-14
+107,234640,Passage Tour,Cave Tour,"Follow your guide to the Historic Entrance where the cave was first discovered more that 4,000 years ago.",75,false,2014-05-02,2018-06-14
+108,234640,Discovery Tour,Cave Tour,"Visit the Rotunda, one of the largest rooms in the cave; explore a vast canyon passageway; and learn about 19th-century saltpeter mining operations and the geologic origins of Mammoth Cave on this self-guiding tour.",20,false,2014-05-02,2018-06-14
+109,234640,Snowball Tour,Cave Tour,"Descend and ascend nearly 200 stairs at the Carmichael Entrance of Mammoth Cave, pass the craggy breakdown of the Rocky Mountains and enter gypsum encrusted Cleaveland Avenue.",180,false,2014-05-02,2018-06-14
+115,234640,Gothic Avenue Tour,Cave Tour,"Some areas of Mammoth Cave just seem magical, and Gothic Avenue is one of those special places.  This tour begins at the Visitor Center and enters that now famous entrance, as the ranger interprets areas including the Rotunda, the Church, Giants Coffin, and the TB Huts. Gothic Avenue is also included in the Star Chamber Tour that is offered during spring, summer and fall.",120,false,2014-05-02,2018-06-14
+185,234640,Cleaveland Avenue,Cave Tour,"Descend nearly 200 stairs at the Carmichael Entrance, pass the craggy breakdown of the Rocky Mountains and enter gypsum encrusted Cleaveland Avenue. This tour showcases gypsum in various crystalline shapes and sizes. The beautifully elliptical Cleaveland Avenue terminates in the Snowball Dinning Room, viewed by visitors since 1840s. Visitors retrace Cleaveland Avenue, ascending nearly 200 stairs to the Carmichael Entrance. The entire route is seen on the Grand Avenue Tour. Restroom facilities and water fountains will be available in the Snowball Room. However, no food or beverages, other than water are permitted or provided.",150,false,2015-09-03,2018-06-14
+219,234640,Mammoth Cave Accessible Tour,Cave Tour,Mammoth Cave Accessible Tour,120,true,2016-12-08,2018-06-14
+91,234640,Star Chamber,Cave Tour,Follow your guide as you retrace along the oldest tour trails and exit the cave into another Star Chamber above the nocturnal Kentucky Landscape.,150,false,2014-05-02,2018-06-14
+92,234640,Broadway Tour,Cave Tour,"Large trunk passages, cultural history, visit the underground 1840s hospital.",120,false,2014-05-02,2018-06-14
+93,234640,Historic,Cave Tour,"Large trunk passages, oldest tour route and cultural history.",120,false,2014-05-02,2018-06-14
+94,234640,Trog,Cave Tour,Connections between the sunlit world and the cave world.,165,false,2014-05-02,2018-06-14
+95,234640,Introduction to Caving,Cave Tour,"Safe caving techniques for beginners, natural cave environment and cave exploration suitable for family groups.",210,false,2014-05-02,2018-06-14
+96,234640,Wild Cave,Cave Tour,Safe caving techniques and environment concerns and cave exploration.,360,false,2014-05-02,2018-06-14
+97,234640,Focus on Frozen Niagara Tour,Cave Tour,Evening tour for amateur photographers.,105,false,2014-05-02,2018-06-14
+98,234640,Domes and Dripstones,Cave Tour,"Deep pits, high domes, dry cave passages, dripstone and animal life.",120,false,2014-05-02,2018-06-14
+99,234640,Great Onyx Tour,Cave Tour,"Mammoth Cave community life from 1841-1941, geologic beauty by lantern light, cave animals, park surface features.",135,false,2014-05-02,2018-06-14

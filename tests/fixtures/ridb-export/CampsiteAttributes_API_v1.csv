@@ -1,0 +1,3796 @@
+AttributeID,AttributeName,AttributeValue,EntityID,EntityType
+9,Campfire Allowed,Yes,100,Campsite
+10,Capacity/Size Rating,Single,100,Campsite
+11,Checkin Time,12:00 PM,100,Campsite
+12,Checkout Time,12:00 PM,100,Campsite
+23,Driveway Entry,Back-In,100,Campsite
+25,Driveway Length,0,100,Campsite
+26,Driveway Surface,Paved,100,Campsite
+52,Max Num of People,6,100,Campsite
+53,Max Num of Vehicles,2,100,Campsite
+54,Max Vehicle Length,35,100,Campsite
+65,Pets Allowed,Yes,100,Campsite
+77,Shade,Yes,100,Campsite
+81,Site Length,0,100,Campsite
+84,Site Width,0,100,Campsite
+314,Placed on Map,1,100,Campsite
+10429,IS EQUIPMENT MANDATORY,true,100,Campsite
+11,Checkin Time,10:00 AM,10004590,Campsite
+12,Checkout Time,09:00 PM,10004590,Campsite
+26,Driveway Surface,Paved,10004590,Campsite
+29,Electricity Hookup,15,10004590,Campsite
+52,Max Num of People,30,10004590,Campsite
+53,Max Num of Vehicles,15,10004590,Campsite
+54,Max Vehicle Length,0,10004590,Campsite
+56,Min Num of People,1,10004590,Campsite
+57,Min Num of Vehicles,1,10004590,Campsite
+65,Pets Allowed,Yes,10004590,Campsite
+72,Proximity to Water,Lakefront,10004590,Campsite
+79,Site Access,Drive In,10004590,Campsite
+10238,PICNIC TABLES,Picnic Tables,10004590,Campsite
+10249,ELECTRICITY,Electricity,10004590,Campsite
+10261,BEACH ACCESS,Beach Access,10004590,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10004590,Campsite
+10271,PICNIC SHELTERS,Picnic Shelters,10004590,Campsite
+10280,FLUSH TOILETS,Flush Toilets,10004590,Campsite
+10284,BOAT RAMP,Boat Ramp,10004590,Campsite
+10299,WATER SPIGOT,Water Spigot,10004590,Campsite
+10301,PAVED PARKING,Paved Parking,10004590,Campsite
+10371,BASKETBALL COURTS,Basketball Courts,10004590,Campsite
+10406,TENNIS COURTS,Tennis Courts,10004590,Campsite
+10429,IS EQUIPMENT MANDATORY,false,10004590,Campsite
+10430,GRILLS,Grills,10004590,Campsite
+11,Checkin Time,10:00 AM,10004591,Campsite
+12,Checkout Time,09:00 PM,10004591,Campsite
+26,Driveway Surface,Paved,10004591,Campsite
+29,Electricity Hookup,15,10004591,Campsite
+52,Max Num of People,36,10004591,Campsite
+53,Max Num of Vehicles,23,10004591,Campsite
+54,Max Vehicle Length,0,10004591,Campsite
+56,Min Num of People,1,10004591,Campsite
+57,Min Num of Vehicles,1,10004591,Campsite
+65,Pets Allowed,Yes,10004591,Campsite
+72,Proximity to Water,Lakefront,10004591,Campsite
+79,Site Access,Drive In,10004591,Campsite
+10238,PICNIC TABLES,Picnic Tables,10004591,Campsite
+10249,ELECTRICITY,Electricity,10004591,Campsite
+10261,BEACH ACCESS,Beach Access,10004591,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10004591,Campsite
+10271,PICNIC SHELTERS,Picnic Shelters,10004591,Campsite
+10280,FLUSH TOILETS,Flush Toilets,10004591,Campsite
+10284,BOAT RAMP,Boat Ramp,10004591,Campsite
+10299,WATER SPIGOT,Water Spigot,10004591,Campsite
+10301,PAVED PARKING,Paved Parking,10004591,Campsite
+10371,BASKETBALL COURTS,Basketball Courts,10004591,Campsite
+10406,TENNIS COURTS,Tennis Courts,10004591,Campsite
+10429,IS EQUIPMENT MANDATORY,false,10004591,Campsite
+10430,GRILLS,Grills,10004591,Campsite
+9,Campfire Allowed,No,100244,Campsite
+10,Capacity/Size Rating,N/A,100244,Campsite
+9,Campfire Allowed,Yes,10060972,Campsite
+10,Capacity/Size Rating,Single,10060972,Campsite
+11,Checkin Time,01:00 PM,10060972,Campsite
+12,Checkout Time,10:00 AM,10060972,Campsite
+16,Condition Rating,N/A,10060972,Campsite
+23,Driveway Entry,Pull-through,10060972,Campsite
+24,Driveway Grade,Slight,10060972,Campsite
+25,Driveway Length,50,10060972,Campsite
+26,Driveway Surface,Paved,10060972,Campsite
+39,Hike In Distance to Site,0,10060972,Campsite
+48,Location Rating,Good,10060972,Campsite
+52,Max Num of People,50,10060972,Campsite
+53,Max Num of Vehicles,10,10060972,Campsite
+54,Max Vehicle Length,25,10060972,Campsite
+56,Min Num of People,11,10060972,Campsite
+65,Pets Allowed,Yes,10060972,Campsite
+77,Shade,Yes,10060972,Campsite
+79,Site Access,Hike-In,10060972,Campsite
+82,Site Rating,Standard,10060972,Campsite
+92,Tent Pad Length,15,10060972,Campsite
+93,Tent Pad Width,15,10060972,Campsite
+97,Water Hookup,No,10060972,Campsite
+10227,DRINKING WATER,Drinking Water,10060972,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10060972,Campsite
+10238,PICNIC TABLES,Picnic Tables,10060972,Campsite
+10247,TENT PADS,Tent Pads,10060972,Campsite
+10294,FLUSH TOILETS (SEASONAL),Flush Toilets (Seasonal),10060972,Campsite
+10301,PAVED PARKING,Paved Parking,10060972,Campsite
+10313,AMPHITHEATER,Amphitheater,10060972,Campsite
+10429,IS EQUIPMENT MANDATORY,false,10060972,Campsite
+10430,GRILLS,Grills,10060972,Campsite
+9,Campfire Allowed,Yes,10060973,Campsite
+11,Checkin Time,01:00 PM,10060973,Campsite
+12,Checkout Time,10:00 AM,10060973,Campsite
+16,Condition Rating,N/A,10060973,Campsite
+24,Driveway Grade,Slight,10060973,Campsite
+26,Driveway Surface,Gravel,10060973,Campsite
+48,Location Rating,Prime,10060973,Campsite
+52,Max Num of People,15,10060973,Campsite
+53,Max Num of Vehicles,3,10060973,Campsite
+54,Max Vehicle Length,20,10060973,Campsite
+56,Min Num of People,11,10060973,Campsite
+65,Pets Allowed,Yes,10060973,Campsite
+77,Shade,Yes,10060973,Campsite
+79,Site Access,Drive-In,10060973,Campsite
+82,Site Rating,Standard,10060973,Campsite
+97,Water Hookup,No,10060973,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10060973,Campsite
+10238,PICNIC TABLES,Picnic Tables,10060973,Campsite
+10242,VAULT TOILETS,Vault Toilets,10060973,Campsite
+10289,WATER (SEASONAL),Water (Seasonal),10060973,Campsite
+10429,IS EQUIPMENT MANDATORY,false,10060973,Campsite
+9,Campfire Allowed,Yes,10060974,Campsite
+11,Checkin Time,01:00 PM,10060974,Campsite
+12,Checkout Time,10:00 AM,10060974,Campsite
+16,Condition Rating,N/A,10060974,Campsite
+24,Driveway Grade,Slight,10060974,Campsite
+25,Driveway Length,99,10060974,Campsite
+26,Driveway Surface,Gravel,10060974,Campsite
+48,Location Rating,Good,10060974,Campsite
+52,Max Num of People,25,10060974,Campsite
+53,Max Num of Vehicles,5,10060974,Campsite
+54,Max Vehicle Length,25,10060974,Campsite
+56,Min Num of People,11,10060974,Campsite
+65,Pets Allowed,Yes,10060974,Campsite
+77,Shade,Yes,10060974,Campsite
+79,Site Access,Drive In,10060974,Campsite
+82,Site Rating,Standard,10060974,Campsite
+97,Water Hookup,No,10060974,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10060974,Campsite
+10238,PICNIC TABLES,Picnic Tables,10060974,Campsite
+10242,VAULT TOILETS,Vault Toilets,10060974,Campsite
+10289,WATER (SEASONAL),Water (Seasonal),10060974,Campsite
+10429,IS EQUIPMENT MANDATORY,,10060974,Campsite
+9,Campfire Allowed,Yes,10158182,Campsite
+10,Capacity/Size Rating,Single,10158182,Campsite
+11,Checkin Time,2:00 PM,10158182,Campsite
+12,Checkout Time,12:00 PM,10158182,Campsite
+16,Condition Rating,Good,10158182,Campsite
+23,Driveway Entry,Back-in,10158182,Campsite
+24,Driveway Grade,Slight,10158182,Campsite
+25,Driveway Length,37,10158182,Campsite
+26,Driveway Surface,Gravel,10158182,Campsite
+48,Location Rating,Good,10158182,Campsite
+52,Max Num of People,8,10158182,Campsite
+53,Max Num of Vehicles,2,10158182,Campsite
+54,Max Vehicle Length,32,10158182,Campsite
+56,Min Num of People,1,10158182,Campsite
+65,Pets Allowed,Yes,10158182,Campsite
+77,Shade,Yes,10158182,Campsite
+78,Shower/Bath Type,N/A,10158182,Campsite
+79,Site Access,Drive-In,10158182,Campsite
+81,Site Length,0,10158182,Campsite
+82,Site Rating,Basic,10158182,Campsite
+84,Site Width,16,10158182,Campsite
+97,Water Hookup,No,10158182,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158182,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158182,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158182,Campsite
+11,Checkin Time,2:00 PM,10158185,Campsite
+12,Checkout Time,12:00 PM,10158185,Campsite
+16,Condition Rating,N/A,10158185,Campsite
+54,Max Vehicle Length,32,10158185,Campsite
+78,Shower/Bath Type,N/A,10158185,Campsite
+80,Site Height/Overhead Clearance,0,10158185,Campsite
+81,Site Length,32,10158185,Campsite
+82,Site Rating,Standard,10158185,Campsite
+97,Water Hookup,No,10158185,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158185,Campsite
+9,Campfire Allowed,Yes,10158201,Campsite
+10,Capacity/Size Rating,Single,10158201,Campsite
+11,Checkin Time,2:00 PM,10158201,Campsite
+12,Checkout Time,12:00 PM,10158201,Campsite
+16,Condition Rating,Preferred,10158201,Campsite
+22,Double Driveway,,10158201,Campsite
+23,Driveway Entry,Back-in,10158201,Campsite
+24,Driveway Grade,Moderate,10158201,Campsite
+25,Driveway Length,45,10158201,Campsite
+26,Driveway Surface,Paved,10158201,Campsite
+29,Electricity Hookup,50,10158201,Campsite
+48,Location Rating,Good,10158201,Campsite
+51,Max Num of Horses,,10158201,Campsite
+52,Max Num of People,8,10158201,Campsite
+53,Max Num of Vehicles,2,10158201,Campsite
+54,Max Vehicle Length,30,10158201,Campsite
+56,Min Num of People,1,10158201,Campsite
+57,Min Num of Vehicles,0,10158201,Campsite
+65,Pets Allowed,Yes,10158201,Campsite
+77,Shade,Yes,10158201,Campsite
+78,Shower/Bath Type,N/A,10158201,Campsite
+79,Site Access,Drive-In,10158201,Campsite
+80,Site Height/Overhead Clearance,14,10158201,Campsite
+81,Site Length,0,10158201,Campsite
+82,Site Rating,Preferred,10158201,Campsite
+84,Site Width,20,10158201,Campsite
+92,Tent Pad Length,,10158201,Campsite
+93,Tent Pad Width,,10158201,Campsite
+97,Water Hookup,No,10158201,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158201,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158201,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158201,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158201,Campsite
+9,Campfire Allowed,Yes,10158202,Campsite
+10,Capacity/Size Rating,Single,10158202,Campsite
+11,Checkin Time,2:00 PM,10158202,Campsite
+12,Checkout Time,12:00 PM,10158202,Campsite
+16,Condition Rating,Prime,10158202,Campsite
+23,Driveway Entry,Back-in,10158202,Campsite
+24,Driveway Grade,Moderate,10158202,Campsite
+25,Driveway Length,50,10158202,Campsite
+26,Driveway Surface,Paved,10158202,Campsite
+29,Electricity Hookup,50,10158202,Campsite
+48,Location Rating,Good,10158202,Campsite
+52,Max Num of People,8,10158202,Campsite
+53,Max Num of Vehicles,2,10158202,Campsite
+54,Max Vehicle Length,40,10158202,Campsite
+56,Min Num of People,1,10158202,Campsite
+65,Pets Allowed,Yes,10158202,Campsite
+77,Shade,Yes,10158202,Campsite
+78,Shower/Bath Type,N/A,10158202,Campsite
+79,Site Access,Drive-In,10158202,Campsite
+80,Site Height/Overhead Clearance,14,10158202,Campsite
+81,Site Length,0,10158202,Campsite
+82,Site Rating,Preferred,10158202,Campsite
+84,Site Width,17,10158202,Campsite
+97,Water Hookup,No,10158202,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158202,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158202,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158202,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158202,Campsite
+9,Campfire Allowed,Yes,10158203,Campsite
+10,Capacity/Size Rating,Single,10158203,Campsite
+11,Checkin Time,2:00 PM,10158203,Campsite
+12,Checkout Time,12:00 PM,10158203,Campsite
+16,Condition Rating,Prime,10158203,Campsite
+23,Driveway Entry,Back-in,10158203,Campsite
+24,Driveway Grade,Moderate,10158203,Campsite
+25,Driveway Length,45,10158203,Campsite
+26,Driveway Surface,Paved,10158203,Campsite
+29,Electricity Hookup,50,10158203,Campsite
+48,Location Rating,Good,10158203,Campsite
+52,Max Num of People,8,10158203,Campsite
+53,Max Num of Vehicles,2,10158203,Campsite
+54,Max Vehicle Length,40,10158203,Campsite
+56,Min Num of People,1,10158203,Campsite
+65,Pets Allowed,Yes,10158203,Campsite
+77,Shade,Yes,10158203,Campsite
+78,Shower/Bath Type,N/A,10158203,Campsite
+79,Site Access,Drive-In,10158203,Campsite
+80,Site Height/Overhead Clearance,14,10158203,Campsite
+81,Site Length,0,10158203,Campsite
+82,Site Rating,Preferred,10158203,Campsite
+84,Site Width,16,10158203,Campsite
+97,Water Hookup,No,10158203,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158203,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158203,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158203,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158203,Campsite
+9,Campfire Allowed,Yes,10158204,Campsite
+10,Capacity/Size Rating,Single,10158204,Campsite
+11,Checkin Time,2:00 PM,10158204,Campsite
+12,Checkout Time,12:00 PM,10158204,Campsite
+16,Condition Rating,Prime,10158204,Campsite
+23,Driveway Entry,Back-in,10158204,Campsite
+24,Driveway Grade,Slight,10158204,Campsite
+25,Driveway Length,57,10158204,Campsite
+26,Driveway Surface,Paved,10158204,Campsite
+29,Electricity Hookup,50,10158204,Campsite
+48,Location Rating,Good,10158204,Campsite
+52,Max Num of People,8,10158204,Campsite
+53,Max Num of Vehicles,2,10158204,Campsite
+54,Max Vehicle Length,45,10158204,Campsite
+56,Min Num of People,1,10158204,Campsite
+65,Pets Allowed,Yes,10158204,Campsite
+77,Shade,Yes,10158204,Campsite
+78,Shower/Bath Type,N/A,10158204,Campsite
+79,Site Access,Drive-In,10158204,Campsite
+80,Site Height/Overhead Clearance,14,10158204,Campsite
+81,Site Length,0,10158204,Campsite
+82,Site Rating,Preferred,10158204,Campsite
+84,Site Width,20,10158204,Campsite
+97,Water Hookup,No,10158204,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158204,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158204,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158204,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158204,Campsite
+9,Campfire Allowed,Yes,10158205,Campsite
+10,Capacity/Size Rating,Single,10158205,Campsite
+11,Checkin Time,2:00 PM,10158205,Campsite
+12,Checkout Time,12:00 PM,10158205,Campsite
+16,Condition Rating,Good,10158205,Campsite
+23,Driveway Entry,Back-in,10158205,Campsite
+24,Driveway Grade,Slight,10158205,Campsite
+25,Driveway Length,45,10158205,Campsite
+26,Driveway Surface,Paved,10158205,Campsite
+29,Electricity Hookup,50,10158205,Campsite
+48,Location Rating,Good,10158205,Campsite
+52,Max Num of People,8,10158205,Campsite
+53,Max Num of Vehicles,2,10158205,Campsite
+54,Max Vehicle Length,26,10158205,Campsite
+56,Min Num of People,1,10158205,Campsite
+65,Pets Allowed,Yes,10158205,Campsite
+78,Shower/Bath Type,N/A,10158205,Campsite
+79,Site Access,Drive-In,10158205,Campsite
+80,Site Height/Overhead Clearance,14,10158205,Campsite
+81,Site Length,0,10158205,Campsite
+82,Site Rating,Basic,10158205,Campsite
+84,Site Width,20,10158205,Campsite
+97,Water Hookup,No,10158205,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158205,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158205,Campsite
+10250,ACCESSIBLE PARKING,Accessible Parking,10158205,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158205,Campsite
+10287,ACCESSIBLE CAMPSITES,Accessible Campsites,10158205,Campsite
+10319,ACCESSIBLE WALKWAYS,Accessible Walkways,10158205,Campsite
+10330,ACCESSIBLE GRILLS,Accessible Grills,10158205,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158205,Campsite
+9,Campfire Allowed,Yes,10158206,Campsite
+10,Capacity/Size Rating,Single,10158206,Campsite
+11,Checkin Time,2:00 PM,10158206,Campsite
+12,Checkout Time,12:00 PM,10158206,Campsite
+16,Condition Rating,Prime,10158206,Campsite
+23,Driveway Entry,Back-in,10158206,Campsite
+24,Driveway Grade,Slight,10158206,Campsite
+25,Driveway Length,50,10158206,Campsite
+26,Driveway Surface,Paved,10158206,Campsite
+29,Electricity Hookup,50,10158206,Campsite
+48,Location Rating,Good,10158206,Campsite
+52,Max Num of People,8,10158206,Campsite
+53,Max Num of Vehicles,2,10158206,Campsite
+54,Max Vehicle Length,45,10158206,Campsite
+56,Min Num of People,1,10158206,Campsite
+65,Pets Allowed,Yes,10158206,Campsite
+77,Shade,Yes,10158206,Campsite
+78,Shower/Bath Type,N/A,10158206,Campsite
+79,Site Access,Drive-In,10158206,Campsite
+80,Site Height/Overhead Clearance,14,10158206,Campsite
+81,Site Length,0,10158206,Campsite
+82,Site Rating,Preferred,10158206,Campsite
+84,Site Width,20,10158206,Campsite
+97,Water Hookup,No,10158206,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158206,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158206,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158206,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158206,Campsite
+9,Campfire Allowed,Yes,10158207,Campsite
+10,Capacity/Size Rating,Single,10158207,Campsite
+11,Checkin Time,2:00 PM,10158207,Campsite
+12,Checkout Time,12:00 PM,10158207,Campsite
+16,Condition Rating,Good,10158207,Campsite
+23,Driveway Entry,Back-in,10158207,Campsite
+24,Driveway Grade,Slight,10158207,Campsite
+25,Driveway Length,40,10158207,Campsite
+26,Driveway Surface,Paved,10158207,Campsite
+29,Electricity Hookup,50,10158207,Campsite
+48,Location Rating,Good,10158207,Campsite
+52,Max Num of People,8,10158207,Campsite
+53,Max Num of Vehicles,2,10158207,Campsite
+54,Max Vehicle Length,26,10158207,Campsite
+56,Min Num of People,1,10158207,Campsite
+65,Pets Allowed,Yes,10158207,Campsite
+77,Shade,Yes,10158207,Campsite
+78,Shower/Bath Type,N/A,10158207,Campsite
+79,Site Access,Drive-In,10158207,Campsite
+80,Site Height/Overhead Clearance,14,10158207,Campsite
+81,Site Length,0,10158207,Campsite
+82,Site Rating,Basic,10158207,Campsite
+84,Site Width,20,10158207,Campsite
+97,Water Hookup,No,10158207,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158207,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158207,Campsite
+10250,ACCESSIBLE PARKING,Accessible Parking,10158207,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158207,Campsite
+10287,ACCESSIBLE CAMPSITES,Accessible Campsites,10158207,Campsite
+10319,ACCESSIBLE WALKWAYS,Accessible Walkways,10158207,Campsite
+10330,ACCESSIBLE GRILLS,Accessible Grills,10158207,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158207,Campsite
+9,Campfire Allowed,Yes,10158208,Campsite
+10,Capacity/Size Rating,Single,10158208,Campsite
+11,Checkin Time,2:00 PM,10158208,Campsite
+12,Checkout Time,12:00 PM,10158208,Campsite
+16,Condition Rating,Prime,10158208,Campsite
+23,Driveway Entry,Back-in,10158208,Campsite
+24,Driveway Grade,Moderate,10158208,Campsite
+25,Driveway Length,49,10158208,Campsite
+26,Driveway Surface,Paved,10158208,Campsite
+29,Electricity Hookup,50,10158208,Campsite
+48,Location Rating,Good,10158208,Campsite
+52,Max Num of People,8,10158208,Campsite
+53,Max Num of Vehicles,2,10158208,Campsite
+54,Max Vehicle Length,40,10158208,Campsite
+56,Min Num of People,1,10158208,Campsite
+65,Pets Allowed,Yes,10158208,Campsite
+77,Shade,Yes,10158208,Campsite
+78,Shower/Bath Type,N/A,10158208,Campsite
+79,Site Access,Drive-In,10158208,Campsite
+80,Site Height/Overhead Clearance,14,10158208,Campsite
+81,Site Length,0,10158208,Campsite
+82,Site Rating,Preferred,10158208,Campsite
+84,Site Width,17,10158208,Campsite
+97,Water Hookup,No,10158208,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158208,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158208,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158208,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158208,Campsite
+9,Campfire Allowed,Yes,10158209,Campsite
+10,Capacity/Size Rating,Single,10158209,Campsite
+11,Checkin Time,2:00 PM,10158209,Campsite
+12,Checkout Time,12:00 PM,10158209,Campsite
+16,Condition Rating,Good,10158209,Campsite
+23,Driveway Entry,Back-in,10158209,Campsite
+24,Driveway Grade,Severe,10158209,Campsite
+25,Driveway Length,33,10158209,Campsite
+26,Driveway Surface,Paved,10158209,Campsite
+29,Electricity Hookup,50,10158209,Campsite
+48,Location Rating,Good,10158209,Campsite
+52,Max Num of People,8,10158209,Campsite
+53,Max Num of Vehicles,2,10158209,Campsite
+54,Max Vehicle Length,24,10158209,Campsite
+56,Min Num of People,1,10158209,Campsite
+65,Pets Allowed,Yes,10158209,Campsite
+77,Shade,Yes,10158209,Campsite
+78,Shower/Bath Type,N/A,10158209,Campsite
+79,Site Access,Drive-In,10158209,Campsite
+80,Site Height/Overhead Clearance,14,10158209,Campsite
+81,Site Length,0,10158209,Campsite
+82,Site Rating,Basic,10158209,Campsite
+84,Site Width,15,10158209,Campsite
+97,Water Hookup,No,10158209,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158209,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158209,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158209,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158209,Campsite
+9,Campfire Allowed,Yes,10158210,Campsite
+10,Capacity/Size Rating,Single,10158210,Campsite
+11,Checkin Time,2:00 PM,10158210,Campsite
+12,Checkout Time,12:00 PM,10158210,Campsite
+16,Condition Rating,Prime,10158210,Campsite
+23,Driveway Entry,Back-in,10158210,Campsite
+24,Driveway Grade,Slight,10158210,Campsite
+25,Driveway Length,47,10158210,Campsite
+26,Driveway Surface,Paved,10158210,Campsite
+29,Electricity Hookup,50,10158210,Campsite
+48,Location Rating,Good,10158210,Campsite
+52,Max Num of People,8,10158210,Campsite
+53,Max Num of Vehicles,2,10158210,Campsite
+54,Max Vehicle Length,40,10158210,Campsite
+56,Min Num of People,1,10158210,Campsite
+65,Pets Allowed,Yes,10158210,Campsite
+77,Shade,Yes,10158210,Campsite
+78,Shower/Bath Type,N/A,10158210,Campsite
+79,Site Access,Drive-In,10158210,Campsite
+80,Site Height/Overhead Clearance,14,10158210,Campsite
+81,Site Length,0,10158210,Campsite
+82,Site Rating,Prime,10158210,Campsite
+84,Site Width,18,10158210,Campsite
+97,Water Hookup,No,10158210,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158210,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158210,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158210,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158210,Campsite
+9,Campfire Allowed,Yes,10158211,Campsite
+10,Capacity/Size Rating,Single,10158211,Campsite
+11,Checkin Time,2:00 PM,10158211,Campsite
+12,Checkout Time,12:00 PM,10158211,Campsite
+16,Condition Rating,Prime,10158211,Campsite
+22,Double Driveway,,10158211,Campsite
+23,Driveway Entry,Back-in,10158211,Campsite
+24,Driveway Grade,Slight,10158211,Campsite
+25,Driveway Length,38,10158211,Campsite
+26,Driveway Surface,Paved,10158211,Campsite
+29,Electricity Hookup,50,10158211,Campsite
+48,Location Rating,Good,10158211,Campsite
+51,Max Num of Horses,,10158211,Campsite
+52,Max Num of People,8,10158211,Campsite
+53,Max Num of Vehicles,2,10158211,Campsite
+54,Max Vehicle Length,36,10158211,Campsite
+56,Min Num of People,1,10158211,Campsite
+57,Min Num of Vehicles,,10158211,Campsite
+65,Pets Allowed,Yes,10158211,Campsite
+77,Shade,Yes,10158211,Campsite
+78,Shower/Bath Type,N/A,10158211,Campsite
+79,Site Access,Drive-In,10158211,Campsite
+80,Site Height/Overhead Clearance,14,10158211,Campsite
+81,Site Length,0,10158211,Campsite
+82,Site Rating,Prime,10158211,Campsite
+84,Site Width,18,10158211,Campsite
+92,Tent Pad Length,,10158211,Campsite
+93,Tent Pad Width,,10158211,Campsite
+97,Water Hookup,No,10158211,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158211,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158211,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158211,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158211,Campsite
+9,Campfire Allowed,Yes,10158212,Campsite
+10,Capacity/Size Rating,Single,10158212,Campsite
+11,Checkin Time,2:00 PM,10158212,Campsite
+12,Checkout Time,12:00 PM,10158212,Campsite
+16,Condition Rating,Prime,10158212,Campsite
+23,Driveway Entry,Back-in,10158212,Campsite
+24,Driveway Grade,Slight,10158212,Campsite
+25,Driveway Length,39,10158212,Campsite
+26,Driveway Surface,Paved,10158212,Campsite
+29,Electricity Hookup,50,10158212,Campsite
+48,Location Rating,Good,10158212,Campsite
+52,Max Num of People,8,10158212,Campsite
+53,Max Num of Vehicles,2,10158212,Campsite
+54,Max Vehicle Length,36,10158212,Campsite
+56,Min Num of People,1,10158212,Campsite
+65,Pets Allowed,Yes,10158212,Campsite
+77,Shade,Yes,10158212,Campsite
+78,Shower/Bath Type,N/A,10158212,Campsite
+79,Site Access,Drive-In,10158212,Campsite
+80,Site Height/Overhead Clearance,14,10158212,Campsite
+81,Site Length,0,10158212,Campsite
+82,Site Rating,Prime,10158212,Campsite
+84,Site Width,18,10158212,Campsite
+97,Water Hookup,No,10158212,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158212,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158212,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158212,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158212,Campsite
+9,Campfire Allowed,Yes,10158213,Campsite
+10,Capacity/Size Rating,Single,10158213,Campsite
+11,Checkin Time,2:00 PM,10158213,Campsite
+12,Checkout Time,12:00 PM,10158213,Campsite
+16,Condition Rating,Good,10158213,Campsite
+23,Driveway Entry,Back-in,10158213,Campsite
+24,Driveway Grade,Severe,10158213,Campsite
+25,Driveway Length,34,10158213,Campsite
+26,Driveway Surface,Paved,10158213,Campsite
+29,Electricity Hookup,50,10158213,Campsite
+48,Location Rating,Good,10158213,Campsite
+52,Max Num of People,8,10158213,Campsite
+53,Max Num of Vehicles,2,10158213,Campsite
+54,Max Vehicle Length,24,10158213,Campsite
+56,Min Num of People,1,10158213,Campsite
+65,Pets Allowed,Yes,10158213,Campsite
+77,Shade,Yes,10158213,Campsite
+78,Shower/Bath Type,N/A,10158213,Campsite
+79,Site Access,Drive-In,10158213,Campsite
+80,Site Height/Overhead Clearance,14,10158213,Campsite
+81,Site Length,0,10158213,Campsite
+82,Site Rating,Basic,10158213,Campsite
+84,Site Width,17,10158213,Campsite
+97,Water Hookup,No,10158213,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158213,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158213,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158213,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158213,Campsite
+9,Campfire Allowed,Yes,10158214,Campsite
+10,Capacity/Size Rating,Single,10158214,Campsite
+11,Checkin Time,2:00 PM,10158214,Campsite
+12,Checkout Time,12:00 PM,10158214,Campsite
+16,Condition Rating,Prime,10158214,Campsite
+23,Driveway Entry,Back-in,10158214,Campsite
+24,Driveway Grade,Slight,10158214,Campsite
+25,Driveway Length,40,10158214,Campsite
+26,Driveway Surface,Paved,10158214,Campsite
+29,Electricity Hookup,50,10158214,Campsite
+48,Location Rating,Good,10158214,Campsite
+52,Max Num of People,8,10158214,Campsite
+53,Max Num of Vehicles,2,10158214,Campsite
+54,Max Vehicle Length,36,10158214,Campsite
+56,Min Num of People,1,10158214,Campsite
+65,Pets Allowed,Yes,10158214,Campsite
+77,Shade,Yes,10158214,Campsite
+78,Shower/Bath Type,N/A,10158214,Campsite
+79,Site Access,Drive-In,10158214,Campsite
+80,Site Height/Overhead Clearance,14,10158214,Campsite
+81,Site Length,0,10158214,Campsite
+82,Site Rating,Preferred,10158214,Campsite
+84,Site Width,17,10158214,Campsite
+97,Water Hookup,No,10158214,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158214,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158214,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158214,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158214,Campsite
+9,Campfire Allowed,Yes,10158215,Campsite
+10,Capacity/Size Rating,Single,10158215,Campsite
+11,Checkin Time,2:00 PM,10158215,Campsite
+12,Checkout Time,12:00 PM,10158215,Campsite
+16,Condition Rating,Prime,10158215,Campsite
+23,Driveway Entry,Back-in,10158215,Campsite
+24,Driveway Grade,Moderate,10158215,Campsite
+25,Driveway Length,38,10158215,Campsite
+26,Driveway Surface,Paved,10158215,Campsite
+29,Electricity Hookup,50,10158215,Campsite
+48,Location Rating,Good,10158215,Campsite
+52,Max Num of People,8,10158215,Campsite
+53,Max Num of Vehicles,2,10158215,Campsite
+54,Max Vehicle Length,36,10158215,Campsite
+56,Min Num of People,1,10158215,Campsite
+65,Pets Allowed,Yes,10158215,Campsite
+77,Shade,Yes,10158215,Campsite
+78,Shower/Bath Type,N/A,10158215,Campsite
+79,Site Access,Drive-In,10158215,Campsite
+80,Site Height/Overhead Clearance,14,10158215,Campsite
+81,Site Length,0,10158215,Campsite
+82,Site Rating,Preferred,10158215,Campsite
+84,Site Width,17,10158215,Campsite
+97,Water Hookup,No,10158215,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158215,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158215,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158215,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158215,Campsite
+9,Campfire Allowed,Yes,10158216,Campsite
+10,Capacity/Size Rating,Single,10158216,Campsite
+11,Checkin Time,2:00 PM,10158216,Campsite
+12,Checkout Time,12:00 PM,10158216,Campsite
+16,Condition Rating,Good,10158216,Campsite
+23,Driveway Entry,Back-in,10158216,Campsite
+24,Driveway Grade,Severe,10158216,Campsite
+25,Driveway Length,42,10158216,Campsite
+26,Driveway Surface,Paved,10158216,Campsite
+29,Electricity Hookup,50,10158216,Campsite
+48,Location Rating,Good,10158216,Campsite
+52,Max Num of People,8,10158216,Campsite
+53,Max Num of Vehicles,2,10158216,Campsite
+54,Max Vehicle Length,32,10158216,Campsite
+56,Min Num of People,1,10158216,Campsite
+65,Pets Allowed,Yes,10158216,Campsite
+77,Shade,Yes,10158216,Campsite
+78,Shower/Bath Type,N/A,10158216,Campsite
+79,Site Access,Drive-In,10158216,Campsite
+80,Site Height/Overhead Clearance,14,10158216,Campsite
+81,Site Length,0,10158216,Campsite
+82,Site Rating,Basic,10158216,Campsite
+84,Site Width,21,10158216,Campsite
+97,Water Hookup,No,10158216,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158216,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158216,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158216,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158216,Campsite
+9,Campfire Allowed,Yes,10158217,Campsite
+10,Capacity/Size Rating,Single,10158217,Campsite
+11,Checkin Time,2:00 PM,10158217,Campsite
+12,Checkout Time,12:00 PM,10158217,Campsite
+16,Condition Rating,Preferred,10158217,Campsite
+23,Driveway Entry,Back-in,10158217,Campsite
+24,Driveway Grade,Slight,10158217,Campsite
+25,Driveway Length,49,10158217,Campsite
+26,Driveway Surface,Paved,10158217,Campsite
+29,Electricity Hookup,50,10158217,Campsite
+48,Location Rating,Good,10158217,Campsite
+52,Max Num of People,8,10158217,Campsite
+53,Max Num of Vehicles,2,10158217,Campsite
+54,Max Vehicle Length,40,10158217,Campsite
+56,Min Num of People,1,10158217,Campsite
+65,Pets Allowed,Yes,10158217,Campsite
+77,Shade,Yes,10158217,Campsite
+78,Shower/Bath Type,N/A,10158217,Campsite
+79,Site Access,Drive-In,10158217,Campsite
+80,Site Height/Overhead Clearance,14,10158217,Campsite
+81,Site Length,0,10158217,Campsite
+82,Site Rating,Prime,10158217,Campsite
+84,Site Width,19,10158217,Campsite
+97,Water Hookup,No,10158217,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158217,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158217,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158217,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158217,Campsite
+9,Campfire Allowed,Yes,10158218,Campsite
+10,Capacity/Size Rating,Single,10158218,Campsite
+11,Checkin Time,2:00 PM,10158218,Campsite
+12,Checkout Time,12:00 PM,10158218,Campsite
+16,Condition Rating,Prime,10158218,Campsite
+23,Driveway Entry,Back-in,10158218,Campsite
+24,Driveway Grade,Moderate,10158218,Campsite
+25,Driveway Length,45,10158218,Campsite
+26,Driveway Surface,Paved,10158218,Campsite
+29,Electricity Hookup,50,10158218,Campsite
+48,Location Rating,Good,10158218,Campsite
+52,Max Num of People,8,10158218,Campsite
+53,Max Num of Vehicles,2,10158218,Campsite
+54,Max Vehicle Length,40,10158218,Campsite
+56,Min Num of People,1,10158218,Campsite
+65,Pets Allowed,Yes,10158218,Campsite
+77,Shade,Yes,10158218,Campsite
+78,Shower/Bath Type,N/A,10158218,Campsite
+79,Site Access,Drive-In,10158218,Campsite
+80,Site Height/Overhead Clearance,14,10158218,Campsite
+81,Site Length,0,10158218,Campsite
+82,Site Rating,Preferred,10158218,Campsite
+84,Site Width,18,10158218,Campsite
+97,Water Hookup,No,10158218,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158218,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158218,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158218,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158218,Campsite
+9,Campfire Allowed,Yes,10158219,Campsite
+10,Capacity/Size Rating,Single,10158219,Campsite
+11,Checkin Time,2:00 PM,10158219,Campsite
+12,Checkout Time,12:00 PM,10158219,Campsite
+16,Condition Rating,Poor,10158219,Campsite
+23,Driveway Entry,Back-in,10158219,Campsite
+24,Driveway Grade,Moderate,10158219,Campsite
+25,Driveway Length,51,10158219,Campsite
+26,Driveway Surface,Paved,10158219,Campsite
+29,Electricity Hookup,50,10158219,Campsite
+48,Location Rating,Good,10158219,Campsite
+52,Max Num of People,8,10158219,Campsite
+53,Max Num of Vehicles,2,10158219,Campsite
+54,Max Vehicle Length,40,10158219,Campsite
+56,Min Num of People,1,10158219,Campsite
+65,Pets Allowed,Yes,10158219,Campsite
+77,Shade,Yes,10158219,Campsite
+78,Shower/Bath Type,N/A,10158219,Campsite
+80,Site Height/Overhead Clearance,14,10158219,Campsite
+81,Site Length,0,10158219,Campsite
+82,Site Rating,Basic,10158219,Campsite
+84,Site Width,16,10158219,Campsite
+97,Water Hookup,No,10158219,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158219,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158219,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158219,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158219,Campsite
+9,Campfire Allowed,Yes,10158220,Campsite
+10,Capacity/Size Rating,Single,10158220,Campsite
+11,Checkin Time,2:00 PM,10158220,Campsite
+12,Checkout Time,12:00 PM,10158220,Campsite
+16,Condition Rating,Prime,10158220,Campsite
+23,Driveway Entry,Back-in,10158220,Campsite
+24,Driveway Grade,Moderate,10158220,Campsite
+25,Driveway Length,41,10158220,Campsite
+26,Driveway Surface,Paved,10158220,Campsite
+29,Electricity Hookup,50,10158220,Campsite
+48,Location Rating,Good,10158220,Campsite
+52,Max Num of People,8,10158220,Campsite
+53,Max Num of Vehicles,2,10158220,Campsite
+54,Max Vehicle Length,36,10158220,Campsite
+56,Min Num of People,1,10158220,Campsite
+65,Pets Allowed,Yes,10158220,Campsite
+77,Shade,Yes,10158220,Campsite
+78,Shower/Bath Type,N/A,10158220,Campsite
+79,Site Access,Drive-In,10158220,Campsite
+80,Site Height/Overhead Clearance,14,10158220,Campsite
+81,Site Length,0,10158220,Campsite
+82,Site Rating,Preferred,10158220,Campsite
+84,Site Width,17,10158220,Campsite
+97,Water Hookup,No,10158220,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158220,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158220,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158220,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158220,Campsite
+9,Campfire Allowed,Yes,10158221,Campsite
+10,Capacity/Size Rating,Single,10158221,Campsite
+11,Checkin Time,2:00 PM,10158221,Campsite
+12,Checkout Time,12:00 PM,10158221,Campsite
+16,Condition Rating,Prime,10158221,Campsite
+23,Driveway Entry,Back-in,10158221,Campsite
+24,Driveway Grade,Moderate,10158221,Campsite
+25,Driveway Length,61,10158221,Campsite
+26,Driveway Surface,Paved,10158221,Campsite
+29,Electricity Hookup,50,10158221,Campsite
+48,Location Rating,Good,10158221,Campsite
+52,Max Num of People,8,10158221,Campsite
+54,Max Vehicle Length,50,10158221,Campsite
+56,Min Num of People,1,10158221,Campsite
+65,Pets Allowed,Yes,10158221,Campsite
+77,Shade,Yes,10158221,Campsite
+78,Shower/Bath Type,N/A,10158221,Campsite
+79,Site Access,Drive-In,10158221,Campsite
+80,Site Height/Overhead Clearance,14,10158221,Campsite
+81,Site Length,0,10158221,Campsite
+82,Site Rating,Preferred,10158221,Campsite
+84,Site Width,19,10158221,Campsite
+97,Water Hookup,No,10158221,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158221,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158221,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158221,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158221,Campsite
+9,Campfire Allowed,Yes,10158222,Campsite
+10,Capacity/Size Rating,Single,10158222,Campsite
+11,Checkin Time,2:00 PM,10158222,Campsite
+12,Checkout Time,12:00 PM,10158222,Campsite
+16,Condition Rating,Prime,10158222,Campsite
+23,Driveway Entry,Back-in,10158222,Campsite
+24,Driveway Grade,Slight,10158222,Campsite
+25,Driveway Length,45,10158222,Campsite
+26,Driveway Surface,Paved,10158222,Campsite
+29,Electricity Hookup,50,10158222,Campsite
+48,Location Rating,Good,10158222,Campsite
+52,Max Num of People,8,10158222,Campsite
+53,Max Num of Vehicles,2,10158222,Campsite
+54,Max Vehicle Length,32,10158222,Campsite
+56,Min Num of People,1,10158222,Campsite
+65,Pets Allowed,Yes,10158222,Campsite
+77,Shade,Yes,10158222,Campsite
+78,Shower/Bath Type,N/A,10158222,Campsite
+79,Site Access,Drive-In,10158222,Campsite
+80,Site Height/Overhead Clearance,14,10158222,Campsite
+81,Site Length,0,10158222,Campsite
+82,Site Rating,Preferred,10158222,Campsite
+84,Site Width,16,10158222,Campsite
+97,Water Hookup,No,10158222,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158222,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158222,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158222,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158222,Campsite
+9,Campfire Allowed,Yes,10158223,Campsite
+10,Capacity/Size Rating,Single,10158223,Campsite
+11,Checkin Time,2:00 PM,10158223,Campsite
+12,Checkout Time,12:00 PM,10158223,Campsite
+16,Condition Rating,Prime,10158223,Campsite
+23,Driveway Entry,Pull-through,10158223,Campsite
+24,Driveway Grade,Moderate,10158223,Campsite
+25,Driveway Length,57,10158223,Campsite
+26,Driveway Surface,Paved,10158223,Campsite
+29,Electricity Hookup,50,10158223,Campsite
+48,Location Rating,Prime,10158223,Campsite
+52,Max Num of People,8,10158223,Campsite
+53,Max Num of Vehicles,2,10158223,Campsite
+54,Max Vehicle Length,50,10158223,Campsite
+56,Min Num of People,1,10158223,Campsite
+65,Pets Allowed,Yes,10158223,Campsite
+77,Shade,Yes,10158223,Campsite
+78,Shower/Bath Type,N/A,10158223,Campsite
+79,Site Access,Drive-In,10158223,Campsite
+80,Site Height/Overhead Clearance,14,10158223,Campsite
+81,Site Length,0,10158223,Campsite
+82,Site Rating,Preferred,10158223,Campsite
+84,Site Width,29,10158223,Campsite
+97,Water Hookup,No,10158223,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158223,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158223,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158223,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158223,Campsite
+9,Campfire Allowed,Yes,10158224,Campsite
+10,Capacity/Size Rating,Single,10158224,Campsite
+11,Checkin Time,2:00 PM,10158224,Campsite
+12,Checkout Time,12:00 PM,10158224,Campsite
+16,Condition Rating,Prime,10158224,Campsite
+23,Driveway Entry,Back-in,10158224,Campsite
+24,Driveway Grade,Moderate,10158224,Campsite
+25,Driveway Length,38,10158224,Campsite
+26,Driveway Surface,Paved,10158224,Campsite
+29,Electricity Hookup,50,10158224,Campsite
+48,Location Rating,Good,10158224,Campsite
+52,Max Num of People,8,10158224,Campsite
+53,Max Num of Vehicles,2,10158224,Campsite
+54,Max Vehicle Length,32,10158224,Campsite
+56,Min Num of People,1,10158224,Campsite
+65,Pets Allowed,Yes,10158224,Campsite
+77,Shade,Yes,10158224,Campsite
+78,Shower/Bath Type,N/A,10158224,Campsite
+79,Site Access,Drive-In,10158224,Campsite
+80,Site Height/Overhead Clearance,14,10158224,Campsite
+81,Site Length,0,10158224,Campsite
+82,Site Rating,Preferred,10158224,Campsite
+84,Site Width,15,10158224,Campsite
+97,Water Hookup,No,10158224,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158224,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158224,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158224,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158224,Campsite
+9,Campfire Allowed,Yes,10158225,Campsite
+10,Capacity/Size Rating,Single,10158225,Campsite
+11,Checkin Time,2:00 PM,10158225,Campsite
+12,Checkout Time,12:00 PM,10158225,Campsite
+16,Condition Rating,Poor,10158225,Campsite
+23,Driveway Entry,Back-in,10158225,Campsite
+24,Driveway Grade,Severe,10158225,Campsite
+25,Driveway Length,45,10158225,Campsite
+26,Driveway Surface,Paved,10158225,Campsite
+29,Electricity Hookup,50,10158225,Campsite
+48,Location Rating,Good,10158225,Campsite
+52,Max Num of People,8,10158225,Campsite
+53,Max Num of Vehicles,2,10158225,Campsite
+54,Max Vehicle Length,30,10158225,Campsite
+56,Min Num of People,1,10158225,Campsite
+65,Pets Allowed,Yes,10158225,Campsite
+77,Shade,Yes,10158225,Campsite
+78,Shower/Bath Type,N/A,10158225,Campsite
+79,Site Access,Drive-In,10158225,Campsite
+80,Site Height/Overhead Clearance,14,10158225,Campsite
+81,Site Length,0,10158225,Campsite
+82,Site Rating,Basic,10158225,Campsite
+84,Site Width,13,10158225,Campsite
+97,Water Hookup,No,10158225,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158225,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158225,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158225,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158225,Campsite
+9,Campfire Allowed,Yes,10158226,Campsite
+10,Capacity/Size Rating,Single,10158226,Campsite
+11,Checkin Time,2:00 PM,10158226,Campsite
+12,Checkout Time,12:00 PM,10158226,Campsite
+16,Condition Rating,Prime,10158226,Campsite
+23,Driveway Entry,Back-in,10158226,Campsite
+24,Driveway Grade,Slight,10158226,Campsite
+25,Driveway Length,50,10158226,Campsite
+26,Driveway Surface,Paved,10158226,Campsite
+29,Electricity Hookup,50,10158226,Campsite
+48,Location Rating,Good,10158226,Campsite
+52,Max Num of People,8,10158226,Campsite
+53,Max Num of Vehicles,2,10158226,Campsite
+54,Max Vehicle Length,32,10158226,Campsite
+56,Min Num of People,1,10158226,Campsite
+65,Pets Allowed,Yes,10158226,Campsite
+77,Shade,Yes,10158226,Campsite
+78,Shower/Bath Type,N/A,10158226,Campsite
+79,Site Access,Drive-In,10158226,Campsite
+80,Site Height/Overhead Clearance,14,10158226,Campsite
+81,Site Length,0,10158226,Campsite
+82,Site Rating,Preferred,10158226,Campsite
+84,Site Width,15,10158226,Campsite
+97,Water Hookup,No,10158226,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158226,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158226,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158226,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158226,Campsite
+9,Campfire Allowed,Yes,10158227,Campsite
+10,Capacity/Size Rating,Single,10158227,Campsite
+11,Checkin Time,2:00 PM,10158227,Campsite
+12,Checkout Time,12:00 PM,10158227,Campsite
+16,Condition Rating,Good,10158227,Campsite
+23,Driveway Entry,Back-in,10158227,Campsite
+24,Driveway Grade,Severe,10158227,Campsite
+25,Driveway Length,39,10158227,Campsite
+26,Driveway Surface,Paved,10158227,Campsite
+29,Electricity Hookup,50,10158227,Campsite
+48,Location Rating,Good,10158227,Campsite
+52,Max Num of People,8,10158227,Campsite
+53,Max Num of Vehicles,2,10158227,Campsite
+54,Max Vehicle Length,26,10158227,Campsite
+56,Min Num of People,1,10158227,Campsite
+65,Pets Allowed,Yes,10158227,Campsite
+77,Shade,Yes,10158227,Campsite
+78,Shower/Bath Type,N/A,10158227,Campsite
+79,Site Access,Drive-In,10158227,Campsite
+80,Site Height/Overhead Clearance,14,10158227,Campsite
+81,Site Length,0,10158227,Campsite
+82,Site Rating,Basic,10158227,Campsite
+84,Site Width,16,10158227,Campsite
+97,Water Hookup,No,10158227,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158227,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158227,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158227,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158227,Campsite
+9,Campfire Allowed,Yes,10158228,Campsite
+10,Capacity/Size Rating,Single,10158228,Campsite
+11,Checkin Time,2:00 PM,10158228,Campsite
+12,Checkout Time,12:00 PM,10158228,Campsite
+16,Condition Rating,Prime,10158228,Campsite
+23,Driveway Entry,Back-in,10158228,Campsite
+24,Driveway Grade,Moderate,10158228,Campsite
+26,Driveway Surface,Paved,10158228,Campsite
+29,Electricity Hookup,50,10158228,Campsite
+48,Location Rating,Good,10158228,Campsite
+52,Max Num of People,8,10158228,Campsite
+53,Max Num of Vehicles,3,10158228,Campsite
+54,Max Vehicle Length,32,10158228,Campsite
+56,Min Num of People,1,10158228,Campsite
+65,Pets Allowed,Yes,10158228,Campsite
+77,Shade,Yes,10158228,Campsite
+78,Shower/Bath Type,N/A,10158228,Campsite
+79,Site Access,Drive-In,10158228,Campsite
+80,Site Height/Overhead Clearance,14,10158228,Campsite
+81,Site Length,0,10158228,Campsite
+82,Site Rating,Preferred,10158228,Campsite
+84,Site Width,19,10158228,Campsite
+97,Water Hookup,No,10158228,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158228,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158228,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158228,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158228,Campsite
+9,Campfire Allowed,Yes,10158229,Campsite
+10,Capacity/Size Rating,Single,10158229,Campsite
+11,Checkin Time,2:00 PM,10158229,Campsite
+12,Checkout Time,12:00 PM,10158229,Campsite
+16,Condition Rating,Good,10158229,Campsite
+23,Driveway Entry,Back-in,10158229,Campsite
+24,Driveway Grade,Severe,10158229,Campsite
+25,Driveway Length,45,10158229,Campsite
+26,Driveway Surface,Paved,10158229,Campsite
+29,Electricity Hookup,50,10158229,Campsite
+48,Location Rating,Good,10158229,Campsite
+52,Max Num of People,8,10158229,Campsite
+53,Max Num of Vehicles,2,10158229,Campsite
+54,Max Vehicle Length,28,10158229,Campsite
+56,Min Num of People,1,10158229,Campsite
+65,Pets Allowed,Yes,10158229,Campsite
+77,Shade,Yes,10158229,Campsite
+78,Shower/Bath Type,N/A,10158229,Campsite
+79,Site Access,Drive-In,10158229,Campsite
+80,Site Height/Overhead Clearance,14,10158229,Campsite
+81,Site Length,0,10158229,Campsite
+82,Site Rating,Basic,10158229,Campsite
+84,Site Width,17,10158229,Campsite
+97,Water Hookup,No,10158229,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158229,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158229,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158229,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158229,Campsite
+9,Campfire Allowed,Yes,10158230,Campsite
+10,Capacity/Size Rating,Single,10158230,Campsite
+11,Checkin Time,2:00 PM,10158230,Campsite
+12,Checkout Time,12:00 PM,10158230,Campsite
+16,Condition Rating,Prime,10158230,Campsite
+23,Driveway Entry,Back-in,10158230,Campsite
+24,Driveway Grade,Slight,10158230,Campsite
+25,Driveway Length,56,10158230,Campsite
+26,Driveway Surface,Paved,10158230,Campsite
+29,Electricity Hookup,50,10158230,Campsite
+48,Location Rating,Good,10158230,Campsite
+51,Max Num of Horses,0,10158230,Campsite
+52,Max Num of People,8,10158230,Campsite
+53,Max Num of Vehicles,2,10158230,Campsite
+54,Max Vehicle Length,32,10158230,Campsite
+56,Min Num of People,1,10158230,Campsite
+65,Pets Allowed,Yes,10158230,Campsite
+77,Shade,Yes,10158230,Campsite
+78,Shower/Bath Type,N/A,10158230,Campsite
+79,Site Access,Drive-In,10158230,Campsite
+80,Site Height/Overhead Clearance,14,10158230,Campsite
+81,Site Length,0,10158230,Campsite
+82,Site Rating,Preferred,10158230,Campsite
+84,Site Width,17,10158230,Campsite
+92,Tent Pad Length,0,10158230,Campsite
+97,Water Hookup,No,10158230,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158230,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158230,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158230,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158230,Campsite
+9,Campfire Allowed,Yes,10158231,Campsite
+10,Capacity/Size Rating,Single,10158231,Campsite
+11,Checkin Time,2:00 PM,10158231,Campsite
+12,Checkout Time,12:00 PM,10158231,Campsite
+16,Condition Rating,Good,10158231,Campsite
+23,Driveway Entry,Back-in,10158231,Campsite
+24,Driveway Grade,Severe,10158231,Campsite
+25,Driveway Length,53,10158231,Campsite
+26,Driveway Surface,Paved,10158231,Campsite
+29,Electricity Hookup,50,10158231,Campsite
+48,Location Rating,Good,10158231,Campsite
+52,Max Num of People,8,10158231,Campsite
+53,Max Num of Vehicles,2,10158231,Campsite
+54,Max Vehicle Length,32,10158231,Campsite
+56,Min Num of People,1,10158231,Campsite
+65,Pets Allowed,Yes,10158231,Campsite
+77,Shade,Yes,10158231,Campsite
+78,Shower/Bath Type,N/A,10158231,Campsite
+79,Site Access,Drive-In,10158231,Campsite
+80,Site Height/Overhead Clearance,14,10158231,Campsite
+81,Site Length,0,10158231,Campsite
+82,Site Rating,Basic,10158231,Campsite
+84,Site Width,15,10158231,Campsite
+92,Tent Pad Length,0,10158231,Campsite
+97,Water Hookup,No,10158231,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158231,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158231,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158231,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158231,Campsite
+9,Campfire Allowed,Yes,10158233,Campsite
+10,Capacity/Size Rating,Single,10158233,Campsite
+11,Checkin Time,2:00 PM,10158233,Campsite
+12,Checkout Time,12:00 PM,10158233,Campsite
+16,Condition Rating,Good,10158233,Campsite
+23,Driveway Entry,Back-in,10158233,Campsite
+24,Driveway Grade,Severe,10158233,Campsite
+25,Driveway Length,34,10158233,Campsite
+26,Driveway Surface,Paved,10158233,Campsite
+29,Electricity Hookup,50,10158233,Campsite
+48,Location Rating,Good,10158233,Campsite
+52,Max Num of People,8,10158233,Campsite
+53,Max Num of Vehicles,2,10158233,Campsite
+54,Max Vehicle Length,24,10158233,Campsite
+56,Min Num of People,1,10158233,Campsite
+65,Pets Allowed,Yes,10158233,Campsite
+77,Shade,Yes,10158233,Campsite
+78,Shower/Bath Type,N/A,10158233,Campsite
+79,Site Access,Drive-In,10158233,Campsite
+80,Site Height/Overhead Clearance,14,10158233,Campsite
+81,Site Length,0,10158233,Campsite
+82,Site Rating,Basic,10158233,Campsite
+84,Site Width,18,10158233,Campsite
+97,Water Hookup,No,10158233,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158233,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158233,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158233,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158233,Campsite
+9,Campfire Allowed,Yes,10158234,Campsite
+10,Capacity/Size Rating,Single,10158234,Campsite
+11,Checkin Time,2:00 PM,10158234,Campsite
+12,Checkout Time,12:00 PM,10158234,Campsite
+16,Condition Rating,Prime,10158234,Campsite
+23,Driveway Entry,Back-in,10158234,Campsite
+24,Driveway Grade,Moderate,10158234,Campsite
+25,Driveway Length,38,10158234,Campsite
+26,Driveway Surface,Paved,10158234,Campsite
+29,Electricity Hookup,50,10158234,Campsite
+48,Location Rating,Good,10158234,Campsite
+52,Max Num of People,8,10158234,Campsite
+53,Max Num of Vehicles,2,10158234,Campsite
+54,Max Vehicle Length,30,10158234,Campsite
+56,Min Num of People,1,10158234,Campsite
+65,Pets Allowed,Yes,10158234,Campsite
+77,Shade,Yes,10158234,Campsite
+78,Shower/Bath Type,N/A,10158234,Campsite
+79,Site Access,Drive-In,10158234,Campsite
+80,Site Height/Overhead Clearance,14,10158234,Campsite
+81,Site Length,0,10158234,Campsite
+82,Site Rating,Preferred,10158234,Campsite
+84,Site Width,14,10158234,Campsite
+97,Water Hookup,No,10158234,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158234,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158234,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158234,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158234,Campsite
+9,Campfire Allowed,Yes,10158235,Campsite
+10,Capacity/Size Rating,Single,10158235,Campsite
+11,Checkin Time,2:00 PM,10158235,Campsite
+12,Checkout Time,12:00 PM,10158235,Campsite
+16,Condition Rating,Basic,10158235,Campsite
+23,Driveway Entry,Back-in,10158235,Campsite
+24,Driveway Grade,Severe,10158235,Campsite
+25,Driveway Length,40,10158235,Campsite
+26,Driveway Surface,Paved,10158235,Campsite
+29,Electricity Hookup,50,10158235,Campsite
+48,Location Rating,Good,10158235,Campsite
+52,Max Num of People,8,10158235,Campsite
+53,Max Num of Vehicles,2,10158235,Campsite
+54,Max Vehicle Length,26,10158235,Campsite
+56,Min Num of People,1,10158235,Campsite
+65,Pets Allowed,Yes,10158235,Campsite
+77,Shade,Yes,10158235,Campsite
+78,Shower/Bath Type,N/A,10158235,Campsite
+79,Site Access,Drive-In,10158235,Campsite
+80,Site Height/Overhead Clearance,14,10158235,Campsite
+81,Site Length,0,10158235,Campsite
+82,Site Rating,Basic,10158235,Campsite
+84,Site Width,17,10158235,Campsite
+97,Water Hookup,No,10158235,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158235,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158235,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158235,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158235,Campsite
+9,Campfire Allowed,Yes,10158236,Campsite
+10,Capacity/Size Rating,Single,10158236,Campsite
+11,Checkin Time,2:00 PM,10158236,Campsite
+12,Checkout Time,12:00 PM,10158236,Campsite
+16,Condition Rating,Prime,10158236,Campsite
+23,Driveway Entry,Back-in,10158236,Campsite
+24,Driveway Grade,Moderate,10158236,Campsite
+25,Driveway Length,38,10158236,Campsite
+26,Driveway Surface,Paved,10158236,Campsite
+29,Electricity Hookup,50,10158236,Campsite
+48,Location Rating,Good,10158236,Campsite
+52,Max Num of People,8,10158236,Campsite
+53,Max Num of Vehicles,2,10158236,Campsite
+54,Max Vehicle Length,30,10158236,Campsite
+56,Min Num of People,1,10158236,Campsite
+65,Pets Allowed,Yes,10158236,Campsite
+77,Shade,Yes,10158236,Campsite
+78,Shower/Bath Type,N/A,10158236,Campsite
+79,Site Access,Drive-In,10158236,Campsite
+80,Site Height/Overhead Clearance,14,10158236,Campsite
+81,Site Length,0,10158236,Campsite
+82,Site Rating,Preferred,10158236,Campsite
+84,Site Width,15,10158236,Campsite
+97,Water Hookup,No,10158236,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158236,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158236,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158236,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158236,Campsite
+9,Campfire Allowed,Yes,10158237,Campsite
+10,Capacity/Size Rating,Single,10158237,Campsite
+11,Checkin Time,2:00 PM,10158237,Campsite
+12,Checkout Time,12:00 PM,10158237,Campsite
+16,Condition Rating,Basic,10158237,Campsite
+23,Driveway Entry,Back-in,10158237,Campsite
+24,Driveway Grade,Severe,10158237,Campsite
+25,Driveway Length,52,10158237,Campsite
+26,Driveway Surface,Paved,10158237,Campsite
+29,Electricity Hookup,50,10158237,Campsite
+48,Location Rating,Good,10158237,Campsite
+52,Max Num of People,8,10158237,Campsite
+53,Max Num of Vehicles,2,10158237,Campsite
+54,Max Vehicle Length,30,10158237,Campsite
+56,Min Num of People,1,10158237,Campsite
+65,Pets Allowed,Yes,10158237,Campsite
+77,Shade,Yes,10158237,Campsite
+78,Shower/Bath Type,N/A,10158237,Campsite
+79,Site Access,Drive-In,10158237,Campsite
+80,Site Height/Overhead Clearance,14,10158237,Campsite
+81,Site Length,0,10158237,Campsite
+82,Site Rating,Basic,10158237,Campsite
+84,Site Width,16,10158237,Campsite
+97,Water Hookup,No,10158237,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158237,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158237,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158237,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158237,Campsite
+9,Campfire Allowed,Yes,10158238,Campsite
+10,Capacity/Size Rating,Single,10158238,Campsite
+11,Checkin Time,2:00 PM,10158238,Campsite
+12,Checkout Time,12:00 PM,10158238,Campsite
+16,Condition Rating,Basic,10158238,Campsite
+24,Driveway Grade,Severe,10158238,Campsite
+25,Driveway Length,29,10158238,Campsite
+26,Driveway Surface,Paved,10158238,Campsite
+29,Electricity Hookup,50,10158238,Campsite
+48,Location Rating,Good,10158238,Campsite
+52,Max Num of People,8,10158238,Campsite
+53,Max Num of Vehicles,2,10158238,Campsite
+54,Max Vehicle Length,24,10158238,Campsite
+56,Min Num of People,1,10158238,Campsite
+57,Min Num of Vehicles,0,10158238,Campsite
+65,Pets Allowed,Yes,10158238,Campsite
+77,Shade,Yes,10158238,Campsite
+78,Shower/Bath Type,N/A,10158238,Campsite
+79,Site Access,Drive-In,10158238,Campsite
+80,Site Height/Overhead Clearance,14,10158238,Campsite
+81,Site Length,0,10158238,Campsite
+82,Site Rating,Basic,10158238,Campsite
+84,Site Width,15,10158238,Campsite
+97,Water Hookup,No,10158238,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158238,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158238,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158238,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158238,Campsite
+9,Campfire Allowed,Yes,10158239,Campsite
+10,Capacity/Size Rating,Single,10158239,Campsite
+11,Checkin Time,2:00 PM,10158239,Campsite
+12,Checkout Time,12:00 PM,10158239,Campsite
+16,Condition Rating,Prime,10158239,Campsite
+23,Driveway Entry,Back-in,10158239,Campsite
+24,Driveway Grade,Moderate,10158239,Campsite
+25,Driveway Length,35,10158239,Campsite
+26,Driveway Surface,Paved,10158239,Campsite
+29,Electricity Hookup,50,10158239,Campsite
+48,Location Rating,Good,10158239,Campsite
+52,Max Num of People,8,10158239,Campsite
+53,Max Num of Vehicles,2,10158239,Campsite
+54,Max Vehicle Length,28,10158239,Campsite
+56,Min Num of People,1,10158239,Campsite
+65,Pets Allowed,Yes,10158239,Campsite
+77,Shade,Yes,10158239,Campsite
+78,Shower/Bath Type,N/A,10158239,Campsite
+79,Site Access,Drive-In,10158239,Campsite
+80,Site Height/Overhead Clearance,14,10158239,Campsite
+81,Site Length,0,10158239,Campsite
+82,Site Rating,Preferred,10158239,Campsite
+84,Site Width,14,10158239,Campsite
+97,Water Hookup,No,10158239,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158239,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158239,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158239,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158239,Campsite
+9,Campfire Allowed,Yes,10158240,Campsite
+10,Capacity/Size Rating,Single,10158240,Campsite
+11,Checkin Time,2:00 PM,10158240,Campsite
+12,Checkout Time,12:00 PM,10158240,Campsite
+16,Condition Rating,Basic,10158240,Campsite
+23,Driveway Entry,Back-in,10158240,Campsite
+24,Driveway Grade,Severe,10158240,Campsite
+25,Driveway Length,36,10158240,Campsite
+26,Driveway Surface,Paved,10158240,Campsite
+29,Electricity Hookup,50,10158240,Campsite
+48,Location Rating,Good,10158240,Campsite
+52,Max Num of People,8,10158240,Campsite
+53,Max Num of Vehicles,2,10158240,Campsite
+54,Max Vehicle Length,26,10158240,Campsite
+56,Min Num of People,1,10158240,Campsite
+65,Pets Allowed,Yes,10158240,Campsite
+77,Shade,Yes,10158240,Campsite
+78,Shower/Bath Type,N/A,10158240,Campsite
+79,Site Access,Drive-In,10158240,Campsite
+80,Site Height/Overhead Clearance,14,10158240,Campsite
+81,Site Length,0,10158240,Campsite
+82,Site Rating,Basic,10158240,Campsite
+84,Site Width,17,10158240,Campsite
+97,Water Hookup,No,10158240,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158240,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158240,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158240,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158240,Campsite
+9,Campfire Allowed,Yes,10158241,Campsite
+10,Capacity/Size Rating,Single,10158241,Campsite
+11,Checkin Time,2:00 PM,10158241,Campsite
+12,Checkout Time,12:00 PM,10158241,Campsite
+16,Condition Rating,Prime,10158241,Campsite
+23,Driveway Entry,Back-in,10158241,Campsite
+24,Driveway Grade,Moderate,10158241,Campsite
+25,Driveway Length,40,10158241,Campsite
+26,Driveway Surface,Paved,10158241,Campsite
+29,Electricity Hookup,50,10158241,Campsite
+48,Location Rating,Good,10158241,Campsite
+52,Max Num of People,8,10158241,Campsite
+53,Max Num of Vehicles,2,10158241,Campsite
+54,Max Vehicle Length,26,10158241,Campsite
+56,Min Num of People,1,10158241,Campsite
+65,Pets Allowed,Yes,10158241,Campsite
+77,Shade,Yes,10158241,Campsite
+78,Shower/Bath Type,N/A,10158241,Campsite
+79,Site Access,Drive-In,10158241,Campsite
+80,Site Height/Overhead Clearance,14,10158241,Campsite
+81,Site Length,0,10158241,Campsite
+82,Site Rating,Preferred,10158241,Campsite
+84,Site Width,14,10158241,Campsite
+97,Water Hookup,No,10158241,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158241,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158241,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158241,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158241,Campsite
+9,Campfire Allowed,Yes,10158242,Campsite
+10,Capacity/Size Rating,Single,10158242,Campsite
+11,Checkin Time,2:00 PM,10158242,Campsite
+12,Checkout Time,12:00 PM,10158242,Campsite
+16,Condition Rating,Basic,10158242,Campsite
+23,Driveway Entry,Back-in,10158242,Campsite
+24,Driveway Grade,Severe,10158242,Campsite
+25,Driveway Length,42,10158242,Campsite
+26,Driveway Surface,Paved,10158242,Campsite
+29,Electricity Hookup,50,10158242,Campsite
+48,Location Rating,Good,10158242,Campsite
+52,Max Num of People,8,10158242,Campsite
+53,Max Num of Vehicles,2,10158242,Campsite
+54,Max Vehicle Length,28,10158242,Campsite
+56,Min Num of People,1,10158242,Campsite
+65,Pets Allowed,Yes,10158242,Campsite
+77,Shade,Yes,10158242,Campsite
+78,Shower/Bath Type,N/A,10158242,Campsite
+79,Site Access,Drive-In,10158242,Campsite
+80,Site Height/Overhead Clearance,14,10158242,Campsite
+81,Site Length,0,10158242,Campsite
+82,Site Rating,Basic,10158242,Campsite
+84,Site Width,17,10158242,Campsite
+97,Water Hookup,No,10158242,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158242,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158242,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158242,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158242,Campsite
+9,Campfire Allowed,Yes,10158243,Campsite
+10,Capacity/Size Rating,Single,10158243,Campsite
+11,Checkin Time,2:00 PM,10158243,Campsite
+12,Checkout Time,12:00 PM,10158243,Campsite
+16,Condition Rating,Prime,10158243,Campsite
+23,Driveway Entry,Back-in,10158243,Campsite
+24,Driveway Grade,Moderate,10158243,Campsite
+25,Driveway Length,48,10158243,Campsite
+26,Driveway Surface,Paved,10158243,Campsite
+29,Electricity Hookup,50,10158243,Campsite
+39,Hike In Distance to Site,0,10158243,Campsite
+48,Location Rating,Good,10158243,Campsite
+52,Max Num of People,8,10158243,Campsite
+53,Max Num of Vehicles,2,10158243,Campsite
+54,Max Vehicle Length,30,10158243,Campsite
+56,Min Num of People,1,10158243,Campsite
+65,Pets Allowed,Yes,10158243,Campsite
+77,Shade,Yes,10158243,Campsite
+78,Shower/Bath Type,N/A,10158243,Campsite
+79,Site Access,Drive-In,10158243,Campsite
+80,Site Height/Overhead Clearance,14,10158243,Campsite
+81,Site Length,0,10158243,Campsite
+82,Site Rating,Preferred,10158243,Campsite
+84,Site Width,17,10158243,Campsite
+97,Water Hookup,No,10158243,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158243,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158243,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158243,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158243,Campsite
+9,Campfire Allowed,Yes,10158244,Campsite
+10,Capacity/Size Rating,Single,10158244,Campsite
+11,Checkin Time,2:00 PM,10158244,Campsite
+12,Checkout Time,12:00 PM,10158244,Campsite
+16,Condition Rating,Prime,10158244,Campsite
+23,Driveway Entry,Back-in,10158244,Campsite
+24,Driveway Grade,Moderate,10158244,Campsite
+25,Driveway Length,49,10158244,Campsite
+26,Driveway Surface,Paved,10158244,Campsite
+29,Electricity Hookup,50,10158244,Campsite
+48,Location Rating,Good,10158244,Campsite
+52,Max Num of People,8,10158244,Campsite
+53,Max Num of Vehicles,2,10158244,Campsite
+54,Max Vehicle Length,30,10158244,Campsite
+56,Min Num of People,1,10158244,Campsite
+65,Pets Allowed,Yes,10158244,Campsite
+77,Shade,Yes,10158244,Campsite
+78,Shower/Bath Type,N/A,10158244,Campsite
+79,Site Access,Drive-In,10158244,Campsite
+80,Site Height/Overhead Clearance,14,10158244,Campsite
+81,Site Length,0,10158244,Campsite
+82,Site Rating,Preferred,10158244,Campsite
+84,Site Width,16,10158244,Campsite
+97,Water Hookup,No,10158244,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158244,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158244,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10158244,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158244,Campsite
+9,Campfire Allowed,Yes,10158326,Campsite
+10,Capacity/Size Rating,Group,10158326,Campsite
+11,Checkin Time,2:00 PM,10158326,Campsite
+12,Checkout Time,12:00 PM,10158326,Campsite
+16,Condition Rating,Preferred,10158326,Campsite
+23,Driveway Entry,Back-in,10158326,Campsite
+24,Driveway Grade,Moderate,10158326,Campsite
+26,Driveway Surface,Gravel,10158326,Campsite
+38,Grills/Fire Ring,Grills,10158326,Campsite
+48,Location Rating,Good,10158326,Campsite
+52,Max Num of People,25,10158326,Campsite
+53,Max Num of Vehicles,4,10158326,Campsite
+54,Max Vehicle Length,15,10158326,Campsite
+56,Min Num of People,12,10158326,Campsite
+57,Min Num of Vehicles,1,10158326,Campsite
+65,Pets Allowed,Yes,10158326,Campsite
+77,Shade,Yes,10158326,Campsite
+78,Shower/Bath Type,N/A,10158326,Campsite
+79,Site Access,Drive-In,10158326,Campsite
+80,Site Height/Overhead Clearance,14,10158326,Campsite
+81,Site Length,0,10158326,Campsite
+82,Site Rating,Preferred,10158326,Campsite
+97,Water Hookup,No,10158326,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10158326,Campsite
+10238,PICNIC TABLES,Picnic Tables,10158326,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10158326,Campsite
+9,Campfire Allowed,Yes,10158476,Campsite
+10,Capacity/Size Rating,Single,10158476,Campsite
+11,Checkin Time,2:00 PM,10158476,Campsite
+12,Checkout Time,1:00 PM,10158476,Campsite
+23,Driveway Entry,Back-in,10158476,Campsite
+26,Driveway Surface,Gravel,10158476,Campsite
+52,Max Num of People,8,10158476,Campsite
+56,Min Num of People,1,10158476,Campsite
+65,Pets Allowed,Yes,10158476,Campsite
+79,Site Access,Drive-In,10158476,Campsite
+97,Water Hookup,No,10158476,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207637,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207637,Campsite
+10247,TENT PADS,Tent Pads,10207637,Campsite
+9,Campfire Allowed,Yes,10207638,Campsite
+11,Checkin Time,01:00 PM,10207638,Campsite
+12,Checkout Time,12:00 PM,10207638,Campsite
+52,Max Num of People,7,10207638,Campsite
+53,Max Num of Vehicles,2,10207638,Campsite
+56,Min Num of People,1,10207638,Campsite
+65,Pets Allowed,Yes,10207638,Campsite
+97,Water Hookup,No,10207638,Campsite
+10227,DRINKING WATER,Drinking Water,10207638,Campsite
+10228,DUMP STATION,Dump Station,10207638,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207638,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207638,Campsite
+10247,TENT PADS,Tent Pads,10207638,Campsite
+10280,FLUSH TOILETS,Flush Toilets,10207638,Campsite
+10343,SCENIC OVERLOOKS,Scenic Overlooks,10207638,Campsite
+10409,LOOKOUT TOWER,Lookout Tower,10207638,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10207638,Campsite
+9,Campfire Allowed,Yes,10207639,Campsite
+11,Checkin Time,01:00 PM,10207639,Campsite
+12,Checkout Time,12:00 PM,10207639,Campsite
+23,Driveway Entry,Pull-through,10207639,Campsite
+24,Driveway Grade,Moderate,10207639,Campsite
+25,Driveway Length,60,10207639,Campsite
+52,Max Num of People,6,10207639,Campsite
+53,Max Num of Vehicles,2,10207639,Campsite
+56,Min Num of People,1,10207639,Campsite
+65,Pets Allowed,Yes,10207639,Campsite
+92,Tent Pad Length,9,10207639,Campsite
+93,Tent Pad Width,11,10207639,Campsite
+97,Water Hookup,No,10207639,Campsite
+10227,DRINKING WATER,Drinking Water,10207639,Campsite
+10228,DUMP STATION,Dump Station,10207639,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207639,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207639,Campsite
+10247,TENT PADS,Tent Pads,10207639,Campsite
+10280,FLUSH TOILETS,Flush Toilets,10207639,Campsite
+10409,LOOKOUT TOWER,Lookout Tower,10207639,Campsite
+11,Checkin Time,1:00 PM,10207640,Campsite
+12,Checkout Time,12:00 PM,10207640,Campsite
+23,Driveway Entry,Parallel,10207640,Campsite
+24,Driveway Grade,Moderate,10207640,Campsite
+25,Driveway Length,24,10207640,Campsite
+26,Driveway Surface,Paved,10207640,Campsite
+52,Max Num of People,6,10207640,Campsite
+53,Max Num of Vehicles,2,10207640,Campsite
+56,Min Num of People,1,10207640,Campsite
+65,Pets Allowed,Yes,10207640,Campsite
+92,Tent Pad Length,9,10207640,Campsite
+93,Tent Pad Width,11,10207640,Campsite
+97,Water Hookup,No,10207640,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207640,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207640,Campsite
+10247,TENT PADS,Tent Pads,10207640,Campsite
+10409,LOOKOUT TOWER,Lookout Tower,10207640,Campsite
+9,Campfire Allowed,Yes,10207641,Campsite
+10,Capacity/Size Rating,Single,10207641,Campsite
+11,Checkin Time,01:00 PM,10207641,Campsite
+12,Checkout Time,12:00 PM,10207641,Campsite
+22,Double Driveway,Yes,10207641,Campsite
+23,Driveway Entry,Back-in,10207641,Campsite
+24,Driveway Grade,Slight,10207641,Campsite
+26,Driveway Surface,Paved,10207641,Campsite
+52,Max Num of People,6,10207641,Campsite
+53,Max Num of Vehicles,2,10207641,Campsite
+54,Max Vehicle Length,22,10207641,Campsite
+56,Min Num of People,1,10207641,Campsite
+65,Pets Allowed,Yes,10207641,Campsite
+84,Site Width,0,10207641,Campsite
+92,Tent Pad Length,9,10207641,Campsite
+93,Tent Pad Width,11,10207641,Campsite
+97,Water Hookup,No,10207641,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207641,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207641,Campsite
+10247,TENT PADS,Tent Pads,10207641,Campsite
+9,Campfire Allowed,Yes,10207642,Campsite
+11,Checkin Time,1:00 PM,10207642,Campsite
+12,Checkout Time,12:00 PM,10207642,Campsite
+22,Double Driveway,Yes,10207642,Campsite
+23,Driveway Entry,Back-in,10207642,Campsite
+24,Driveway Grade,Slight,10207642,Campsite
+25,Driveway Length,19,10207642,Campsite
+26,Driveway Surface,Paved,10207642,Campsite
+52,Max Num of People,6,10207642,Campsite
+53,Max Num of Vehicles,2,10207642,Campsite
+54,Max Vehicle Length,19,10207642,Campsite
+56,Min Num of People,1,10207642,Campsite
+65,Pets Allowed,Yes,10207642,Campsite
+84,Site Width,20,10207642,Campsite
+92,Tent Pad Length,11,10207642,Campsite
+93,Tent Pad Width,11,10207642,Campsite
+97,Water Hookup,No,10207642,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207642,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207642,Campsite
+10247,TENT PADS,Tent Pads,10207642,Campsite
+9,Campfire Allowed,Yes,10207643,Campsite
+11,Checkin Time,01:00 PM,10207643,Campsite
+12,Checkout Time,12:00 PM,10207643,Campsite
+23,Driveway Entry,N/A,10207643,Campsite
+24,Driveway Grade,Slight,10207643,Campsite
+25,Driveway Length,38,10207643,Campsite
+26,Driveway Surface,Paved,10207643,Campsite
+52,Max Num of People,6,10207643,Campsite
+53,Max Num of Vehicles,2,10207643,Campsite
+54,Max Vehicle Length,38,10207643,Campsite
+56,Min Num of People,1,10207643,Campsite
+57,Min Num of Vehicles,0,10207643,Campsite
+65,Pets Allowed,Yes,10207643,Campsite
+84,Site Width,11,10207643,Campsite
+92,Tent Pad Length,9,10207643,Campsite
+93,Tent Pad Width,11,10207643,Campsite
+97,Water Hookup,No,10207643,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207643,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207643,Campsite
+10247,TENT PADS,Tent Pads,10207643,Campsite
+9,Campfire Allowed,Yes,10207644,Campsite
+11,Checkin Time,01:00 PM,10207644,Campsite
+12,Checkout Time,12:00 PM,10207644,Campsite
+23,Driveway Entry,Parallel,10207644,Campsite
+24,Driveway Grade,Slight,10207644,Campsite
+25,Driveway Length,31,10207644,Campsite
+26,Driveway Surface,Paved,10207644,Campsite
+52,Max Num of People,6,10207644,Campsite
+53,Max Num of Vehicles,2,10207644,Campsite
+56,Min Num of People,1,10207644,Campsite
+65,Pets Allowed,Yes,10207644,Campsite
+92,Tent Pad Length,9,10207644,Campsite
+93,Tent Pad Width,11,10207644,Campsite
+97,Water Hookup,No,10207644,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207644,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207644,Campsite
+10247,TENT PADS,Tent Pads,10207644,Campsite
+9,Campfire Allowed,Yes,10207645,Campsite
+11,Checkin Time,1:00 PM,10207645,Campsite
+12,Checkout Time,12:00 PM,10207645,Campsite
+23,Driveway Entry,N/A,10207645,Campsite
+24,Driveway Grade,Slight,10207645,Campsite
+25,Driveway Length,48,10207645,Campsite
+52,Max Num of People,6,10207645,Campsite
+53,Max Num of Vehicles,2,10207645,Campsite
+56,Min Num of People,1,10207645,Campsite
+65,Pets Allowed,Yes,10207645,Campsite
+84,Site Width,10,10207645,Campsite
+92,Tent Pad Length,9,10207645,Campsite
+93,Tent Pad Width,11,10207645,Campsite
+97,Water Hookup,No,10207645,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207645,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207645,Campsite
+10247,TENT PADS,Tent Pads,10207645,Campsite
+9,Campfire Allowed,Yes,10207646,Campsite
+11,Checkin Time,01:00 PM,10207646,Campsite
+12,Checkout Time,12:00 PM,10207646,Campsite
+23,Driveway Entry,Parallel,10207646,Campsite
+24,Driveway Grade,Slight,10207646,Campsite
+25,Driveway Length,24,10207646,Campsite
+52,Max Num of People,6,10207646,Campsite
+53,Max Num of Vehicles,1,10207646,Campsite
+56,Min Num of People,1,10207646,Campsite
+65,Pets Allowed,Yes,10207646,Campsite
+77,Shade,Yes,10207646,Campsite
+92,Tent Pad Length,9,10207646,Campsite
+93,Tent Pad Width,11,10207646,Campsite
+97,Water Hookup,No,10207646,Campsite
+10227,DRINKING WATER,Drinking Water,10207646,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207646,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207646,Campsite
+10247,TENT PADS,Tent Pads,10207646,Campsite
+10280,FLUSH TOILETS,Flush Toilets,10207646,Campsite
+9,Campfire Allowed,Yes,10207647,Campsite
+10,Capacity/Size Rating,Single,10207647,Campsite
+11,Checkin Time,01:00 PM,10207647,Campsite
+12,Checkout Time,12:00 PM,10207647,Campsite
+23,Driveway Entry,Pull-through,10207647,Campsite
+25,Driveway Length,31,10207647,Campsite
+26,Driveway Surface,Paved,10207647,Campsite
+52,Max Num of People,6,10207647,Campsite
+53,Max Num of Vehicles,2,10207647,Campsite
+56,Min Num of People,1,10207647,Campsite
+65,Pets Allowed,Yes,10207647,Campsite
+77,Shade,Yes,10207647,Campsite
+92,Tent Pad Length,9,10207647,Campsite
+93,Tent Pad Width,11,10207647,Campsite
+97,Water Hookup,No,10207647,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207647,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207647,Campsite
+10247,TENT PADS,Tent Pads,10207647,Campsite
+9,Campfire Allowed,Yes,10207648,Campsite
+10,Capacity/Size Rating,Single,10207648,Campsite
+11,Checkin Time,01:00 PM,10207648,Campsite
+12,Checkout Time,12:00 PM,10207648,Campsite
+23,Driveway Entry,Parallel,10207648,Campsite
+25,Driveway Length,30,10207648,Campsite
+26,Driveway Surface,Paved,10207648,Campsite
+52,Max Num of People,6,10207648,Campsite
+53,Max Num of Vehicles,2,10207648,Campsite
+56,Min Num of People,1,10207648,Campsite
+65,Pets Allowed,Yes,10207648,Campsite
+92,Tent Pad Length,9,10207648,Campsite
+93,Tent Pad Width,11,10207648,Campsite
+97,Water Hookup,No,10207648,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207648,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207648,Campsite
+10247,TENT PADS,Tent Pads,10207648,Campsite
+10429,IS EQUIPMENT MANDATORY,,10207648,Campsite
+9,Campfire Allowed,Yes,10207649,Campsite
+11,Checkin Time,01:00 PM,10207649,Campsite
+12,Checkout Time,12:00 PM,10207649,Campsite
+23,Driveway Entry,N/A,10207649,Campsite
+25,Driveway Length,33,10207649,Campsite
+26,Driveway Surface,Paved,10207649,Campsite
+52,Max Num of People,6,10207649,Campsite
+53,Max Num of Vehicles,2,10207649,Campsite
+54,Max Vehicle Length,33,10207649,Campsite
+56,Min Num of People,1,10207649,Campsite
+77,Shade,Yes,10207649,Campsite
+84,Site Width,11,10207649,Campsite
+92,Tent Pad Length,9,10207649,Campsite
+93,Tent Pad Width,10,10207649,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207649,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207649,Campsite
+10247,TENT PADS,Tent Pads,10207649,Campsite
+10429,IS EQUIPMENT MANDATORY,,10207649,Campsite
+9,Campfire Allowed,Yes,10207650,Campsite
+10,Capacity/Size Rating,Single,10207650,Campsite
+11,Checkin Time,1:00 PM,10207650,Campsite
+12,Checkout Time,12:00 PM,10207650,Campsite
+23,Driveway Entry,Parallel,10207650,Campsite
+25,Driveway Length,25,10207650,Campsite
+26,Driveway Surface,Paved,10207650,Campsite
+52,Max Num of People,6,10207650,Campsite
+53,Max Num of Vehicles,2,10207650,Campsite
+56,Min Num of People,1,10207650,Campsite
+57,Min Num of Vehicles,0,10207650,Campsite
+65,Pets Allowed,Yes,10207650,Campsite
+92,Tent Pad Length,9,10207650,Campsite
+93,Tent Pad Width,11,10207650,Campsite
+97,Water Hookup,No,10207650,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207650,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207650,Campsite
+10247,TENT PADS,Tent Pads,10207650,Campsite
+9,Campfire Allowed,Yes,10207651,Campsite
+10,Capacity/Size Rating,Single,10207651,Campsite
+11,Checkin Time,01:00 PM,10207651,Campsite
+12,Checkout Time,12:00 PM,10207651,Campsite
+23,Driveway Entry,Pull-through,10207651,Campsite
+25,Driveway Length,28,10207651,Campsite
+26,Driveway Surface,Paved,10207651,Campsite
+52,Max Num of People,6,10207651,Campsite
+53,Max Num of Vehicles,2,10207651,Campsite
+56,Min Num of People,1,10207651,Campsite
+65,Pets Allowed,Yes,10207651,Campsite
+77,Shade,Yes,10207651,Campsite
+92,Tent Pad Length,9,10207651,Campsite
+93,Tent Pad Width,11,10207651,Campsite
+97,Water Hookup,No,10207651,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207651,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207651,Campsite
+10247,TENT PADS,Tent Pads,10207651,Campsite
+10429,IS EQUIPMENT MANDATORY,false,10207651,Campsite
+9,Campfire Allowed,Yes,10207652,Campsite
+10,Capacity/Size Rating,Single,10207652,Campsite
+11,Checkin Time,01:00 PM,10207652,Campsite
+12,Checkout Time,12:00 PM,10207652,Campsite
+22,Double Driveway,No,10207652,Campsite
+23,Driveway Entry,Parallel,10207652,Campsite
+25,Driveway Length,26,10207652,Campsite
+26,Driveway Surface,Paved,10207652,Campsite
+52,Max Num of People,6,10207652,Campsite
+53,Max Num of Vehicles,2,10207652,Campsite
+56,Min Num of People,1,10207652,Campsite
+65,Pets Allowed,Yes,10207652,Campsite
+92,Tent Pad Length,9,10207652,Campsite
+93,Tent Pad Width,11,10207652,Campsite
+97,Water Hookup,No,10207652,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207652,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207652,Campsite
+10247,TENT PADS,Tent Pads,10207652,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207653,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207653,Campsite
+10247,TENT PADS,Tent Pads,10207653,Campsite
+9,Campfire Allowed,Yes,10207654,Campsite
+10,Capacity/Size Rating,Single,10207654,Campsite
+11,Checkin Time,01:00 PM,10207654,Campsite
+12,Checkout Time,12:00 PM,10207654,Campsite
+22,Double Driveway,Yes,10207654,Campsite
+23,Driveway Entry,Back-in,10207654,Campsite
+24,Driveway Grade,Slight,10207654,Campsite
+25,Driveway Length,16,10207654,Campsite
+52,Max Num of People,6,10207654,Campsite
+53,Max Num of Vehicles,2,10207654,Campsite
+56,Min Num of People,1,10207654,Campsite
+65,Pets Allowed,Yes,10207654,Campsite
+84,Site Width,19,10207654,Campsite
+92,Tent Pad Length,9,10207654,Campsite
+93,Tent Pad Width,11,10207654,Campsite
+97,Water Hookup,No,10207654,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207654,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207654,Campsite
+10247,TENT PADS,Tent Pads,10207654,Campsite
+9,Campfire Allowed,Yes,10207655,Campsite
+10,Capacity/Size Rating,Single,10207655,Campsite
+11,Checkin Time,1:00 PM,10207655,Campsite
+12,Checkout Time,12:00 PM,10207655,Campsite
+22,Double Driveway,Yes,10207655,Campsite
+23,Driveway Entry,Back-in,10207655,Campsite
+24,Driveway Grade,Slight,10207655,Campsite
+25,Driveway Length,19,10207655,Campsite
+26,Driveway Surface,Paved,10207655,Campsite
+52,Max Num of People,6,10207655,Campsite
+53,Max Num of Vehicles,2,10207655,Campsite
+54,Max Vehicle Length,12,10207655,Campsite
+56,Min Num of People,1,10207655,Campsite
+65,Pets Allowed,Yes,10207655,Campsite
+84,Site Width,19,10207655,Campsite
+92,Tent Pad Length,9,10207655,Campsite
+93,Tent Pad Width,10,10207655,Campsite
+97,Water Hookup,No,10207655,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207655,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207655,Campsite
+10247,TENT PADS,Tent Pads,10207655,Campsite
+9,Campfire Allowed,Yes,10207656,Campsite
+10,Capacity/Size Rating,Single,10207656,Campsite
+11,Checkin Time,01:00 PM,10207656,Campsite
+12,Checkout Time,12:00 PM,10207656,Campsite
+22,Double Driveway,Yes,10207656,Campsite
+23,Driveway Entry,Back-in,10207656,Campsite
+24,Driveway Grade,Slight,10207656,Campsite
+25,Driveway Length,18,10207656,Campsite
+52,Max Num of People,6,10207656,Campsite
+53,Max Num of Vehicles,2,10207656,Campsite
+54,Max Vehicle Length,17,10207656,Campsite
+56,Min Num of People,1,10207656,Campsite
+65,Pets Allowed,Yes,10207656,Campsite
+77,Shade,Yes,10207656,Campsite
+81,Site Length,0,10207656,Campsite
+84,Site Width,18,10207656,Campsite
+92,Tent Pad Length,11,10207656,Campsite
+93,Tent Pad Width,12,10207656,Campsite
+97,Water Hookup,No,10207656,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207656,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207656,Campsite
+10247,TENT PADS,Tent Pads,10207656,Campsite
+9,Campfire Allowed,Yes,10207657,Campsite
+10,Capacity/Size Rating,Single,10207657,Campsite
+11,Checkin Time,01:00 PM,10207657,Campsite
+12,Checkout Time,12:00 PM,10207657,Campsite
+23,Driveway Entry,Parallel,10207657,Campsite
+24,Driveway Grade,Moderate,10207657,Campsite
+52,Max Num of People,6,10207657,Campsite
+53,Max Num of Vehicles,2,10207657,Campsite
+56,Min Num of People,1,10207657,Campsite
+65,Pets Allowed,Yes,10207657,Campsite
+92,Tent Pad Length,12,10207657,Campsite
+93,Tent Pad Width,10,10207657,Campsite
+97,Water Hookup,No,10207657,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207657,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207657,Campsite
+10247,TENT PADS,Tent Pads,10207657,Campsite
+10429,IS EQUIPMENT MANDATORY,,10207657,Campsite
+9,Campfire Allowed,Yes,10207658,Campsite
+10,Capacity/Size Rating,Single,10207658,Campsite
+11,Checkin Time,01:00 PM,10207658,Campsite
+12,Checkout Time,12:00 PM,10207658,Campsite
+22,Double Driveway,Yes,10207658,Campsite
+23,Driveway Entry,N/A,10207658,Campsite
+24,Driveway Grade,Slight,10207658,Campsite
+25,Driveway Length,22,10207658,Campsite
+26,Driveway Surface,Paved,10207658,Campsite
+52,Max Num of People,6,10207658,Campsite
+53,Max Num of Vehicles,2,10207658,Campsite
+54,Max Vehicle Length,22,10207658,Campsite
+56,Min Num of People,1,10207658,Campsite
+65,Pets Allowed,Yes,10207658,Campsite
+77,Shade,Yes,10207658,Campsite
+80,Site Height/Overhead Clearance,0,10207658,Campsite
+81,Site Length,0,10207658,Campsite
+84,Site Width,18,10207658,Campsite
+92,Tent Pad Length,11,10207658,Campsite
+93,Tent Pad Width,12,10207658,Campsite
+97,Water Hookup,No,10207658,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207658,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207658,Campsite
+10247,TENT PADS,Tent Pads,10207658,Campsite
+9,Campfire Allowed,Yes,10207659,Campsite
+10,Capacity/Size Rating,Single,10207659,Campsite
+11,Checkin Time,01:00 PM,10207659,Campsite
+12,Checkout Time,12:00 PM,10207659,Campsite
+23,Driveway Entry,Pull-through,10207659,Campsite
+24,Driveway Grade,Slight,10207659,Campsite
+52,Max Num of People,6,10207659,Campsite
+53,Max Num of Vehicles,2,10207659,Campsite
+56,Min Num of People,1,10207659,Campsite
+65,Pets Allowed,Yes,10207659,Campsite
+77,Shade,Yes,10207659,Campsite
+92,Tent Pad Length,9,10207659,Campsite
+93,Tent Pad Width,11,10207659,Campsite
+97,Water Hookup,No,10207659,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207659,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207659,Campsite
+10247,TENT PADS,Tent Pads,10207659,Campsite
+9,Campfire Allowed,Yes,10207660,Campsite
+10,Capacity/Size Rating,Single,10207660,Campsite
+11,Checkin Time,01:00 PM,10207660,Campsite
+12,Checkout Time,12:00 PM,10207660,Campsite
+23,Driveway Entry,Pull-through,10207660,Campsite
+24,Driveway Grade,Severe,10207660,Campsite
+25,Driveway Length,40,10207660,Campsite
+26,Driveway Surface,Paved,10207660,Campsite
+52,Max Num of People,6,10207660,Campsite
+53,Max Num of Vehicles,2,10207660,Campsite
+54,Max Vehicle Length,20,10207660,Campsite
+56,Min Num of People,1,10207660,Campsite
+65,Pets Allowed,Yes,10207660,Campsite
+92,Tent Pad Length,9,10207660,Campsite
+93,Tent Pad Width,11,10207660,Campsite
+97,Water Hookup,No,10207660,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207660,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207660,Campsite
+10247,TENT PADS,Tent Pads,10207660,Campsite
+10429,IS EQUIPMENT MANDATORY,,10207660,Campsite
+9,Campfire Allowed,Yes,10207661,Campsite
+10,Capacity/Size Rating,Single,10207661,Campsite
+11,Checkin Time,1:00 PM,10207661,Campsite
+12,Checkout Time,12:00 PM,10207661,Campsite
+23,Driveway Entry,Pull-through,10207661,Campsite
+24,Driveway Grade,Severe,10207661,Campsite
+25,Driveway Length,28,10207661,Campsite
+26,Driveway Surface,Paved,10207661,Campsite
+52,Max Num of People,6,10207661,Campsite
+53,Max Num of Vehicles,2,10207661,Campsite
+54,Max Vehicle Length,28,10207661,Campsite
+56,Min Num of People,1,10207661,Campsite
+65,Pets Allowed,Yes,10207661,Campsite
+92,Tent Pad Length,9,10207661,Campsite
+93,Tent Pad Width,11,10207661,Campsite
+97,Water Hookup,No,10207661,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207661,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207661,Campsite
+10247,TENT PADS,Tent Pads,10207661,Campsite
+10429,IS EQUIPMENT MANDATORY,,10207661,Campsite
+9,Campfire Allowed,Yes,10207662,Campsite
+10,Capacity/Size Rating,Single,10207662,Campsite
+11,Checkin Time,01:00 PM,10207662,Campsite
+12,Checkout Time,12:00 PM,10207662,Campsite
+23,Driveway Entry,Pull-through,10207662,Campsite
+24,Driveway Grade,Slight,10207662,Campsite
+25,Driveway Length,60,10207662,Campsite
+26,Driveway Surface,Paved,10207662,Campsite
+52,Max Num of People,6,10207662,Campsite
+53,Max Num of Vehicles,2,10207662,Campsite
+54,Max Vehicle Length,30,10207662,Campsite
+56,Min Num of People,1,10207662,Campsite
+65,Pets Allowed,Yes,10207662,Campsite
+92,Tent Pad Length,12,10207662,Campsite
+93,Tent Pad Width,12,10207662,Campsite
+97,Water Hookup,No,10207662,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207662,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207662,Campsite
+10247,TENT PADS,Tent Pads,10207662,Campsite
+10429,IS EQUIPMENT MANDATORY,,10207662,Campsite
+9,Campfire Allowed,Yes,10207663,Campsite
+10,Capacity/Size Rating,Single,10207663,Campsite
+11,Checkin Time,01:00 PM,10207663,Campsite
+12,Checkout Time,12:00 PM,10207663,Campsite
+23,Driveway Entry,Pull-through,10207663,Campsite
+24,Driveway Grade,Slight,10207663,Campsite
+25,Driveway Length,50,10207663,Campsite
+52,Max Num of People,6,10207663,Campsite
+53,Max Num of Vehicles,2,10207663,Campsite
+54,Max Vehicle Length,25,10207663,Campsite
+56,Min Num of People,1,10207663,Campsite
+65,Pets Allowed,Yes,10207663,Campsite
+92,Tent Pad Length,11,10207663,Campsite
+93,Tent Pad Width,11,10207663,Campsite
+97,Water Hookup,No,10207663,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207663,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207663,Campsite
+10247,TENT PADS,Tent Pads,10207663,Campsite
+9,Campfire Allowed,Yes,10207664,Campsite
+10,Capacity/Size Rating,Single,10207664,Campsite
+11,Checkin Time,01:00 PM,10207664,Campsite
+12,Checkout Time,12:00 PM,10207664,Campsite
+22,Double Driveway,,10207664,Campsite
+23,Driveway Entry,N/A,10207664,Campsite
+24,Driveway Grade,Slight,10207664,Campsite
+25,Driveway Length,31,10207664,Campsite
+26,Driveway Surface,Paved,10207664,Campsite
+51,Max Num of Horses,,10207664,Campsite
+52,Max Num of People,6,10207664,Campsite
+53,Max Num of Vehicles,2,10207664,Campsite
+54,Max Vehicle Length,31,10207664,Campsite
+56,Min Num of People,1,10207664,Campsite
+57,Min Num of Vehicles,,10207664,Campsite
+65,Pets Allowed,Yes,10207664,Campsite
+77,Shade,Yes,10207664,Campsite
+80,Site Height/Overhead Clearance,,10207664,Campsite
+81,Site Length,,10207664,Campsite
+84,Site Width,,10207664,Campsite
+92,Tent Pad Length,9,10207664,Campsite
+93,Tent Pad Width,11,10207664,Campsite
+97,Water Hookup,No,10207664,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207664,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207664,Campsite
+10247,TENT PADS,Tent Pads,10207664,Campsite
+10429,IS EQUIPMENT MANDATORY,,10207664,Campsite
+9,Campfire Allowed,Yes,10207665,Campsite
+10,Capacity/Size Rating,Single,10207665,Campsite
+11,Checkin Time,01:00 PM,10207665,Campsite
+12,Checkout Time,12:00 PM,10207665,Campsite
+23,Driveway Entry,Parallel,10207665,Campsite
+25,Driveway Length,35,10207665,Campsite
+26,Driveway Surface,Paved,10207665,Campsite
+52,Max Num of People,6,10207665,Campsite
+53,Max Num of Vehicles,2,10207665,Campsite
+56,Min Num of People,1,10207665,Campsite
+65,Pets Allowed,Yes,10207665,Campsite
+77,Shade,Yes,10207665,Campsite
+92,Tent Pad Length,9,10207665,Campsite
+93,Tent Pad Width,11,10207665,Campsite
+97,Water Hookup,No,10207665,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207665,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207665,Campsite
+10247,TENT PADS,Tent Pads,10207665,Campsite
+10429,IS EQUIPMENT MANDATORY,,10207665,Campsite
+9,Campfire Allowed,Yes,10207666,Campsite
+10,Capacity/Size Rating,Single,10207666,Campsite
+11,Checkin Time,01:00 PM,10207666,Campsite
+12,Checkout Time,12:00 PM,10207666,Campsite
+23,Driveway Entry,Parallel,10207666,Campsite
+25,Driveway Length,24,10207666,Campsite
+26,Driveway Surface,Paved,10207666,Campsite
+52,Max Num of People,6,10207666,Campsite
+53,Max Num of Vehicles,2,10207666,Campsite
+56,Min Num of People,1,10207666,Campsite
+65,Pets Allowed,Yes,10207666,Campsite
+77,Shade,Yes,10207666,Campsite
+92,Tent Pad Length,11,10207666,Campsite
+93,Tent Pad Width,12,10207666,Campsite
+97,Water Hookup,No,10207666,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207666,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207666,Campsite
+10247,TENT PADS,Tent Pads,10207666,Campsite
+10429,IS EQUIPMENT MANDATORY,,10207666,Campsite
+9,Campfire Allowed,Yes,10207667,Campsite
+10,Capacity/Size Rating,Single,10207667,Campsite
+11,Checkin Time,01:00 PM,10207667,Campsite
+12,Checkout Time,12:00 PM,10207667,Campsite
+23,Driveway Entry,Back-in,10207667,Campsite
+24,Driveway Grade,Severe,10207667,Campsite
+25,Driveway Length,45,10207667,Campsite
+26,Driveway Surface,Paved,10207667,Campsite
+52,Max Num of People,6,10207667,Campsite
+53,Max Num of Vehicles,2,10207667,Campsite
+54,Max Vehicle Length,25,10207667,Campsite
+56,Min Num of People,1,10207667,Campsite
+65,Pets Allowed,Yes,10207667,Campsite
+77,Shade,Yes,10207667,Campsite
+92,Tent Pad Length,9,10207667,Campsite
+93,Tent Pad Width,9,10207667,Campsite
+97,Water Hookup,No,10207667,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207667,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207667,Campsite
+10247,TENT PADS,Tent Pads,10207667,Campsite
+10429,IS EQUIPMENT MANDATORY,,10207667,Campsite
+9,Campfire Allowed,Yes,10207668,Campsite
+10,Capacity/Size Rating,Single,10207668,Campsite
+11,Checkin Time,01:00 PM,10207668,Campsite
+12,Checkout Time,12:00 PM,10207668,Campsite
+23,Driveway Entry,Parallel,10207668,Campsite
+25,Driveway Length,30,10207668,Campsite
+52,Max Num of People,6,10207668,Campsite
+53,Max Num of Vehicles,2,10207668,Campsite
+56,Min Num of People,1,10207668,Campsite
+65,Pets Allowed,Yes,10207668,Campsite
+77,Shade,Yes,10207668,Campsite
+92,Tent Pad Length,12,10207668,Campsite
+93,Tent Pad Width,12,10207668,Campsite
+97,Water Hookup,No,10207668,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207668,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207668,Campsite
+10247,TENT PADS,Tent Pads,10207668,Campsite
+10429,IS EQUIPMENT MANDATORY,,10207668,Campsite
+9,Campfire Allowed,Yes,10207669,Campsite
+10,Capacity/Size Rating,Single,10207669,Campsite
+11,Checkin Time,01:00 PM,10207669,Campsite
+12,Checkout Time,12:00 PM,10207669,Campsite
+23,Driveway Entry,Back-in,10207669,Campsite
+24,Driveway Grade,Slight,10207669,Campsite
+25,Driveway Length,35,10207669,Campsite
+26,Driveway Surface,Paved,10207669,Campsite
+52,Max Num of People,6,10207669,Campsite
+53,Max Num of Vehicles,2,10207669,Campsite
+56,Min Num of People,1,10207669,Campsite
+65,Pets Allowed,Yes,10207669,Campsite
+77,Shade,Yes,10207669,Campsite
+92,Tent Pad Length,9,10207669,Campsite
+93,Tent Pad Width,11,10207669,Campsite
+97,Water Hookup,No,10207669,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207669,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207669,Campsite
+10247,TENT PADS,Tent Pads,10207669,Campsite
+9,Campfire Allowed,Yes,10207670,Campsite
+10,Capacity/Size Rating,Single,10207670,Campsite
+11,Checkin Time,01:00 PM,10207670,Campsite
+12,Checkout Time,12:00 PM,10207670,Campsite
+23,Driveway Entry,Parallel,10207670,Campsite
+24,Driveway Grade,Moderate,10207670,Campsite
+25,Driveway Length,22,10207670,Campsite
+26,Driveway Surface,Paved,10207670,Campsite
+52,Max Num of People,6,10207670,Campsite
+53,Max Num of Vehicles,2,10207670,Campsite
+56,Min Num of People,1,10207670,Campsite
+65,Pets Allowed,Yes,10207670,Campsite
+77,Shade,No,10207670,Campsite
+92,Tent Pad Length,11,10207670,Campsite
+93,Tent Pad Width,12,10207670,Campsite
+97,Water Hookup,No,10207670,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207670,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207670,Campsite
+10247,TENT PADS,Tent Pads,10207670,Campsite
+10429,IS EQUIPMENT MANDATORY,,10207670,Campsite
+9,Campfire Allowed,Yes,10207671,Campsite
+10,Capacity/Size Rating,Single,10207671,Campsite
+11,Checkin Time,01:00 PM,10207671,Campsite
+12,Checkout Time,12:00 PM,10207671,Campsite
+22,Double Driveway,Yes,10207671,Campsite
+23,Driveway Entry,Back-in,10207671,Campsite
+24,Driveway Grade,Moderate,10207671,Campsite
+25,Driveway Length,15,10207671,Campsite
+26,Driveway Surface,Paved,10207671,Campsite
+52,Max Num of People,6,10207671,Campsite
+53,Max Num of Vehicles,2,10207671,Campsite
+54,Max Vehicle Length,15,10207671,Campsite
+56,Min Num of People,1,10207671,Campsite
+65,Pets Allowed,Yes,10207671,Campsite
+77,Shade,Yes,10207671,Campsite
+92,Tent Pad Length,10,10207671,Campsite
+93,Tent Pad Width,10,10207671,Campsite
+97,Water Hookup,No,10207671,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207671,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207671,Campsite
+10247,TENT PADS,Tent Pads,10207671,Campsite
+10429,IS EQUIPMENT MANDATORY,,10207671,Campsite
+9,Campfire Allowed,Yes,10207672,Campsite
+10,Capacity/Size Rating,Single,10207672,Campsite
+11,Checkin Time,01:00 PM,10207672,Campsite
+12,Checkout Time,12:00 PM,10207672,Campsite
+22,Double Driveway,Yes,10207672,Campsite
+23,Driveway Entry,Back-in,10207672,Campsite
+24,Driveway Grade,Moderate,10207672,Campsite
+25,Driveway Length,30,10207672,Campsite
+26,Driveway Surface,Paved,10207672,Campsite
+52,Max Num of People,6,10207672,Campsite
+53,Max Num of Vehicles,2,10207672,Campsite
+54,Max Vehicle Length,30,10207672,Campsite
+56,Min Num of People,1,10207672,Campsite
+65,Pets Allowed,Yes,10207672,Campsite
+84,Site Width,20,10207672,Campsite
+92,Tent Pad Length,11,10207672,Campsite
+93,Tent Pad Width,11,10207672,Campsite
+97,Water Hookup,No,10207672,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207672,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207672,Campsite
+10247,TENT PADS,Tent Pads,10207672,Campsite
+10429,IS EQUIPMENT MANDATORY,,10207672,Campsite
+9,Campfire Allowed,Yes,10207673,Campsite
+11,Checkin Time,01:00 PM,10207673,Campsite
+12,Checkout Time,12:00 PM,10207673,Campsite
+23,Driveway Entry,Back-in,10207673,Campsite
+24,Driveway Grade,Slight,10207673,Campsite
+26,Driveway Surface,Paved,10207673,Campsite
+29,Electricity Hookup,50,10207673,Campsite
+52,Max Num of People,6,10207673,Campsite
+53,Max Num of Vehicles,2,10207673,Campsite
+56,Min Num of People,1,10207673,Campsite
+97,Water Hookup,Yes,10207673,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207673,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207673,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10207673,Campsite
+10293,WATER HOOKUPS,Water Hookups,10207673,Campsite
+9,Campfire Allowed,Yes,10207674,Campsite
+10,Capacity/Size Rating,Single,10207674,Campsite
+11,Checkin Time,01:00 PM,10207674,Campsite
+12,Checkout Time,12:00 PM,10207674,Campsite
+23,Driveway Entry,Back-in,10207674,Campsite
+26,Driveway Surface,Paved,10207674,Campsite
+29,Electricity Hookup,50,10207674,Campsite
+52,Max Num of People,6,10207674,Campsite
+53,Max Num of Vehicles,2,10207674,Campsite
+56,Min Num of People,1,10207674,Campsite
+97,Water Hookup,Yes,10207674,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207674,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207674,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10207674,Campsite
+10293,WATER HOOKUPS,Water Hookups,10207674,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10207674,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207675,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207675,Campsite
+10247,TENT PADS,Tent Pads,10207675,Campsite
+9,Campfire Allowed,Yes,10207676,Campsite
+10,Capacity/Size Rating,Single,10207676,Campsite
+11,Checkin Time,01:00 PM,10207676,Campsite
+12,Checkout Time,12:00 PM,10207676,Campsite
+23,Driveway Entry,Back-in,10207676,Campsite
+24,Driveway Grade,Slight,10207676,Campsite
+25,Driveway Length,36,10207676,Campsite
+26,Driveway Surface,Paved,10207676,Campsite
+52,Max Num of People,6,10207676,Campsite
+53,Max Num of Vehicles,2,10207676,Campsite
+54,Max Vehicle Length,36,10207676,Campsite
+56,Min Num of People,1,10207676,Campsite
+65,Pets Allowed,Yes,10207676,Campsite
+77,Shade,Yes,10207676,Campsite
+81,Site Length,0,10207676,Campsite
+84,Site Width,0,10207676,Campsite
+92,Tent Pad Length,11,10207676,Campsite
+93,Tent Pad Width,11,10207676,Campsite
+97,Water Hookup,No,10207676,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207676,Campsite
+10247,TENT PADS,Tent Pads,10207676,Campsite
+10429,IS EQUIPMENT MANDATORY,,10207676,Campsite
+9,Campfire Allowed,Yes,10207677,Campsite
+10,Capacity/Size Rating,Single,10207677,Campsite
+11,Checkin Time,01:00 PM,10207677,Campsite
+12,Checkout Time,12:00 PM,10207677,Campsite
+22,Double Driveway,No,10207677,Campsite
+23,Driveway Entry,Back-in,10207677,Campsite
+25,Driveway Length,46,10207677,Campsite
+26,Driveway Surface,Paved,10207677,Campsite
+29,Electricity Hookup,50,10207677,Campsite
+52,Max Num of People,6,10207677,Campsite
+53,Max Num of Vehicles,2,10207677,Campsite
+54,Max Vehicle Length,46,10207677,Campsite
+56,Min Num of People,1,10207677,Campsite
+65,Pets Allowed,Yes,10207677,Campsite
+77,Shade,Yes,10207677,Campsite
+81,Site Length,46,10207677,Campsite
+97,Water Hookup,Yes,10207677,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207677,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207677,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10207677,Campsite
+10293,WATER HOOKUPS,Water Hookups,10207677,Campsite
+9,Campfire Allowed,Yes,10207678,Campsite
+10,Capacity/Size Rating,Single,10207678,Campsite
+11,Checkin Time,01:00 PM,10207678,Campsite
+12,Checkout Time,12:00 PM,10207678,Campsite
+22,Double Driveway,Yes,10207678,Campsite
+23,Driveway Entry,Back-in,10207678,Campsite
+25,Driveway Length,30,10207678,Campsite
+26,Driveway Surface,Paved,10207678,Campsite
+52,Max Num of People,6,10207678,Campsite
+53,Max Num of Vehicles,2,10207678,Campsite
+54,Max Vehicle Length,30,10207678,Campsite
+56,Min Num of People,1,10207678,Campsite
+65,Pets Allowed,Yes,10207678,Campsite
+84,Site Width,21,10207678,Campsite
+92,Tent Pad Length,11,10207678,Campsite
+93,Tent Pad Width,11,10207678,Campsite
+97,Water Hookup,No,10207678,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207678,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207678,Campsite
+10247,TENT PADS,Tent Pads,10207678,Campsite
+9,Campfire Allowed,Yes,10207679,Campsite
+11,Checkin Time,01:00 PM,10207679,Campsite
+12,Checkout Time,12:00 PM,10207679,Campsite
+22,Double Driveway,Yes,10207679,Campsite
+23,Driveway Entry,Back-in,10207679,Campsite
+25,Driveway Length,24,10207679,Campsite
+26,Driveway Surface,Paved,10207679,Campsite
+29,Electricity Hookup,50,10207679,Campsite
+52,Max Num of People,6,10207679,Campsite
+53,Max Num of Vehicles,2,10207679,Campsite
+54,Max Vehicle Length,20,10207679,Campsite
+56,Min Num of People,1,10207679,Campsite
+65,Pets Allowed,Yes,10207679,Campsite
+97,Water Hookup,Yes,10207679,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207679,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207679,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10207679,Campsite
+10293,WATER HOOKUPS,Water Hookups,10207679,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10207679,Campsite
+9,Campfire Allowed,Yes,10207680,Campsite
+10,Capacity/Size Rating,Single,10207680,Campsite
+11,Checkin Time,1:00 PM,10207680,Campsite
+12,Checkout Time,12:00 PM,10207680,Campsite
+23,Driveway Entry,Back-in,10207680,Campsite
+24,Driveway Grade,Moderate,10207680,Campsite
+25,Driveway Length,48,10207680,Campsite
+26,Driveway Surface,Paved,10207680,Campsite
+52,Max Num of People,6,10207680,Campsite
+53,Max Num of Vehicles,2,10207680,Campsite
+54,Max Vehicle Length,48,10207680,Campsite
+56,Min Num of People,1,10207680,Campsite
+65,Pets Allowed,Yes,10207680,Campsite
+77,Shade,Yes,10207680,Campsite
+92,Tent Pad Length,10,10207680,Campsite
+93,Tent Pad Width,10,10207680,Campsite
+97,Water Hookup,No,10207680,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207680,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207680,Campsite
+10247,TENT PADS,Tent Pads,10207680,Campsite
+10429,IS EQUIPMENT MANDATORY,,10207680,Campsite
+9,Campfire Allowed,Yes,10207681,Campsite
+10,Capacity/Size Rating,Single,10207681,Campsite
+11,Checkin Time,01:00 PM,10207681,Campsite
+12,Checkout Time,12:00 PM,10207681,Campsite
+23,Driveway Entry,Back-in,10207681,Campsite
+24,Driveway Grade,Moderate,10207681,Campsite
+25,Driveway Length,42,10207681,Campsite
+26,Driveway Surface,Paved,10207681,Campsite
+52,Max Num of People,6,10207681,Campsite
+53,Max Num of Vehicles,2,10207681,Campsite
+54,Max Vehicle Length,40,10207681,Campsite
+56,Min Num of People,1,10207681,Campsite
+65,Pets Allowed,Yes,10207681,Campsite
+77,Shade,Yes,10207681,Campsite
+81,Site Length,50,10207681,Campsite
+84,Site Width,15,10207681,Campsite
+92,Tent Pad Length,13,10207681,Campsite
+93,Tent Pad Width,12,10207681,Campsite
+97,Water Hookup,No,10207681,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207681,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207681,Campsite
+10247,TENT PADS,Tent Pads,10207681,Campsite
+10429,IS EQUIPMENT MANDATORY,,10207681,Campsite
+9,Campfire Allowed,Yes,10207682,Campsite
+10,Capacity/Size Rating,Single,10207682,Campsite
+11,Checkin Time,01:00 PM,10207682,Campsite
+12,Checkout Time,12:00 PM,10207682,Campsite
+23,Driveway Entry,Back-in,10207682,Campsite
+25,Driveway Length,39,10207682,Campsite
+26,Driveway Surface,Paved,10207682,Campsite
+29,Electricity Hookup,50,10207682,Campsite
+52,Max Num of People,6,10207682,Campsite
+53,Max Num of Vehicles,2,10207682,Campsite
+54,Max Vehicle Length,36,10207682,Campsite
+56,Min Num of People,1,10207682,Campsite
+65,Pets Allowed,Yes,10207682,Campsite
+77,Shade,Yes,10207682,Campsite
+84,Site Width,11,10207682,Campsite
+92,Tent Pad Length,10,10207682,Campsite
+93,Tent Pad Width,12,10207682,Campsite
+97,Water Hookup,Yes,10207682,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207682,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207682,Campsite
+10247,TENT PADS,Tent Pads,10207682,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10207682,Campsite
+10293,WATER HOOKUPS,Water Hookups,10207682,Campsite
+10429,IS EQUIPMENT MANDATORY,,10207682,Campsite
+9,Campfire Allowed,Yes,10207683,Campsite
+10,Capacity/Size Rating,Single,10207683,Campsite
+11,Checkin Time,01:00 PM,10207683,Campsite
+12,Checkout Time,12:00 PM,10207683,Campsite
+22,Double Driveway,Yes,10207683,Campsite
+23,Driveway Entry,Back-in,10207683,Campsite
+24,Driveway Grade,Slight,10207683,Campsite
+26,Driveway Surface,Paved,10207683,Campsite
+52,Max Num of People,6,10207683,Campsite
+53,Max Num of Vehicles,2,10207683,Campsite
+54,Max Vehicle Length,26,10207683,Campsite
+56,Min Num of People,1,10207683,Campsite
+65,Pets Allowed,Yes,10207683,Campsite
+77,Shade,Yes,10207683,Campsite
+92,Tent Pad Length,11,10207683,Campsite
+93,Tent Pad Width,12,10207683,Campsite
+97,Water Hookup,No,10207683,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207683,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207683,Campsite
+10247,TENT PADS,Tent Pads,10207683,Campsite
+10429,IS EQUIPMENT MANDATORY,,10207683,Campsite
+9,Campfire Allowed,Yes,10207684,Campsite
+10,Capacity/Size Rating,Single,10207684,Campsite
+11,Checkin Time,01:00 PM,10207684,Campsite
+12,Checkout Time,12:00 PM,10207684,Campsite
+23,Driveway Entry,Back-in,10207684,Campsite
+24,Driveway Grade,Slight,10207684,Campsite
+25,Driveway Length,41,10207684,Campsite
+26,Driveway Surface,Paved,10207684,Campsite
+52,Max Num of People,6,10207684,Campsite
+53,Max Num of Vehicles,2,10207684,Campsite
+54,Max Vehicle Length,41,10207684,Campsite
+56,Min Num of People,1,10207684,Campsite
+65,Pets Allowed,Yes,10207684,Campsite
+77,Shade,Yes,10207684,Campsite
+92,Tent Pad Length,9,10207684,Campsite
+93,Tent Pad Width,11,10207684,Campsite
+97,Water Hookup,No,10207684,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207684,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207684,Campsite
+10247,TENT PADS,Tent Pads,10207684,Campsite
+10429,IS EQUIPMENT MANDATORY,,10207684,Campsite
+9,Campfire Allowed,Yes,10207685,Campsite
+10,Capacity/Size Rating,Single,10207685,Campsite
+11,Checkin Time,01:00 PM,10207685,Campsite
+12,Checkout Time,12:00 PM,10207685,Campsite
+22,Double Driveway,Yes,10207685,Campsite
+23,Driveway Entry,Back-in,10207685,Campsite
+24,Driveway Grade,Slight,10207685,Campsite
+25,Driveway Length,25,10207685,Campsite
+26,Driveway Surface,Paved,10207685,Campsite
+52,Max Num of People,6,10207685,Campsite
+53,Max Num of Vehicles,2,10207685,Campsite
+54,Max Vehicle Length,25,10207685,Campsite
+56,Min Num of People,1,10207685,Campsite
+65,Pets Allowed,Yes,10207685,Campsite
+77,Shade,Yes,10207685,Campsite
+84,Site Width,20,10207685,Campsite
+92,Tent Pad Length,12,10207685,Campsite
+93,Tent Pad Width,12,10207685,Campsite
+97,Water Hookup,No,10207685,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207685,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207685,Campsite
+10247,TENT PADS,Tent Pads,10207685,Campsite
+10429,IS EQUIPMENT MANDATORY,,10207685,Campsite
+9,Campfire Allowed,Yes,10207686,Campsite
+10,Capacity/Size Rating,Single,10207686,Campsite
+11,Checkin Time,01:00 PM,10207686,Campsite
+12,Checkout Time,12:00 PM,10207686,Campsite
+23,Driveway Entry,Back-in,10207686,Campsite
+24,Driveway Grade,Slight,10207686,Campsite
+25,Driveway Length,45,10207686,Campsite
+26,Driveway Surface,Paved,10207686,Campsite
+52,Max Num of People,6,10207686,Campsite
+53,Max Num of Vehicles,2,10207686,Campsite
+54,Max Vehicle Length,42,10207686,Campsite
+56,Min Num of People,1,10207686,Campsite
+77,Shade,Yes,10207686,Campsite
+92,Tent Pad Length,9,10207686,Campsite
+93,Tent Pad Width,11,10207686,Campsite
+97,Water Hookup,No,10207686,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207686,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207686,Campsite
+10247,TENT PADS,Tent Pads,10207686,Campsite
+10429,IS EQUIPMENT MANDATORY,,10207686,Campsite
+9,Campfire Allowed,Yes,10207687,Campsite
+10,Capacity/Size Rating,Single,10207687,Campsite
+11,Checkin Time,01:00 PM,10207687,Campsite
+12,Checkout Time,12:00 PM,10207687,Campsite
+23,Driveway Entry,Parallel,10207687,Campsite
+24,Driveway Grade,N/A,10207687,Campsite
+26,Driveway Surface,Paved,10207687,Campsite
+52,Max Num of People,6,10207687,Campsite
+53,Max Num of Vehicles,2,10207687,Campsite
+54,Max Vehicle Length,23,10207687,Campsite
+56,Min Num of People,1,10207687,Campsite
+65,Pets Allowed,Yes,10207687,Campsite
+77,Shade,Yes,10207687,Campsite
+92,Tent Pad Length,12,10207687,Campsite
+93,Tent Pad Width,12,10207687,Campsite
+97,Water Hookup,No,10207687,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207687,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207687,Campsite
+10247,TENT PADS,Tent Pads,10207687,Campsite
+10429,IS EQUIPMENT MANDATORY,,10207687,Campsite
+9,Campfire Allowed,Yes,10207688,Campsite
+10,Capacity/Size Rating,Single,10207688,Campsite
+11,Checkin Time,01:00 PM,10207688,Campsite
+12,Checkout Time,12:00 PM,10207688,Campsite
+22,Double Driveway,Yes,10207688,Campsite
+23,Driveway Entry,Back-in,10207688,Campsite
+24,Driveway Grade,Slight,10207688,Campsite
+26,Driveway Surface,Paved,10207688,Campsite
+52,Max Num of People,6,10207688,Campsite
+53,Max Num of Vehicles,2,10207688,Campsite
+54,Max Vehicle Length,27,10207688,Campsite
+56,Min Num of People,1,10207688,Campsite
+65,Pets Allowed,Yes,10207688,Campsite
+77,Shade,Yes,10207688,Campsite
+92,Tent Pad Length,11,10207688,Campsite
+93,Tent Pad Width,11,10207688,Campsite
+97,Water Hookup,No,10207688,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207688,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207688,Campsite
+10247,TENT PADS,Tent Pads,10207688,Campsite
+10429,IS EQUIPMENT MANDATORY,,10207688,Campsite
+9,Campfire Allowed,Yes,10207689,Campsite
+10,Capacity/Size Rating,Single,10207689,Campsite
+11,Checkin Time,01:00 PM,10207689,Campsite
+12,Checkout Time,12:00 PM,10207689,Campsite
+23,Driveway Entry,Parallel,10207689,Campsite
+24,Driveway Grade,N/A,10207689,Campsite
+26,Driveway Surface,Paved,10207689,Campsite
+52,Max Num of People,6,10207689,Campsite
+53,Max Num of Vehicles,2,10207689,Campsite
+54,Max Vehicle Length,23,10207689,Campsite
+56,Min Num of People,1,10207689,Campsite
+65,Pets Allowed,Yes,10207689,Campsite
+77,Shade,Yes,10207689,Campsite
+92,Tent Pad Length,11,10207689,Campsite
+93,Tent Pad Width,12,10207689,Campsite
+97,Water Hookup,No,10207689,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207689,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207689,Campsite
+10247,TENT PADS,Tent Pads,10207689,Campsite
+10429,IS EQUIPMENT MANDATORY,,10207689,Campsite
+9,Campfire Allowed,Yes,10207690,Campsite
+10,Capacity/Size Rating,Single,10207690,Campsite
+11,Checkin Time,01:00 PM,10207690,Campsite
+12,Checkout Time,12:00 PM,10207690,Campsite
+22,Double Driveway,Yes,10207690,Campsite
+23,Driveway Entry,Back-in,10207690,Campsite
+24,Driveway Grade,Slight,10207690,Campsite
+25,Driveway Length,41,10207690,Campsite
+26,Driveway Surface,Paved,10207690,Campsite
+52,Max Num of People,6,10207690,Campsite
+53,Max Num of Vehicles,2,10207690,Campsite
+54,Max Vehicle Length,25,10207690,Campsite
+56,Min Num of People,1,10207690,Campsite
+65,Pets Allowed,Yes,10207690,Campsite
+77,Shade,Yes,10207690,Campsite
+92,Tent Pad Length,11,10207690,Campsite
+93,Tent Pad Width,11,10207690,Campsite
+97,Water Hookup,No,10207690,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207690,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207690,Campsite
+10247,TENT PADS,Tent Pads,10207690,Campsite
+10429,IS EQUIPMENT MANDATORY,,10207690,Campsite
+9,Campfire Allowed,Yes,10207691,Campsite
+10,Capacity/Size Rating,Single,10207691,Campsite
+11,Checkin Time,01:00 PM,10207691,Campsite
+12,Checkout Time,12:00 PM,10207691,Campsite
+23,Driveway Entry,Parallel,10207691,Campsite
+26,Driveway Surface,Paved,10207691,Campsite
+52,Max Num of People,6,10207691,Campsite
+53,Max Num of Vehicles,2,10207691,Campsite
+54,Max Vehicle Length,22,10207691,Campsite
+56,Min Num of People,1,10207691,Campsite
+65,Pets Allowed,Yes,10207691,Campsite
+77,Shade,Yes,10207691,Campsite
+92,Tent Pad Length,10,10207691,Campsite
+93,Tent Pad Width,11,10207691,Campsite
+97,Water Hookup,No,10207691,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207691,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207691,Campsite
+10247,TENT PADS,Tent Pads,10207691,Campsite
+10429,IS EQUIPMENT MANDATORY,,10207691,Campsite
+9,Campfire Allowed,Yes,10207692,Campsite
+10,Capacity/Size Rating,Single,10207692,Campsite
+11,Checkin Time,01:00 PM,10207692,Campsite
+12,Checkout Time,12:00 PM,10207692,Campsite
+23,Driveway Entry,Back-in,10207692,Campsite
+25,Driveway Length,52,10207692,Campsite
+26,Driveway Surface,Paved,10207692,Campsite
+29,Electricity Hookup,50,10207692,Campsite
+52,Max Num of People,6,10207692,Campsite
+53,Max Num of Vehicles,2,10207692,Campsite
+54,Max Vehicle Length,48,10207692,Campsite
+56,Min Num of People,1,10207692,Campsite
+65,Pets Allowed,Yes,10207692,Campsite
+77,Shade,Yes,10207692,Campsite
+92,Tent Pad Length,11,10207692,Campsite
+93,Tent Pad Width,11,10207692,Campsite
+97,Water Hookup,Yes,10207692,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207692,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207692,Campsite
+10247,TENT PADS,Tent Pads,10207692,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10207692,Campsite
+10293,WATER HOOKUPS,Water Hookups,10207692,Campsite
+10429,IS EQUIPMENT MANDATORY,,10207692,Campsite
+9,Campfire Allowed,Yes,10207693,Campsite
+10,Capacity/Size Rating,Single,10207693,Campsite
+11,Checkin Time,1:00 PM,10207693,Campsite
+12,Checkout Time,12:00 PM,10207693,Campsite
+23,Driveway Entry,Parallel,10207693,Campsite
+26,Driveway Surface,Paved,10207693,Campsite
+52,Max Num of People,6,10207693,Campsite
+53,Max Num of Vehicles,2,10207693,Campsite
+54,Max Vehicle Length,22,10207693,Campsite
+56,Min Num of People,1,10207693,Campsite
+65,Pets Allowed,Yes,10207693,Campsite
+77,Shade,Yes,10207693,Campsite
+92,Tent Pad Length,11,10207693,Campsite
+93,Tent Pad Width,12,10207693,Campsite
+97,Water Hookup,No,10207693,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207693,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207693,Campsite
+10247,TENT PADS,Tent Pads,10207693,Campsite
+10429,IS EQUIPMENT MANDATORY,,10207693,Campsite
+9,Campfire Allowed,Yes,10207694,Campsite
+10,Capacity/Size Rating,Single,10207694,Campsite
+11,Checkin Time,01:00 PM,10207694,Campsite
+12,Checkout Time,12:00 PM,10207694,Campsite
+23,Driveway Entry,Back-in,10207694,Campsite
+24,Driveway Grade,Slight,10207694,Campsite
+26,Driveway Surface,Paved,10207694,Campsite
+29,Electricity Hookup,50,10207694,Campsite
+52,Max Num of People,6,10207694,Campsite
+53,Max Num of Vehicles,2,10207694,Campsite
+54,Max Vehicle Length,35,10207694,Campsite
+56,Min Num of People,1,10207694,Campsite
+65,Pets Allowed,Yes,10207694,Campsite
+77,Shade,Yes,10207694,Campsite
+92,Tent Pad Length,12,10207694,Campsite
+93,Tent Pad Width,12,10207694,Campsite
+97,Water Hookup,Yes,10207694,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207694,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207694,Campsite
+10247,TENT PADS,Tent Pads,10207694,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10207694,Campsite
+10293,WATER HOOKUPS,Water Hookups,10207694,Campsite
+10429,IS EQUIPMENT MANDATORY,,10207694,Campsite
+9,Campfire Allowed,Yes,10207695,Campsite
+10,Capacity/Size Rating,Single,10207695,Campsite
+11,Checkin Time,01:00 PM,10207695,Campsite
+12,Checkout Time,12:00 PM,10207695,Campsite
+23,Driveway Entry,Parallel,10207695,Campsite
+26,Driveway Surface,Paved,10207695,Campsite
+52,Max Num of People,6,10207695,Campsite
+53,Max Num of Vehicles,2,10207695,Campsite
+54,Max Vehicle Length,22,10207695,Campsite
+56,Min Num of People,1,10207695,Campsite
+65,Pets Allowed,Yes,10207695,Campsite
+77,Shade,Yes,10207695,Campsite
+92,Tent Pad Length,11,10207695,Campsite
+93,Tent Pad Width,11,10207695,Campsite
+97,Water Hookup,No,10207695,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207695,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207695,Campsite
+10247,TENT PADS,Tent Pads,10207695,Campsite
+10429,IS EQUIPMENT MANDATORY,,10207695,Campsite
+9,Campfire Allowed,Yes,10207696,Campsite
+10,Capacity/Size Rating,Single,10207696,Campsite
+11,Checkin Time,01:00 PM,10207696,Campsite
+12,Checkout Time,12:00 PM,10207696,Campsite
+23,Driveway Entry,Back-in,10207696,Campsite
+25,Driveway Length,44,10207696,Campsite
+26,Driveway Surface,Paved,10207696,Campsite
+29,Electricity Hookup,50,10207696,Campsite
+52,Max Num of People,6,10207696,Campsite
+53,Max Num of Vehicles,2,10207696,Campsite
+54,Max Vehicle Length,40,10207696,Campsite
+56,Min Num of People,1,10207696,Campsite
+65,Pets Allowed,Yes,10207696,Campsite
+77,Shade,Yes,10207696,Campsite
+92,Tent Pad Length,0,10207696,Campsite
+93,Tent Pad Width,0,10207696,Campsite
+97,Water Hookup,Yes,10207696,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207696,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207696,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10207696,Campsite
+10293,WATER HOOKUPS,Water Hookups,10207696,Campsite
+10429,IS EQUIPMENT MANDATORY,,10207696,Campsite
+9,Campfire Allowed,Yes,10207697,Campsite
+10,Capacity/Size Rating,Single,10207697,Campsite
+11,Checkin Time,01:00 PM,10207697,Campsite
+12,Checkout Time,12:00 PM,10207697,Campsite
+23,Driveway Entry,Back-in,10207697,Campsite
+24,Driveway Grade,N/A,10207697,Campsite
+26,Driveway Surface,Paved,10207697,Campsite
+52,Max Num of People,6,10207697,Campsite
+53,Max Num of Vehicles,2,10207697,Campsite
+54,Max Vehicle Length,33,10207697,Campsite
+56,Min Num of People,1,10207697,Campsite
+65,Pets Allowed,Yes,10207697,Campsite
+77,Shade,Yes,10207697,Campsite
+92,Tent Pad Length,12,10207697,Campsite
+93,Tent Pad Width,12,10207697,Campsite
+97,Water Hookup,No,10207697,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207697,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207697,Campsite
+10247,TENT PADS,Tent Pads,10207697,Campsite
+10429,IS EQUIPMENT MANDATORY,,10207697,Campsite
+9,Campfire Allowed,Yes,10207698,Campsite
+10,Capacity/Size Rating,Single,10207698,Campsite
+11,Checkin Time,01:00 PM,10207698,Campsite
+12,Checkout Time,12:00 PM,10207698,Campsite
+26,Driveway Surface,Paved,10207698,Campsite
+39,Hike In Distance to Site,3,10207698,Campsite
+51,Max Num of Horses,0,10207698,Campsite
+52,Max Num of People,6,10207698,Campsite
+53,Max Num of Vehicles,1,10207698,Campsite
+54,Max Vehicle Length,22,10207698,Campsite
+56,Min Num of People,1,10207698,Campsite
+65,Pets Allowed,Yes,10207698,Campsite
+77,Shade,Yes,10207698,Campsite
+92,Tent Pad Length,11,10207698,Campsite
+93,Tent Pad Width,13,10207698,Campsite
+97,Water Hookup,No,10207698,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207698,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207698,Campsite
+10247,TENT PADS,Tent Pads,10207698,Campsite
+10429,IS EQUIPMENT MANDATORY,,10207698,Campsite
+9,Campfire Allowed,Yes,10207699,Campsite
+10,Capacity/Size Rating,Single,10207699,Campsite
+11,Checkin Time,01:00 PM,10207699,Campsite
+12,Checkout Time,12:00 PM,10207699,Campsite
+26,Driveway Surface,Paved,10207699,Campsite
+39,Hike In Distance to Site,25,10207699,Campsite
+51,Max Num of Horses,0,10207699,Campsite
+52,Max Num of People,6,10207699,Campsite
+53,Max Num of Vehicles,1,10207699,Campsite
+56,Min Num of People,1,10207699,Campsite
+65,Pets Allowed,Yes,10207699,Campsite
+77,Shade,Yes,10207699,Campsite
+92,Tent Pad Length,11,10207699,Campsite
+93,Tent Pad Width,11,10207699,Campsite
+97,Water Hookup,No,10207699,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207699,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207699,Campsite
+10247,TENT PADS,Tent Pads,10207699,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10207699,Campsite
+9,Campfire Allowed,Yes,10207700,Campsite
+10,Capacity/Size Rating,Single,10207700,Campsite
+11,Checkin Time,01:00 PM,10207700,Campsite
+12,Checkout Time,12:00 PM,10207700,Campsite
+26,Driveway Surface,Paved,10207700,Campsite
+39,Hike In Distance to Site,40,10207700,Campsite
+51,Max Num of Horses,0,10207700,Campsite
+52,Max Num of People,6,10207700,Campsite
+53,Max Num of Vehicles,1,10207700,Campsite
+56,Min Num of People,1,10207700,Campsite
+65,Pets Allowed,Yes,10207700,Campsite
+77,Shade,Yes,10207700,Campsite
+92,Tent Pad Length,11,10207700,Campsite
+93,Tent Pad Width,12,10207700,Campsite
+97,Water Hookup,No,10207700,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207700,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207700,Campsite
+10247,TENT PADS,Tent Pads,10207700,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10207700,Campsite
+9,Campfire Allowed,Yes,10207701,Campsite
+10,Capacity/Size Rating,Single,10207701,Campsite
+11,Checkin Time,01:00 PM,10207701,Campsite
+12,Checkout Time,12:00 PM,10207701,Campsite
+26,Driveway Surface,Paved,10207701,Campsite
+39,Hike In Distance to Site,60,10207701,Campsite
+51,Max Num of Horses,0,10207701,Campsite
+52,Max Num of People,6,10207701,Campsite
+53,Max Num of Vehicles,1,10207701,Campsite
+56,Min Num of People,1,10207701,Campsite
+65,Pets Allowed,Yes,10207701,Campsite
+77,Shade,Yes,10207701,Campsite
+92,Tent Pad Length,11,10207701,Campsite
+93,Tent Pad Width,13,10207701,Campsite
+97,Water Hookup,No,10207701,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207701,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207701,Campsite
+10247,TENT PADS,Tent Pads,10207701,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10207701,Campsite
+9,Campfire Allowed,Yes,10207702,Campsite
+10,Capacity/Size Rating,Single,10207702,Campsite
+11,Checkin Time,01:00 PM,10207702,Campsite
+12,Checkout Time,12:00 PM,10207702,Campsite
+39,Hike In Distance to Site,100,10207702,Campsite
+51,Max Num of Horses,0,10207702,Campsite
+52,Max Num of People,6,10207702,Campsite
+53,Max Num of Vehicles,1,10207702,Campsite
+56,Min Num of People,1,10207702,Campsite
+65,Pets Allowed,Yes,10207702,Campsite
+77,Shade,Yes,10207702,Campsite
+92,Tent Pad Length,11,10207702,Campsite
+93,Tent Pad Width,11,10207702,Campsite
+97,Water Hookup,No,10207702,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207702,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207702,Campsite
+10247,TENT PADS,Tent Pads,10207702,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10207702,Campsite
+9,Campfire Allowed,Yes,10207703,Campsite
+10,Capacity/Size Rating,Single,10207703,Campsite
+11,Checkin Time,01:00 PM,10207703,Campsite
+12,Checkout Time,12:00 PM,10207703,Campsite
+23,Driveway Entry,Back-in,10207703,Campsite
+24,Driveway Grade,Severe,10207703,Campsite
+25,Driveway Length,47,10207703,Campsite
+26,Driveway Surface,Paved,10207703,Campsite
+29,Electricity Hookup,50,10207703,Campsite
+52,Max Num of People,6,10207703,Campsite
+53,Max Num of Vehicles,2,10207703,Campsite
+54,Max Vehicle Length,45,10207703,Campsite
+56,Min Num of People,1,10207703,Campsite
+65,Pets Allowed,Yes,10207703,Campsite
+77,Shade,Yes,10207703,Campsite
+92,Tent Pad Length,12,10207703,Campsite
+93,Tent Pad Width,12,10207703,Campsite
+97,Water Hookup,Yes,10207703,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207703,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207703,Campsite
+10247,TENT PADS,Tent Pads,10207703,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10207703,Campsite
+10293,WATER HOOKUPS,Water Hookups,10207703,Campsite
+10429,IS EQUIPMENT MANDATORY,,10207703,Campsite
+9,Campfire Allowed,Yes,10207704,Campsite
+10,Capacity/Size Rating,Single,10207704,Campsite
+11,Checkin Time,01:00 PM,10207704,Campsite
+12,Checkout Time,12:00 PM,10207704,Campsite
+23,Driveway Entry,Back-in,10207704,Campsite
+24,Driveway Grade,Moderate,10207704,Campsite
+25,Driveway Length,37,10207704,Campsite
+29,Electricity Hookup,50,10207704,Campsite
+52,Max Num of People,6,10207704,Campsite
+53,Max Num of Vehicles,2,10207704,Campsite
+54,Max Vehicle Length,33,10207704,Campsite
+56,Min Num of People,1,10207704,Campsite
+65,Pets Allowed,Yes,10207704,Campsite
+77,Shade,Yes,10207704,Campsite
+92,Tent Pad Length,0,10207704,Campsite
+93,Tent Pad Width,0,10207704,Campsite
+97,Water Hookup,Yes,10207704,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207704,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207704,Campsite
+10266,ELECTRIC HOOKUPS,Electric Hookups,10207704,Campsite
+10293,WATER HOOKUPS,Water Hookups,10207704,Campsite
+10429,IS EQUIPMENT MANDATORY,,10207704,Campsite
+9,Campfire Allowed,Yes,10207705,Campsite
+10,Capacity/Size Rating,Single,10207705,Campsite
+11,Checkin Time,01:00 PM,10207705,Campsite
+12,Checkout Time,12:00 PM,10207705,Campsite
+24,Driveway Grade,Slight,10207705,Campsite
+26,Driveway Surface,Paved,10207705,Campsite
+52,Max Num of People,6,10207705,Campsite
+53,Max Num of Vehicles,2,10207705,Campsite
+56,Min Num of People,1,10207705,Campsite
+65,Pets Allowed,Yes,10207705,Campsite
+77,Shade,Yes,10207705,Campsite
+92,Tent Pad Length,12,10207705,Campsite
+93,Tent Pad Width,13,10207705,Campsite
+97,Water Hookup,No,10207705,Campsite
+10237,CAMPFIRE RINGS,Campfire Rings,10207705,Campsite
+10238,PICNIC TABLES,Picnic Tables,10207705,Campsite
+10247,TENT PADS,Tent Pads,10207705,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10207705,Campsite
+4,BBQ,Y,10402343,Campsite
+9,Campfire Allowed,Yes,10402343,Campsite
+10,Capacity/Size Rating,Single,10402343,Campsite
+11,Checkin Time,2:00 PM,10402343,Campsite
+12,Checkout Time,11:00 AM,10402343,Campsite
+23,Driveway Entry,Pull-Through,10402343,Campsite
+26,Driveway Surface,Gravel,10402343,Campsite
+52,Max Num of People,8,10402343,Campsite
+53,Max Num of Vehicles,2,10402343,Campsite
+54,Max Vehicle Length,42,10402343,Campsite
+56,Min Num of People,1,10402343,Campsite
+65,Pets Allowed,Yes,10402343,Campsite
+77,Shade,Yes,10402343,Campsite
+97,Water Hookup,No,10402343,Campsite
+314,Placed on Map,1,10402343,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10402343,Campsite
+4,BBQ,Y,10402344,Campsite
+9,Campfire Allowed,Yes,10402344,Campsite
+10,Capacity/Size Rating,Single,10402344,Campsite
+11,Checkin Time,2:00 PM,10402344,Campsite
+12,Checkout Time,11:00 AM,10402344,Campsite
+23,Driveway Entry,Pull-Through,10402344,Campsite
+26,Driveway Surface,Gravel,10402344,Campsite
+52,Max Num of People,8,10402344,Campsite
+53,Max Num of Vehicles,2,10402344,Campsite
+54,Max Vehicle Length,42,10402344,Campsite
+56,Min Num of People,1,10402344,Campsite
+65,Pets Allowed,Yes,10402344,Campsite
+77,Shade,Yes,10402344,Campsite
+97,Water Hookup,No,10402344,Campsite
+314,Placed on Map,1,10402344,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10402344,Campsite
+4,BBQ,Y,10402345,Campsite
+9,Campfire Allowed,Yes,10402345,Campsite
+10,Capacity/Size Rating,Single,10402345,Campsite
+11,Checkin Time,2:00 PM,10402345,Campsite
+12,Checkout Time,11:00 AM,10402345,Campsite
+23,Driveway Entry,Pull-Through,10402345,Campsite
+26,Driveway Surface,Gravel,10402345,Campsite
+52,Max Num of People,8,10402345,Campsite
+53,Max Num of Vehicles,2,10402345,Campsite
+54,Max Vehicle Length,42,10402345,Campsite
+56,Min Num of People,1,10402345,Campsite
+65,Pets Allowed,Yes,10402345,Campsite
+77,Shade,Yes,10402345,Campsite
+97,Water Hookup,No,10402345,Campsite
+314,Placed on Map,1,10402345,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10402345,Campsite
+4,BBQ,Y,10402346,Campsite
+9,Campfire Allowed,Yes,10402346,Campsite
+10,Capacity/Size Rating,Single,10402346,Campsite
+11,Checkin Time,2:00 PM,10402346,Campsite
+12,Checkout Time,11:00 AM,10402346,Campsite
+23,Driveway Entry,Pull-Through,10402346,Campsite
+26,Driveway Surface,Gravel,10402346,Campsite
+52,Max Num of People,8,10402346,Campsite
+53,Max Num of Vehicles,2,10402346,Campsite
+54,Max Vehicle Length,42,10402346,Campsite
+56,Min Num of People,1,10402346,Campsite
+65,Pets Allowed,Yes,10402346,Campsite
+77,Shade,Yes,10402346,Campsite
+97,Water Hookup,No,10402346,Campsite
+314,Placed on Map,1,10402346,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10402346,Campsite
+4,BBQ,Y,10402347,Campsite
+9,Campfire Allowed,Yes,10402347,Campsite
+10,Capacity/Size Rating,Single,10402347,Campsite
+11,Checkin Time,2:00 PM,10402347,Campsite
+12,Checkout Time,11:00 AM,10402347,Campsite
+23,Driveway Entry,Pull-Through,10402347,Campsite
+26,Driveway Surface,Gravel,10402347,Campsite
+52,Max Num of People,8,10402347,Campsite
+53,Max Num of Vehicles,2,10402347,Campsite
+54,Max Vehicle Length,42,10402347,Campsite
+56,Min Num of People,1,10402347,Campsite
+65,Pets Allowed,Yes,10402347,Campsite
+77,Shade,Yes,10402347,Campsite
+97,Water Hookup,No,10402347,Campsite
+314,Placed on Map,1,10402347,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10402347,Campsite
+4,BBQ,Y,10402348,Campsite
+9,Campfire Allowed,Yes,10402348,Campsite
+10,Capacity/Size Rating,Single,10402348,Campsite
+11,Checkin Time,2:00 PM,10402348,Campsite
+12,Checkout Time,11:00 AM,10402348,Campsite
+23,Driveway Entry,Pull-Through,10402348,Campsite
+26,Driveway Surface,Gravel,10402348,Campsite
+52,Max Num of People,8,10402348,Campsite
+53,Max Num of Vehicles,2,10402348,Campsite
+54,Max Vehicle Length,42,10402348,Campsite
+56,Min Num of People,1,10402348,Campsite
+65,Pets Allowed,Yes,10402348,Campsite
+77,Shade,Yes,10402348,Campsite
+97,Water Hookup,No,10402348,Campsite
+314,Placed on Map,1,10402348,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10402348,Campsite
+4,BBQ,Y,10402349,Campsite
+9,Campfire Allowed,Yes,10402349,Campsite
+10,Capacity/Size Rating,Single,10402349,Campsite
+11,Checkin Time,2:00 PM,10402349,Campsite
+12,Checkout Time,11:00 AM,10402349,Campsite
+23,Driveway Entry,Pull-Through,10402349,Campsite
+26,Driveway Surface,Gravel,10402349,Campsite
+52,Max Num of People,8,10402349,Campsite
+53,Max Num of Vehicles,2,10402349,Campsite
+54,Max Vehicle Length,42,10402349,Campsite
+56,Min Num of People,1,10402349,Campsite
+65,Pets Allowed,Yes,10402349,Campsite
+77,Shade,Yes,10402349,Campsite
+97,Water Hookup,No,10402349,Campsite
+314,Placed on Map,1,10402349,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10402349,Campsite
+4,BBQ,Y,10402350,Campsite
+9,Campfire Allowed,Yes,10402350,Campsite
+10,Capacity/Size Rating,Single,10402350,Campsite
+11,Checkin Time,2:00 PM,10402350,Campsite
+12,Checkout Time,11:00 AM,10402350,Campsite
+23,Driveway Entry,Pull-Through,10402350,Campsite
+26,Driveway Surface,Gravel,10402350,Campsite
+52,Max Num of People,8,10402350,Campsite
+53,Max Num of Vehicles,2,10402350,Campsite
+54,Max Vehicle Length,42,10402350,Campsite
+56,Min Num of People,1,10402350,Campsite
+65,Pets Allowed,Yes,10402350,Campsite
+77,Shade,Yes,10402350,Campsite
+79,Site Access,Drive-In,10402350,Campsite
+97,Water Hookup,No,10402350,Campsite
+314,Placed on Map,1,10402350,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10402350,Campsite
+4,BBQ,Y,10402351,Campsite
+9,Campfire Allowed,Yes,10402351,Campsite
+10,Capacity/Size Rating,Single,10402351,Campsite
+11,Checkin Time,2:00 PM,10402351,Campsite
+12,Checkout Time,11:00 AM,10402351,Campsite
+23,Driveway Entry,Pull-Through,10402351,Campsite
+26,Driveway Surface,Gravel,10402351,Campsite
+52,Max Num of People,8,10402351,Campsite
+53,Max Num of Vehicles,2,10402351,Campsite
+54,Max Vehicle Length,42,10402351,Campsite
+56,Min Num of People,1,10402351,Campsite
+65,Pets Allowed,Yes,10402351,Campsite
+76,Sewer Hookup,No,10402351,Campsite
+77,Shade,Yes,10402351,Campsite
+79,Site Access,Drive-In,10402351,Campsite
+97,Water Hookup,No,10402351,Campsite
+314,Placed on Map,1,10402351,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10402351,Campsite
+4,BBQ,Y,10402352,Campsite
+9,Campfire Allowed,Yes,10402352,Campsite
+10,Capacity/Size Rating,Single,10402352,Campsite
+11,Checkin Time,2:00 PM,10402352,Campsite
+12,Checkout Time,11:00 AM,10402352,Campsite
+23,Driveway Entry,Pull-Through,10402352,Campsite
+26,Driveway Surface,Gravel,10402352,Campsite
+52,Max Num of People,8,10402352,Campsite
+53,Max Num of Vehicles,2,10402352,Campsite
+54,Max Vehicle Length,42,10402352,Campsite
+56,Min Num of People,1,10402352,Campsite
+65,Pets Allowed,Yes,10402352,Campsite
+77,Shade,Yes,10402352,Campsite
+97,Water Hookup,No,10402352,Campsite
+314,Placed on Map,1,10402352,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10402352,Campsite
+4,BBQ,Y,10402353,Campsite
+9,Campfire Allowed,Yes,10402353,Campsite
+10,Capacity/Size Rating,Single,10402353,Campsite
+11,Checkin Time,2:00 PM,10402353,Campsite
+12,Checkout Time,11:00 AM,10402353,Campsite
+23,Driveway Entry,Pull-Through,10402353,Campsite
+26,Driveway Surface,Gravel,10402353,Campsite
+52,Max Num of People,8,10402353,Campsite
+53,Max Num of Vehicles,2,10402353,Campsite
+54,Max Vehicle Length,42,10402353,Campsite
+56,Min Num of People,1,10402353,Campsite
+65,Pets Allowed,Yes,10402353,Campsite
+77,Shade,Yes,10402353,Campsite
+97,Water Hookup,No,10402353,Campsite
+314,Placed on Map,1,10402353,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10402353,Campsite
+4,BBQ,Y,10402354,Campsite
+9,Campfire Allowed,Yes,10402354,Campsite
+10,Capacity/Size Rating,Single,10402354,Campsite
+11,Checkin Time,2:00 PM,10402354,Campsite
+12,Checkout Time,11:00 AM,10402354,Campsite
+23,Driveway Entry,Pull-Through,10402354,Campsite
+26,Driveway Surface,Gravel,10402354,Campsite
+52,Max Num of People,8,10402354,Campsite
+53,Max Num of Vehicles,2,10402354,Campsite
+54,Max Vehicle Length,42,10402354,Campsite
+56,Min Num of People,1,10402354,Campsite
+65,Pets Allowed,Yes,10402354,Campsite
+77,Shade,Yes,10402354,Campsite
+97,Water Hookup,No,10402354,Campsite
+314,Placed on Map,1,10402354,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10402354,Campsite
+4,BBQ,Y,10402355,Campsite
+9,Campfire Allowed,Yes,10402355,Campsite
+10,Capacity/Size Rating,Single,10402355,Campsite
+11,Checkin Time,2:00 PM,10402355,Campsite
+12,Checkout Time,11:00 AM,10402355,Campsite
+23,Driveway Entry,Pull-Through,10402355,Campsite
+26,Driveway Surface,Gravel,10402355,Campsite
+52,Max Num of People,8,10402355,Campsite
+53,Max Num of Vehicles,2,10402355,Campsite
+54,Max Vehicle Length,42,10402355,Campsite
+56,Min Num of People,1,10402355,Campsite
+65,Pets Allowed,Yes,10402355,Campsite
+77,Shade,Yes,10402355,Campsite
+97,Water Hookup,No,10402355,Campsite
+314,Placed on Map,1,10402355,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10402355,Campsite
+4,BBQ,Y,10402356,Campsite
+9,Campfire Allowed,Yes,10402356,Campsite
+10,Capacity/Size Rating,Single,10402356,Campsite
+11,Checkin Time,2:00 PM,10402356,Campsite
+12,Checkout Time,11:00 AM,10402356,Campsite
+23,Driveway Entry,Pull-Through,10402356,Campsite
+26,Driveway Surface,Gravel,10402356,Campsite
+52,Max Num of People,8,10402356,Campsite
+53,Max Num of Vehicles,2,10402356,Campsite
+54,Max Vehicle Length,42,10402356,Campsite
+56,Min Num of People,1,10402356,Campsite
+65,Pets Allowed,Yes,10402356,Campsite
+76,Sewer Hookup,No,10402356,Campsite
+77,Shade,Yes,10402356,Campsite
+79,Site Access,Drive-In,10402356,Campsite
+97,Water Hookup,No,10402356,Campsite
+314,Placed on Map,1,10402356,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10402356,Campsite
+4,BBQ,Y,10402357,Campsite
+9,Campfire Allowed,Yes,10402357,Campsite
+10,Capacity/Size Rating,Single,10402357,Campsite
+11,Checkin Time,2:00 PM,10402357,Campsite
+12,Checkout Time,11:00 AM,10402357,Campsite
+23,Driveway Entry,Pull-Through,10402357,Campsite
+26,Driveway Surface,Gravel,10402357,Campsite
+52,Max Num of People,8,10402357,Campsite
+53,Max Num of Vehicles,2,10402357,Campsite
+54,Max Vehicle Length,42,10402357,Campsite
+56,Min Num of People,1,10402357,Campsite
+65,Pets Allowed,Yes,10402357,Campsite
+76,Sewer Hookup,No,10402357,Campsite
+77,Shade,Yes,10402357,Campsite
+79,Site Access,Drive-In,10402357,Campsite
+97,Water Hookup,No,10402357,Campsite
+314,Placed on Map,1,10402357,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10402357,Campsite
+1,Accessibility,Y,10402358,Campsite
+4,BBQ,Y,10402358,Campsite
+9,Campfire Allowed,Yes,10402358,Campsite
+10,Capacity/Size Rating,Single,10402358,Campsite
+11,Checkin Time,2:00 PM,10402358,Campsite
+12,Checkout Time,11:00 AM,10402358,Campsite
+26,Driveway Surface,Gravel,10402358,Campsite
+52,Max Num of People,8,10402358,Campsite
+53,Max Num of Vehicles,2,10402358,Campsite
+54,Max Vehicle Length,42,10402358,Campsite
+56,Min Num of People,1,10402358,Campsite
+65,Pets Allowed,Yes,10402358,Campsite
+76,Sewer Hookup,No,10402358,Campsite
+77,Shade,Yes,10402358,Campsite
+79,Site Access,Drive-In,10402358,Campsite
+97,Water Hookup,No,10402358,Campsite
+314,Placed on Map,1,10402358,Campsite
+2602,Accessible Occupant Message,Y,10402358,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10402358,Campsite
+1,Accessibility,Y,10402359,Campsite
+4,BBQ,Y,10402359,Campsite
+9,Campfire Allowed,Yes,10402359,Campsite
+10,Capacity/Size Rating,Single,10402359,Campsite
+11,Checkin Time,2:00 PM,10402359,Campsite
+12,Checkout Time,11:00 AM,10402359,Campsite
+26,Driveway Surface,Gravel,10402359,Campsite
+52,Max Num of People,8,10402359,Campsite
+53,Max Num of Vehicles,2,10402359,Campsite
+54,Max Vehicle Length,42,10402359,Campsite
+56,Min Num of People,1,10402359,Campsite
+65,Pets Allowed,Yes,10402359,Campsite
+76,Sewer Hookup,No,10402359,Campsite
+77,Shade,Yes,10402359,Campsite
+79,Site Access,Drive-In,10402359,Campsite
+97,Water Hookup,No,10402359,Campsite
+314,Placed on Map,1,10402359,Campsite
+2602,Accessible Occupant Message,Y,10402359,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10402359,Campsite
+1,Accessibility,Y,10402360,Campsite
+4,BBQ,Y,10402360,Campsite
+9,Campfire Allowed,Yes,10402360,Campsite
+10,Capacity/Size Rating,Single,10402360,Campsite
+11,Checkin Time,2:00 PM,10402360,Campsite
+12,Checkout Time,11:00 AM,10402360,Campsite
+26,Driveway Surface,Gravel,10402360,Campsite
+52,Max Num of People,8,10402360,Campsite
+53,Max Num of Vehicles,2,10402360,Campsite
+54,Max Vehicle Length,42,10402360,Campsite
+56,Min Num of People,1,10402360,Campsite
+65,Pets Allowed,Yes,10402360,Campsite
+77,Shade,Yes,10402360,Campsite
+97,Water Hookup,No,10402360,Campsite
+314,Placed on Map,1,10402360,Campsite
+2602,Accessible Occupant Message,Y,10402360,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10402360,Campsite
+1,Accessibility,Y,10402361,Campsite
+4,BBQ,Y,10402361,Campsite
+9,Campfire Allowed,Yes,10402361,Campsite
+10,Capacity/Size Rating,Single,10402361,Campsite
+11,Checkin Time,2:00 PM,10402361,Campsite
+12,Checkout Time,11:00 AM,10402361,Campsite
+26,Driveway Surface,Gravel,10402361,Campsite
+52,Max Num of People,8,10402361,Campsite
+53,Max Num of Vehicles,2,10402361,Campsite
+54,Max Vehicle Length,42,10402361,Campsite
+56,Min Num of People,1,10402361,Campsite
+65,Pets Allowed,Yes,10402361,Campsite
+76,Sewer Hookup,No,10402361,Campsite
+77,Shade,Yes,10402361,Campsite
+79,Site Access,Drive-In,10402361,Campsite
+97,Water Hookup,No,10402361,Campsite
+314,Placed on Map,1,10402361,Campsite
+2602,Accessible Occupant Message,Y,10402361,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10402361,Campsite
+1,Accessibility,Y,10402362,Campsite
+4,BBQ,Y,10402362,Campsite
+9,Campfire Allowed,Yes,10402362,Campsite
+10,Capacity/Size Rating,Single,10402362,Campsite
+11,Checkin Time,2:00 PM,10402362,Campsite
+12,Checkout Time,11:00 AM,10402362,Campsite
+26,Driveway Surface,Gravel,10402362,Campsite
+52,Max Num of People,8,10402362,Campsite
+53,Max Num of Vehicles,2,10402362,Campsite
+54,Max Vehicle Length,42,10402362,Campsite
+56,Min Num of People,1,10402362,Campsite
+65,Pets Allowed,Yes,10402362,Campsite
+76,Sewer Hookup,No,10402362,Campsite
+77,Shade,Yes,10402362,Campsite
+79,Site Access,Drive-In,10402362,Campsite
+97,Water Hookup,No,10402362,Campsite
+314,Placed on Map,1,10402362,Campsite
+2602,Accessible Occupant Message,Y,10402362,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10402362,Campsite
+1,Accessibility,Y,10402363,Campsite
+4,BBQ,Y,10402363,Campsite
+9,Campfire Allowed,Yes,10402363,Campsite
+10,Capacity/Size Rating,Single,10402363,Campsite
+11,Checkin Time,2:00 PM,10402363,Campsite
+12,Checkout Time,11:00 AM,10402363,Campsite
+26,Driveway Surface,Gravel,10402363,Campsite
+52,Max Num of People,8,10402363,Campsite
+53,Max Num of Vehicles,2,10402363,Campsite
+54,Max Vehicle Length,42,10402363,Campsite
+56,Min Num of People,1,10402363,Campsite
+65,Pets Allowed,Yes,10402363,Campsite
+76,Sewer Hookup,No,10402363,Campsite
+77,Shade,Yes,10402363,Campsite
+79,Site Access,Drive-In,10402363,Campsite
+97,Water Hookup,No,10402363,Campsite
+314,Placed on Map,1,10402363,Campsite
+2602,Accessible Occupant Message,Y,10402363,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10402363,Campsite
+1,Accessibility,Y,10402364,Campsite
+4,BBQ,Y,10402364,Campsite
+9,Campfire Allowed,Yes,10402364,Campsite
+10,Capacity/Size Rating,Single,10402364,Campsite
+11,Checkin Time,2:00 PM,10402364,Campsite
+12,Checkout Time,11:00 AM,10402364,Campsite
+26,Driveway Surface,Gravel,10402364,Campsite
+52,Max Num of People,8,10402364,Campsite
+53,Max Num of Vehicles,2,10402364,Campsite
+54,Max Vehicle Length,42,10402364,Campsite
+56,Min Num of People,1,10402364,Campsite
+65,Pets Allowed,Yes,10402364,Campsite
+76,Sewer Hookup,No,10402364,Campsite
+77,Shade,Yes,10402364,Campsite
+79,Site Access,Drive-In,10402364,Campsite
+97,Water Hookup,No,10402364,Campsite
+314,Placed on Map,1,10402364,Campsite
+2602,Accessible Occupant Message,Y,10402364,Campsite
+10429,IS EQUIPMENT MANDATORY,true,10402364,Campsite
+9,Campfire Allowed,Yes,116,Campsite
+10,Capacity/Size Rating,Single,116,Campsite
+11,Checkin Time,12:00 PM,116,Campsite
+12,Checkout Time,12:00 PM,116,Campsite
+23,Driveway Entry,Back-In,116,Campsite
+24,Driveway Grade,Slight,116,Campsite
+25,Driveway Length,0,116,Campsite
+26,Driveway Surface,Paved,116,Campsite
+52,Max Num of People,6,116,Campsite
+53,Max Num of Vehicles,2,116,Campsite
+54,Max Vehicle Length,27,116,Campsite
+65,Pets Allowed,Yes,116,Campsite
+81,Site Length,0,116,Campsite
+84,Site Width,0,116,Campsite
+314,Placed on Map,1,116,Campsite
+10429,IS EQUIPMENT MANDATORY,true,116,Campsite
+9,Campfire Allowed,Yes,120,Campsite
+10,Capacity/Size Rating,Single,120,Campsite
+11,Checkin Time,12:00 PM,120,Campsite
+12,Checkout Time,12:00 PM,120,Campsite
+23,Driveway Entry,Back-In,120,Campsite
+25,Driveway Length,0,120,Campsite
+26,Driveway Surface,Paved,120,Campsite
+52,Max Num of People,6,120,Campsite
+53,Max Num of Vehicles,2,120,Campsite
+56,Min Num of People,1,120,Campsite
+65,Pets Allowed,Yes,120,Campsite
+81,Site Length,0,120,Campsite
+84,Site Width,0,120,Campsite
+314,Placed on Map,1,120,Campsite
+10429,IS EQUIPMENT MANDATORY,true,120,Campsite
+10,Capacity/Size Rating,Single,167,Campsite
+11,Checkin Time,12:00 PM,167,Campsite
+12,Checkout Time,12:00 PM,167,Campsite
+23,Driveway Entry,Back-in,167,Campsite
+25,Driveway Length,0,167,Campsite
+52,Max Num of People,6,167,Campsite
+53,Max Num of Vehicles,2,167,Campsite
+54,Max Vehicle Length,35,167,Campsite
+65,Pets Allowed,Yes,167,Campsite
+81,Site Length,0,167,Campsite
+84,Site Width,0,167,Campsite
+314,Placed on Map,1,167,Campsite
+10429,IS EQUIPMENT MANDATORY,true,167,Campsite
+9,Campfire Allowed,Yes,28007,Campsite
+10,Capacity/Size Rating,Single,28007,Campsite
+11,Checkin Time,6:00 PM,28007,Campsite
+12,Checkout Time,4:00 PM,28007,Campsite
+23,Driveway Entry,Back-In,28007,Campsite
+26,Driveway Surface,Gravel,28007,Campsite
+29,Electricity Hookup,30/50,28007,Campsite
+52,Max Num of People,8,28007,Campsite
+53,Max Num of Vehicles,2,28007,Campsite
+54,Max Vehicle Length,54,28007,Campsite
+56,Min Num of People,1,28007,Campsite
+65,Pets Allowed,Yes,28007,Campsite
+67,Picnic Table,Y,28007,Campsite
+79,Site Access,Drive-In,28007,Campsite
+97,Water Hookup,Yes,28007,Campsite
+314,Placed on Map,1,28007,Campsite
+10429,IS EQUIPMENT MANDATORY,true,28007,Campsite
+9,Campfire Allowed,Yes,28036,Campsite
+10,Capacity/Size Rating,Single,28036,Campsite
+11,Checkin Time,6:00 PM,28036,Campsite
+12,Checkout Time,4:00 PM,28036,Campsite
+23,Driveway Entry,Back-In,28036,Campsite
+26,Driveway Surface,Gravel,28036,Campsite
+52,Max Num of People,8,28036,Campsite
+53,Max Num of Vehicles,2,28036,Campsite
+54,Max Vehicle Length,40,28036,Campsite
+56,Min Num of People,1,28036,Campsite
+65,Pets Allowed,Yes,28036,Campsite
+67,Picnic Table,Y,28036,Campsite
+77,Shade,Yes,28036,Campsite
+79,Site Access,Drive-In,28036,Campsite
+314,Placed on Map,1,28036,Campsite
+10429,IS EQUIPMENT MANDATORY,true,28036,Campsite
+10,Capacity/Size Rating,Single,28048,Campsite
+11,Checkin Time,6:00 PM,28048,Campsite
+12,Checkout Time,6:00 PM,28048,Campsite
+23,Driveway Entry,Back-In,28048,Campsite
+52,Max Num of People,100,28048,Campsite
+53,Max Num of Vehicles,25,28048,Campsite
+54,Max Vehicle Length,25,28048,Campsite
+56,Min Num of People,1,28048,Campsite
+65,Pets Allowed,Yes,28048,Campsite
+67,Picnic Table,Y,28048,Campsite
+314,Placed on Map,1,28048,Campsite
+410,Base Number of Vehicles,1,28048,Campsite
+412,Base Number of People,1,28048,Campsite
+10429,IS EQUIPMENT MANDATORY,true,28048,Campsite
+1,Accessibility,Y,28071,Campsite
+4,BBQ,Y,28071,Campsite
+10,Capacity/Size Rating,Single,28071,Campsite
+11,Checkin Time,9:00 AM,28071,Campsite
+12,Checkout Time,10:00 PM,28071,Campsite
+23,Driveway Entry,Back-In,28071,Campsite
+29,Electricity Hookup,15,28071,Campsite
+52,Max Num of People,200,28071,Campsite
+53,Max Num of Vehicles,41,28071,Campsite
+54,Max Vehicle Length,0,28071,Campsite
+56,Min Num of People,1,28071,Campsite
+65,Pets Allowed,Yes,28071,Campsite
+67,Picnic Table,Y,28071,Campsite
+97,Water Hookup,Yes,28071,Campsite
+314,Placed on Map,1,28071,Campsite
+410,Base Number of Vehicles,1,28071,Campsite
+412,Base Number of People,1,28071,Campsite
+2602,Accessible Occupant Message,Y,28071,Campsite
+9,Campfire Allowed,Yes,28654,Campsite
+10,Capacity/Size Rating,Single,28654,Campsite
+11,Checkin Time,6:00 PM,28654,Campsite
+12,Checkout Time,4:00 PM,28654,Campsite
+23,Driveway Entry,Pull-Through,28654,Campsite
+26,Driveway Surface,Gravel,28654,Campsite
+29,Electricity Hookup,50,28654,Campsite
+52,Max Num of People,8,28654,Campsite
+53,Max Num of Vehicles,2,28654,Campsite
+54,Max Vehicle Length,102,28654,Campsite
+56,Min Num of People,1,28654,Campsite
+65,Pets Allowed,Yes,28654,Campsite
+67,Picnic Table,Y,28654,Campsite
+79,Site Access,Drive-In,28654,Campsite
+97,Water Hookup,Yes,28654,Campsite
+314,Placed on Map,1,28654,Campsite
+10429,IS EQUIPMENT MANDATORY,true,28654,Campsite
+1,Accessibility,Y,286584,Campsite
+4,BBQ,Y,286584,Campsite
+9,Campfire Allowed,Yes,286584,Campsite
+11,Checkin Time,2:00 PM,286584,Campsite
+12,Checkout Time,11:00 AM,286584,Campsite
+23,Driveway Entry,Pull-Through,286584,Campsite
+26,Driveway Surface,Gravel,286584,Campsite
+52,Max Num of People,8,286584,Campsite
+53,Max Num of Vehicles,2,286584,Campsite
+54,Max Vehicle Length,42,286584,Campsite
+56,Min Num of People,1,286584,Campsite
+65,Pets Allowed,Yes,286584,Campsite
+67,Picnic Table,Y,286584,Campsite
+77,Shade,Full,286584,Campsite
+410,Base Number of Vehicles,0,286584,Campsite
+412,Base Number of People,1,286584,Campsite
+2602,Accessible Occupant Message,Y,286584,Campsite
+10429,IS EQUIPMENT MANDATORY,true,286584,Campsite
+4,BBQ,Y,53007,Campsite
+9,Campfire Allowed,Yes,53007,Campsite
+10,Capacity/Size Rating,Single,53007,Campsite
+11,Checkin Time,2:00 PM,53007,Campsite
+12,Checkout Time,11:00 AM,53007,Campsite
+23,Driveway Entry,Pull-Through,53007,Campsite
+26,Driveway Surface,Gravel,53007,Campsite
+52,Max Num of People,8,53007,Campsite
+53,Max Num of Vehicles,2,53007,Campsite
+54,Max Vehicle Length,42,53007,Campsite
+56,Min Num of People,1,53007,Campsite
+65,Pets Allowed,Yes,53007,Campsite
+77,Shade,Yes,53007,Campsite
+314,Placed on Map,1,53007,Campsite
+10429,IS EQUIPMENT MANDATORY,true,53007,Campsite
+11,Checkin Time,0:00 AM,53028,Campsite
+12,Checkout Time,0:00 AM,53028,Campsite
+314,Placed on Map,1,53028,Campsite
+11,Checkin Time,0:00 AM,53098,Campsite
+12,Checkout Time,0:00 AM,53098,Campsite
+314,Placed on Map,1,53098,Campsite
+11,Checkin Time,0:00 AM,53117,Campsite
+12,Checkout Time,0:00 AM,53117,Campsite
+314,Placed on Map,1,53117,Campsite
+11,Checkin Time,0:00 AM,53122,Campsite
+12,Checkout Time,0:00 AM,53122,Campsite
+314,Placed on Map,1,53122,Campsite
+11,Checkin Time,0:00 AM,53137,Campsite
+12,Checkout Time,0:00 AM,53137,Campsite
+314,Placed on Map,1,53137,Campsite
+11,Checkin Time,0:00 AM,53149,Campsite
+12,Checkout Time,0:00 AM,53149,Campsite
+314,Placed on Map,1,53149,Campsite
+4,BBQ,Y,53153,Campsite
+9,Campfire Allowed,Yes,53153,Campsite
+10,Capacity/Size Rating,Single,53153,Campsite
+11,Checkin Time,2:00 PM,53153,Campsite
+12,Checkout Time,11:00 AM,53153,Campsite
+23,Driveway Entry,Pull-Through,53153,Campsite
+26,Driveway Surface,Gravel,53153,Campsite
+52,Max Num of People,8,53153,Campsite
+53,Max Num of Vehicles,2,53153,Campsite
+54,Max Vehicle Length,42,53153,Campsite
+56,Min Num of People,1,53153,Campsite
+65,Pets Allowed,Yes,53153,Campsite
+77,Shade,Full,53153,Campsite
+314,Placed on Map,1,53153,Campsite
+10429,IS EQUIPMENT MANDATORY,true,53153,Campsite
+4,BBQ,Y,53169,Campsite
+9,Campfire Allowed,Yes,53169,Campsite
+10,Capacity/Size Rating,Single,53169,Campsite
+11,Checkin Time,2:00 PM,53169,Campsite
+12,Checkout Time,11:00 AM,53169,Campsite
+23,Driveway Entry,Back-In,53169,Campsite
+26,Driveway Surface,Gravel,53169,Campsite
+52,Max Num of People,8,53169,Campsite
+53,Max Num of Vehicles,2,53169,Campsite
+54,Max Vehicle Length,42,53169,Campsite
+56,Min Num of People,1,53169,Campsite
+65,Pets Allowed,Yes,53169,Campsite
+77,Shade,Yes,53169,Campsite
+314,Placed on Map,1,53169,Campsite
+10429,IS EQUIPMENT MANDATORY,true,53169,Campsite
+11,Checkin Time,0:00 AM,53173,Campsite
+12,Checkout Time,0:00 AM,53173,Campsite
+314,Placed on Map,1,53173,Campsite
+11,Checkin Time,0:00 AM,53199,Campsite
+12,Checkout Time,0:00 AM,53199,Campsite
+314,Placed on Map,1,53199,Campsite
+11,Checkin Time,0:00 AM,53252,Campsite
+12,Checkout Time,0:00 AM,53252,Campsite
+314,Placed on Map,1,53252,Campsite
+4,BBQ,Y,53267,Campsite
+9,Campfire Allowed,Yes,53267,Campsite
+10,Capacity/Size Rating,Single,53267,Campsite
+11,Checkin Time,2:00 PM,53267,Campsite
+12,Checkout Time,11:00 AM,53267,Campsite
+23,Driveway Entry,Pull-Through,53267,Campsite
+26,Driveway Surface,Gravel,53267,Campsite
+31,Fire Pit,Fire Pit,53267,Campsite
+52,Max Num of People,8,53267,Campsite
+53,Max Num of Vehicles,2,53267,Campsite
+54,Max Vehicle Length,42,53267,Campsite
+56,Min Num of People,1,53267,Campsite
+65,Pets Allowed,Yes,53267,Campsite
+77,Shade,Full,53267,Campsite
+10238,PICNIC TABLES,Picnic Tables,53267,Campsite
+10429,IS EQUIPMENT MANDATORY,true,53267,Campsite
+11,Checkin Time,0:00 AM,53278,Campsite
+12,Checkout Time,0:00 AM,53278,Campsite
+314,Placed on Map,1,53278,Campsite
+4,BBQ,Y,53323,Campsite
+9,Campfire Allowed,Yes,53323,Campsite
+10,Capacity/Size Rating,Single,53323,Campsite
+11,Checkin Time,2:00 PM,53323,Campsite
+12,Checkout Time,11:00 AM,53323,Campsite
+23,Driveway Entry,Back-In,53323,Campsite
+26,Driveway Surface,Gravel,53323,Campsite
+52,Max Num of People,8,53323,Campsite
+53,Max Num of Vehicles,2,53323,Campsite
+54,Max Vehicle Length,42,53323,Campsite
+56,Min Num of People,1,53323,Campsite
+65,Pets Allowed,Yes,53323,Campsite
+77,Shade,Full,53323,Campsite
+314,Placed on Map,1,53323,Campsite
+10429,IS EQUIPMENT MANDATORY,true,53323,Campsite
+1,Accessibility,Y,53329,Campsite
+4,BBQ,Y,53329,Campsite
+9,Campfire Allowed,Yes,53329,Campsite
+10,Capacity/Size Rating,Single,53329,Campsite
+11,Checkin Time,2:00 PM,53329,Campsite
+12,Checkout Time,11:00 AM,53329,Campsite
+23,Driveway Entry,Back-In,53329,Campsite
+26,Driveway Surface,Gravel,53329,Campsite
+52,Max Num of People,8,53329,Campsite
+53,Max Num of Vehicles,2,53329,Campsite
+54,Max Vehicle Length,42,53329,Campsite
+56,Min Num of People,1,53329,Campsite
+65,Pets Allowed,Yes,53329,Campsite
+77,Shade,Yes,53329,Campsite
+314,Placed on Map,1,53329,Campsite
+2602,Accessible Occupant Message,Y,53329,Campsite
+10429,IS EQUIPMENT MANDATORY,true,53329,Campsite
+11,Checkin Time,0:00 AM,53336,Campsite
+12,Checkout Time,0:00 AM,53336,Campsite
+314,Placed on Map,1,53336,Campsite
+4,BBQ,Y,53350,Campsite
+9,Campfire Allowed,Yes,53350,Campsite
+10,Capacity/Size Rating,Single,53350,Campsite
+11,Checkin Time,2:00 PM,53350,Campsite
+12,Checkout Time,11:00 AM,53350,Campsite
+23,Driveway Entry,Back-In,53350,Campsite
+26,Driveway Surface,Gravel,53350,Campsite
+52,Max Num of People,8,53350,Campsite
+53,Max Num of Vehicles,2,53350,Campsite
+54,Max Vehicle Length,42,53350,Campsite
+56,Min Num of People,1,53350,Campsite
+65,Pets Allowed,Yes,53350,Campsite
+77,Shade,Full,53350,Campsite
+314,Placed on Map,1,53350,Campsite
+10429,IS EQUIPMENT MANDATORY,true,53350,Campsite
+4,BBQ,Y,53397,Campsite
+9,Campfire Allowed,Yes,53397,Campsite
+10,Capacity/Size Rating,Single,53397,Campsite
+11,Checkin Time,2:00 PM,53397,Campsite
+12,Checkout Time,11:00 AM,53397,Campsite
+23,Driveway Entry,Back-In,53397,Campsite
+26,Driveway Surface,Gravel,53397,Campsite
+52,Max Num of People,8,53397,Campsite
+53,Max Num of Vehicles,2,53397,Campsite
+54,Max Vehicle Length,42,53397,Campsite
+56,Min Num of People,1,53397,Campsite
+65,Pets Allowed,Yes,53397,Campsite
+77,Shade,Full,53397,Campsite
+314,Placed on Map,1,53397,Campsite
+10429,IS EQUIPMENT MANDATORY,true,53397,Campsite
+4,BBQ,Y,53405,Campsite
+9,Campfire Allowed,Yes,53405,Campsite
+10,Capacity/Size Rating,Single,53405,Campsite
+11,Checkin Time,2:00 PM,53405,Campsite
+12,Checkout Time,11:00 AM,53405,Campsite
+23,Driveway Entry,Back-In,53405,Campsite
+26,Driveway Surface,Gravel,53405,Campsite
+52,Max Num of People,8,53405,Campsite
+53,Max Num of Vehicles,2,53405,Campsite
+54,Max Vehicle Length,42,53405,Campsite
+56,Min Num of People,1,53405,Campsite
+65,Pets Allowed,Yes,53405,Campsite
+77,Shade,Yes,53405,Campsite
+314,Placed on Map,1,53405,Campsite
+10429,IS EQUIPMENT MANDATORY,true,53405,Campsite
+11,Checkin Time,0:00 AM,53424,Campsite
+12,Checkout Time,0:00 AM,53424,Campsite
+314,Placed on Map,1,53424,Campsite
+4,BBQ,Y,53441,Campsite
+9,Campfire Allowed,Yes,53441,Campsite
+10,Capacity/Size Rating,Single,53441,Campsite
+11,Checkin Time,2:00 PM,53441,Campsite
+12,Checkout Time,11:00 AM,53441,Campsite
+23,Driveway Entry,Back-In,53441,Campsite
+26,Driveway Surface,Gravel,53441,Campsite
+52,Max Num of People,8,53441,Campsite
+53,Max Num of Vehicles,2,53441,Campsite
+54,Max Vehicle Length,42,53441,Campsite
+56,Min Num of People,1,53441,Campsite
+65,Pets Allowed,Yes,53441,Campsite
+77,Shade,Full,53441,Campsite
+314,Placed on Map,1,53441,Campsite
+10429,IS EQUIPMENT MANDATORY,true,53441,Campsite
+11,Checkin Time,0:00 AM,53461,Campsite
+12,Checkout Time,0:00 AM,53461,Campsite
+314,Placed on Map,1,53461,Campsite
+11,Checkin Time,0:00 AM,53505,Campsite
+12,Checkout Time,0:00 AM,53505,Campsite
+314,Placed on Map,1,53505,Campsite
+11,Checkin Time,0:00 AM,53548,Campsite
+12,Checkout Time,0:00 AM,53548,Campsite
+314,Placed on Map,1,53548,Campsite
+1,Accessibility,Y,53555,Campsite
+4,BBQ,Y,53555,Campsite
+9,Campfire Allowed,Yes,53555,Campsite
+10,Capacity/Size Rating,Single,53555,Campsite
+11,Checkin Time,2:00 PM,53555,Campsite
+12,Checkout Time,11:00 AM,53555,Campsite
+23,Driveway Entry,Pull-Through,53555,Campsite
+26,Driveway Surface,Gravel,53555,Campsite
+52,Max Num of People,8,53555,Campsite
+53,Max Num of Vehicles,2,53555,Campsite
+54,Max Vehicle Length,42,53555,Campsite
+56,Min Num of People,1,53555,Campsite
+65,Pets Allowed,Yes,53555,Campsite
+77,Shade,Yes,53555,Campsite
+314,Placed on Map,1,53555,Campsite
+2602,Accessible Occupant Message,Y,53555,Campsite
+10429,IS EQUIPMENT MANDATORY,true,53555,Campsite
+1,Accessibility,Y,53579,Campsite
+4,BBQ,Y,53579,Campsite
+9,Campfire Allowed,Yes,53579,Campsite
+10,Capacity/Size Rating,Single,53579,Campsite
+11,Checkin Time,2:00 PM,53579,Campsite
+12,Checkout Time,11:00 AM,53579,Campsite
+23,Driveway Entry,Back-In,53579,Campsite
+26,Driveway Surface,Gravel,53579,Campsite
+52,Max Num of People,8,53579,Campsite
+53,Max Num of Vehicles,2,53579,Campsite
+54,Max Vehicle Length,42,53579,Campsite
+56,Min Num of People,1,53579,Campsite
+65,Pets Allowed,Yes,53579,Campsite
+77,Shade,Full,53579,Campsite
+314,Placed on Map,1,53579,Campsite
+2602,Accessible Occupant Message,Y,53579,Campsite
+10429,IS EQUIPMENT MANDATORY,true,53579,Campsite
+1,Accessibility,Y,53596,Campsite
+4,BBQ,Y,53596,Campsite
+9,Campfire Allowed,Yes,53596,Campsite
+10,Capacity/Size Rating,Single,53596,Campsite
+11,Checkin Time,2:00 PM,53596,Campsite
+12,Checkout Time,11:00 AM,53596,Campsite
+23,Driveway Entry,Pull-Through,53596,Campsite
+26,Driveway Surface,Gravel,53596,Campsite
+52,Max Num of People,8,53596,Campsite
+53,Max Num of Vehicles,2,53596,Campsite
+54,Max Vehicle Length,42,53596,Campsite
+56,Min Num of People,1,53596,Campsite
+65,Pets Allowed,Yes,53596,Campsite
+77,Shade,Full,53596,Campsite
+314,Placed on Map,1,53596,Campsite
+2602,Accessible Occupant Message,Y,53596,Campsite
+10429,IS EQUIPMENT MANDATORY,true,53596,Campsite
+4,BBQ,Y,53599,Campsite
+9,Campfire Allowed,Yes,53599,Campsite
+10,Capacity/Size Rating,Single,53599,Campsite
+11,Checkin Time,2:00 PM,53599,Campsite
+12,Checkout Time,11:00 AM,53599,Campsite
+23,Driveway Entry,Back-In,53599,Campsite
+26,Driveway Surface,Gravel,53599,Campsite
+52,Max Num of People,8,53599,Campsite
+53,Max Num of Vehicles,2,53599,Campsite
+54,Max Vehicle Length,42,53599,Campsite
+56,Min Num of People,1,53599,Campsite
+65,Pets Allowed,Yes,53599,Campsite
+77,Shade,Full,53599,Campsite
+314,Placed on Map,1,53599,Campsite
+10429,IS EQUIPMENT MANDATORY,true,53599,Campsite
+4,BBQ,Y,53617,Campsite
+9,Campfire Allowed,Yes,53617,Campsite
+10,Capacity/Size Rating,Single,53617,Campsite
+11,Checkin Time,2:00 PM,53617,Campsite
+12,Checkout Time,11:00 AM,53617,Campsite
+23,Driveway Entry,Back-In,53617,Campsite
+26,Driveway Surface,Gravel,53617,Campsite
+52,Max Num of People,8,53617,Campsite
+53,Max Num of Vehicles,2,53617,Campsite
+54,Max Vehicle Length,42,53617,Campsite
+56,Min Num of People,1,53617,Campsite
+65,Pets Allowed,Yes,53617,Campsite
+77,Shade,Full,53617,Campsite
+314,Placed on Map,1,53617,Campsite
+10429,IS EQUIPMENT MANDATORY,true,53617,Campsite
+11,Checkin Time,0:00 AM,53731,Campsite
+12,Checkout Time,0:00 AM,53731,Campsite
+314,Placed on Map,1,53731,Campsite
+11,Checkin Time,0:00 AM,53758,Campsite
+12,Checkout Time,0:00 AM,53758,Campsite
+314,Placed on Map,1,53758,Campsite
+4,BBQ,Y,53762,Campsite
+9,Campfire Allowed,Yes,53762,Campsite
+10,Capacity/Size Rating,Single,53762,Campsite
+11,Checkin Time,2:00 PM,53762,Campsite
+12,Checkout Time,11:00 AM,53762,Campsite
+23,Driveway Entry,Pull-Through,53762,Campsite
+26,Driveway Surface,Gravel,53762,Campsite
+52,Max Num of People,8,53762,Campsite
+53,Max Num of Vehicles,2,53762,Campsite
+54,Max Vehicle Length,42,53762,Campsite
+56,Min Num of People,1,53762,Campsite
+65,Pets Allowed,Yes,53762,Campsite
+77,Shade,Full,53762,Campsite
+314,Placed on Map,1,53762,Campsite
+10429,IS EQUIPMENT MANDATORY,true,53762,Campsite
+4,BBQ,Y,53770,Campsite
+9,Campfire Allowed,Yes,53770,Campsite
+10,Capacity/Size Rating,Single,53770,Campsite
+11,Checkin Time,2:00 PM,53770,Campsite
+12,Checkout Time,11:00 AM,53770,Campsite
+23,Driveway Entry,Back-In,53770,Campsite
+26,Driveway Surface,Gravel,53770,Campsite
+52,Max Num of People,8,53770,Campsite
+53,Max Num of Vehicles,2,53770,Campsite
+54,Max Vehicle Length,42,53770,Campsite
+56,Min Num of People,1,53770,Campsite
+65,Pets Allowed,Yes,53770,Campsite
+77,Shade,Yes,53770,Campsite
+314,Placed on Map,1,53770,Campsite
+10429,IS EQUIPMENT MANDATORY,true,53770,Campsite
+4,BBQ,Y,53779,Campsite
+9,Campfire Allowed,Yes,53779,Campsite
+10,Capacity/Size Rating,Single,53779,Campsite
+11,Checkin Time,2:00 PM,53779,Campsite
+12,Checkout Time,11:00 AM,53779,Campsite
+23,Driveway Entry,Back-In,53779,Campsite
+25,Driveway Length,35,53779,Campsite
+26,Driveway Surface,Gravel,53779,Campsite
+52,Max Num of People,8,53779,Campsite
+53,Max Num of Vehicles,2,53779,Campsite
+54,Max Vehicle Length,32,53779,Campsite
+56,Min Num of People,1,53779,Campsite
+65,Pets Allowed,Yes,53779,Campsite
+77,Shade,Full,53779,Campsite
+314,Placed on Map,1,53779,Campsite
+10429,IS EQUIPMENT MANDATORY,true,53779,Campsite
+4,BBQ,Y,53780,Campsite
+9,Campfire Allowed,Yes,53780,Campsite
+10,Capacity/Size Rating,Single,53780,Campsite
+11,Checkin Time,2:00 PM,53780,Campsite
+12,Checkout Time,11:00 AM,53780,Campsite
+23,Driveway Entry,Back-In,53780,Campsite
+26,Driveway Surface,Gravel,53780,Campsite
+52,Max Num of People,8,53780,Campsite
+53,Max Num of Vehicles,2,53780,Campsite
+54,Max Vehicle Length,42,53780,Campsite
+56,Min Num of People,1,53780,Campsite
+65,Pets Allowed,Yes,53780,Campsite
+77,Shade,Full,53780,Campsite
+314,Placed on Map,1,53780,Campsite
+10429,IS EQUIPMENT MANDATORY,true,53780,Campsite
+4,BBQ,Y,53785,Campsite
+9,Campfire Allowed,Yes,53785,Campsite
+10,Capacity/Size Rating,Single,53785,Campsite
+11,Checkin Time,2:00 PM,53785,Campsite
+12,Checkout Time,11:00 AM,53785,Campsite
+23,Driveway Entry,Pull-Through,53785,Campsite
+26,Driveway Surface,Gravel,53785,Campsite
+52,Max Num of People,8,53785,Campsite
+53,Max Num of Vehicles,2,53785,Campsite
+54,Max Vehicle Length,42,53785,Campsite
+56,Min Num of People,1,53785,Campsite
+65,Pets Allowed,Yes,53785,Campsite
+77,Shade,Yes,53785,Campsite
+314,Placed on Map,1,53785,Campsite
+10429,IS EQUIPMENT MANDATORY,true,53785,Campsite
+11,Checkin Time,0:00 AM,53824,Campsite
+12,Checkout Time,0:00 AM,53824,Campsite
+314,Placed on Map,1,53824,Campsite
+11,Checkin Time,0:00 AM,53828,Campsite
+12,Checkout Time,0:00 AM,53828,Campsite
+314,Placed on Map,1,53828,Campsite
+1,Accessibility,Y,53835,Campsite
+4,BBQ,Y,53835,Campsite
+9,Campfire Allowed,Yes,53835,Campsite
+10,Capacity/Size Rating,Single,53835,Campsite
+11,Checkin Time,2:00 PM,53835,Campsite
+12,Checkout Time,11:00 AM,53835,Campsite
+26,Driveway Surface,Gravel,53835,Campsite
+52,Max Num of People,8,53835,Campsite
+53,Max Num of Vehicles,2,53835,Campsite
+54,Max Vehicle Length,42,53835,Campsite
+56,Min Num of People,1,53835,Campsite
+65,Pets Allowed,Yes,53835,Campsite
+77,Shade,Full,53835,Campsite
+314,Placed on Map,1,53835,Campsite
+2602,Accessible Occupant Message,Y,53835,Campsite
+10429,IS EQUIPMENT MANDATORY,true,53835,Campsite
+11,Checkin Time,0:00 AM,53849,Campsite
+12,Checkout Time,0:00 AM,53849,Campsite
+314,Placed on Map,1,53849,Campsite
+11,Checkin Time,0:00 AM,53865,Campsite
+12,Checkout Time,0:00 AM,53865,Campsite
+314,Placed on Map,1,53865,Campsite
+4,BBQ,Y,53893,Campsite
+9,Campfire Allowed,Yes,53893,Campsite
+10,Capacity/Size Rating,Single,53893,Campsite
+11,Checkin Time,2:00 PM,53893,Campsite
+12,Checkout Time,11:00 AM,53893,Campsite
+23,Driveway Entry,Back-In,53893,Campsite
+26,Driveway Surface,Gravel,53893,Campsite
+52,Max Num of People,8,53893,Campsite
+53,Max Num of Vehicles,2,53893,Campsite
+54,Max Vehicle Length,42,53893,Campsite
+56,Min Num of People,1,53893,Campsite
+65,Pets Allowed,Yes,53893,Campsite
+77,Shade,Yes,53893,Campsite
+314,Placed on Map,1,53893,Campsite
+10429,IS EQUIPMENT MANDATORY,true,53893,Campsite
+11,Checkin Time,0:00 AM,53915,Campsite
+12,Checkout Time,0:00 AM,53915,Campsite
+314,Placed on Map,1,53915,Campsite
+4,BBQ,Y,53968,Campsite
+9,Campfire Allowed,Yes,53968,Campsite
+10,Capacity/Size Rating,Single,53968,Campsite
+11,Checkin Time,2:00 PM,53968,Campsite
+12,Checkout Time,11:00 AM,53968,Campsite
+23,Driveway Entry,Pull-Through,53968,Campsite
+26,Driveway Surface,Gravel,53968,Campsite
+52,Max Num of People,8,53968,Campsite
+53,Max Num of Vehicles,2,53968,Campsite
+54,Max Vehicle Length,42,53968,Campsite
+56,Min Num of People,1,53968,Campsite
+65,Pets Allowed,Yes,53968,Campsite
+77,Shade,Full,53968,Campsite
+314,Placed on Map,1,53968,Campsite
+10429,IS EQUIPMENT MANDATORY,true,53968,Campsite
+4,BBQ,Y,53980,Campsite
+9,Campfire Allowed,Yes,53980,Campsite
+10,Capacity/Size Rating,Single,53980,Campsite
+11,Checkin Time,2:00 PM,53980,Campsite
+12,Checkout Time,11:00 AM,53980,Campsite
+23,Driveway Entry,Back-In,53980,Campsite
+26,Driveway Surface,Gravel,53980,Campsite
+52,Max Num of People,8,53980,Campsite
+53,Max Num of Vehicles,2,53980,Campsite
+54,Max Vehicle Length,42,53980,Campsite
+56,Min Num of People,1,53980,Campsite
+65,Pets Allowed,Yes,53980,Campsite
+77,Shade,Yes,53980,Campsite
+314,Placed on Map,1,53980,Campsite
+10429,IS EQUIPMENT MANDATORY,true,53980,Campsite
+9,Campfire Allowed,Yes,92023,Campsite
+10,Capacity/Size Rating,Single,92023,Campsite
+11,Checkin Time,5:00 PM,92023,Campsite
+12,Checkout Time,4:00 PM,92023,Campsite
+22,Double Driveway,Y,92023,Campsite
+23,Driveway Entry,Back-In,92023,Campsite
+24,Driveway Grade,Slight,92023,Campsite
+25,Driveway Length,40,92023,Campsite
+26,Driveway Surface,Paved,92023,Campsite
+31,Fire Pit,Y,92023,Campsite
+52,Max Num of People,8,92023,Campsite
+53,Max Num of Vehicles,2,92023,Campsite
+54,Max Vehicle Length,40,92023,Campsite
+56,Min Num of People,1,92023,Campsite
+65,Pets Allowed,Yes,92023,Campsite
+67,Picnic Table,Y,92023,Campsite
+77,Shade,Yes,92023,Campsite
+79,Site Access,Drive-In,92023,Campsite
+10429,IS EQUIPMENT MANDATORY,true,92023,Campsite
+9,Campfire Allowed,Yes,92212,Campsite
+10,Capacity/Size Rating,Single,92212,Campsite
+11,Checkin Time,5:00 PM,92212,Campsite
+12,Checkout Time,4:00 PM,92212,Campsite
+22,Double Driveway,Y,92212,Campsite
+23,Driveway Entry,Back-In,92212,Campsite
+24,Driveway Grade,Slight,92212,Campsite
+26,Driveway Surface,Paved,92212,Campsite
+31,Fire Pit,Y,92212,Campsite
+39,Hike In Distance to Site,40,92212,Campsite
+52,Max Num of People,8,92212,Campsite
+53,Max Num of Vehicles,2,92212,Campsite
+54,Max Vehicle Length,0,92212,Campsite
+56,Min Num of People,1,92212,Campsite
+57,Min Num of Vehicles,1,92212,Campsite
+65,Pets Allowed,Yes,92212,Campsite
+67,Picnic Table,Y,92212,Campsite
+77,Shade,Yes,92212,Campsite
+79,Site Access,Walk-In,92212,Campsite
+10429,IS EQUIPMENT MANDATORY,true,92212,Campsite
+9,Campfire Allowed,Yes,92675,Campsite
+10,Capacity/Size Rating,Single,92675,Campsite
+11,Checkin Time,5:00 PM,92675,Campsite
+12,Checkout Time,4:00 PM,92675,Campsite
+22,Double Driveway,Y,92675,Campsite
+23,Driveway Entry,Back-In,92675,Campsite
+24,Driveway Grade,Slight,92675,Campsite
+25,Driveway Length,40,92675,Campsite
+26,Driveway Surface,Paved,92675,Campsite
+31,Fire Pit,Y,92675,Campsite
+52,Max Num of People,8,92675,Campsite
+53,Max Num of Vehicles,2,92675,Campsite
+54,Max Vehicle Length,40,92675,Campsite
+56,Min Num of People,1,92675,Campsite
+65,Pets Allowed,Yes,92675,Campsite
+67,Picnic Table,Y,92675,Campsite
+72,Proximity to Water,Lakefront,92675,Campsite
+77,Shade,Yes,92675,Campsite
+79,Site Access,Drive-In,92675,Campsite
+10429,IS EQUIPMENT MANDATORY,true,92675,Campsite
+9,Campfire Allowed,Yes,92930,Campsite
+10,Capacity/Size Rating,Single,92930,Campsite
+11,Checkin Time,5:00 PM,92930,Campsite
+12,Checkout Time,4:00 PM,92930,Campsite
+22,Double Driveway,Y,92930,Campsite
+23,Driveway Entry,Parallel,92930,Campsite
+24,Driveway Grade,Slight,92930,Campsite
+26,Driveway Surface,Paved,92930,Campsite
+31,Fire Pit,Y,92930,Campsite
+39,Hike In Distance to Site,190,92930,Campsite
+52,Max Num of People,4,92930,Campsite
+53,Max Num of Vehicles,2,92930,Campsite
+56,Min Num of People,1,92930,Campsite
+65,Pets Allowed,Yes,92930,Campsite
+67,Picnic Table,Y,92930,Campsite
+77,Shade,Yes,92930,Campsite
+79,Site Access,Drive-In,92930,Campsite
+10429,IS EQUIPMENT MANDATORY,true,92930,Campsite

@@ -72,6 +72,8 @@ worker-configuration.d.ts
 .storage/
 repomix-output*
 /data/
+# The local Recreation.gov directory, when RECREATION_MIRROR_DIR points here.
+/.mirror/
 docs/api/
 docs/devdocs.md
 docs/idea.md

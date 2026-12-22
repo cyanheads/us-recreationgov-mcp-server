@@ -1,0 +1,4 @@
+RecAreaAddressID,RecAreaID,RecAreaAddressType,RecAreaStreetAddress1,RecAreaStreetAddress2,RecAreaStreetAddress3,City,PostalCode,AddressStateCode,AddressCountryCode,LastUpdatedDate
+842902,16330,Default,Moab Field Office ,82 East Dogwood,,Moab,UT,84532,USA,2026-02-25
+857531,2895,Physical,N8391 Sand Point Road,,,Munising,MI,49862,USA,2026-03-27
+857532,2895,Mailing,P.O. Box 40,,,Munising,MI,49862,USA,2026-03-27

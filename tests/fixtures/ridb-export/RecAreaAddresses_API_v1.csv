@@ -1,0 +1,26 @@
+RecAreaAddressID,RecAreaID,RecAreaAddressType,RecAreaStreetAddress1,RecAreaStreetAddress2,RecAreaStreetAddress3,City,PostalCode,AddressStateCode,AddressCountryCode,LastUpdatedDate
+10087593,2991,Physical,9039 Village Drive,,,Yosemite National Park,CA,95389,USA,2026-10-08
+10128464,2991,Physical,9039 Village Drive,,,Yosemite,CA,95389,USA,2026-10-08
+10357257,2649,Mailing,91 Bartlett Park Rd.,,,Middlesboro,KY,40965     ,USA,2026-07-06
+465530,450,Default,500 Resource Management Drive,,,West Point,GA,31833-9517,USA,2026-02-25
+465574,273,Default,5260 Pomona Dam Road,,,Vassar,KS,66524,USA,2026-02-25
+723995,1092,Default,,,,,AZ,,USA,2026-02-25
+751912,130,Default,Bureau of Reclamation,Canyon Ferry Field Office,7700 Canyon Ferry Road,Helena,MT,59602,USA,2026-02-25
+856859,2616,Physical,Island in the Sky - 33 miles from Moab on UT 313,The Needles - 49 miles from Monticello on UT 211,The Maze - 68 miles from Hanksville off UT 24 - unpaved roads,Moab,UT,84532,USA,2026-11-13
+856860,2616,Mailing,2282 Resource Blvd.,,,Moab,UT,84532,USA,2026-11-13
+856970,2649,Physical,100 Pinnacle View Rd.,,,Middlesboro,KY,40965     ,USA,2026-07-06
+857162,2739,Physical,107 Park Headquarters Road,,,Gatlinburg,TN,37738     ,USA,2026-02-25
+857163,2739,Mailing,107 Park Headquarters Road,,,Gatlinburg,TN,37738,USA,2026-02-25
+857421,2818,Physical,1 Visitor Center Parkway,,,Mammoth Cave,KY,42259-0007,USA,2026-11-06
+857571,2907,Physical,1000 US Hwy 36,,,Estes Park,CO,80517,USA,2026-09-15
+869902,1085,Default,,,,,MN,,USA,2026-02-25
+869903,1064,Default,,,,,CA,,USA,2026-02-25
+869939,1024,Default,,,,,WY,,USA,2026-02-25
+869940,1024,Default,,,,,ID,,USA,2026-02-25
+869941,1024,Default,,,,,UT,,USA,2026-02-25
+869994,1050,Default,,,,,KY,,USA,2026-02-25
+869995,1050,Default,,,,,WV,,USA,2026-02-25
+869996,1050,Default,,,,,VA,,USA,2026-02-25
+869997,1052,Default,,,,,CO,,USA,2026-02-25
+870100,2991,Default,PO Box 577,,,Yosemite National Park,CA,95389,USA,2026-10-08
+870237,16822,Default,,,,,WA,,USA,2026-02-25

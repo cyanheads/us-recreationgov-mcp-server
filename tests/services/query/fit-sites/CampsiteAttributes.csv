@@ -1,0 +1,85 @@
+AttributeID,AttributeName,AttributeValue,EntityID,EntityType
+25,Driveway Length,34,10001494,Campsite
+53,Max Num of Vehicles,2,10001494,Campsite
+54,Max Vehicle Length,25,10001494,Campsite
+79,Site Access,Drive In,10001494,Campsite
+25,Driveway Length,37,10001561,Campsite
+53,Max Num of Vehicles,2,10001561,Campsite
+54,Max Vehicle Length,20,10001561,Campsite
+79,Site Access,Drive In,10001561,Campsite
+25,Driveway Length,56,10004083,Campsite
+53,Max Num of Vehicles,2,10004083,Campsite
+79,Site Access,Drive In,10004083,Campsite
+53,Max Num of Vehicles,2,10007498,Campsite
+54,Max Vehicle Length,20,10007498,Campsite
+79,Site Access,N/A,10007498,Campsite
+81,Site Length,30,10007498,Campsite
+25,Driveway Length,45,10011397,Campsite
+53,Max Num of Vehicles,2,10011397,Campsite
+54,Max Vehicle Length,45,10011397,Campsite
+79,Site Access,Drive In,10011397,Campsite
+25,Driveway Length,30,100243,Campsite
+53,Max Num of Vehicles,2,100243,Campsite
+54,Max Vehicle Length,40,100243,Campsite
+79,Site Access,Drive-In,100243,Campsite
+25,Driveway Length,70FT,10035122,Campsite
+53,Max Num of Vehicles,2,10035122,Campsite
+54,Max Vehicle Length,70FT,10035122,Campsite
+79,Site Access,Drive In,10035122,Campsite
+25,Driveway Length,36,10036869,Campsite
+53,Max Num of Vehicles,1,10036869,Campsite
+54,Max Vehicle Length,36,10036869,Campsite
+25,Driveway Length,33,10038905,Campsite
+53,Max Num of Vehicles,2,10038905,Campsite
+79,Site Access,Drive In,10038905,Campsite
+25,Driveway Length,30,10040570,Campsite
+53,Max Num of Vehicles,1,10040570,Campsite
+54,Max Vehicle Length,30,10040570,Campsite
+79,Site Access,Drive In,10040570,Campsite
+81,Site Length,30,10040570,Campsite
+25,Driveway Length,31,10041358,Campsite
+53,Max Num of Vehicles,2,10041358,Campsite
+53,Max Num of Vehicles,1,10047909,Campsite
+79,Site Access,N/A,10047909,Campsite
+81,Site Length,12,10047909,Campsite
+53,Max Num of Vehicles,1,10050766,Campsite
+54,Max Vehicle Length,35,10050766,Campsite
+79,Site Access,Hike-In,10050766,Campsite
+81,Site Length,45,10050766,Campsite
+25,Driveway Length,26,10101387,Campsite
+53,Max Num of Vehicles,2,10101387,Campsite
+54,Max Vehicle Length,23,10101387,Campsite
+79,Site Access,Drive-In,10101387,Campsite
+25,Driveway Length,26,10101388,Campsite
+53,Max Num of Vehicles,2,10101388,Campsite
+54,Max Vehicle Length,24,10101388,Campsite
+79,Site Access,Drive-In,10101388,Campsite
+53,Max Num of Vehicles,10,10116525,Campsite
+53,Max Num of Vehicles,2,10120232,Campsite
+54,Max Vehicle Length,35,10120232,Campsite
+79,Site Access,N/A,10120232,Campsite
+81,Site Length,40,10120232,Campsite
+25,Driveway Length,27,10124544,Campsite
+53,Max Num of Vehicles,2,10124544,Campsite
+54,Max Vehicle Length,27,10124544,Campsite
+79,Site Access,Drive In,10124544,Campsite
+25,Driveway Length,20,10154488,Campsite
+53,Max Num of Vehicles,0,10154488,Campsite
+54,Max Vehicle Length,20,10154488,Campsite
+79,Site Access,Drive-In,10154488,Campsite
+81,Site Length,20,10154488,Campsite
+25,Driveway Length,22,10378777,Campsite
+53,Max Num of Vehicles,1,10378777,Campsite
+54,Max Vehicle Length,22,10378777,Campsite
+79,Site Access,Drive-In,10378777,Campsite
+25,Driveway Length,20,34172,Campsite
+53,Max Num of Vehicles,2,34172,Campsite
+54,Max Vehicle Length,99,34172,Campsite
+79,Site Access,Drive-In,34172,Campsite
+81,Site Length,125,34172,Campsite
+53,Max Num of Vehicles,2,55095,Campsite
+54,Max Vehicle Length,69,55095,Campsite
+81,Site Length,45,55095,Campsite
+25,Driveway Length,55'x22',89307,Campsite
+53,Max Num of Vehicles,2,89307,Campsite
+54,Max Vehicle Length,48,89307,Campsite

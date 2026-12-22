@@ -1,0 +1,68 @@
+---
+name: us-recreationgov-guide
+description: Gates and identifier chains for the recreation_* tools over the Recreation.gov directory. Covers fitting a rig to a campsite, reading an unknown fit, finding a hike's or river's permit and its lottery demand, choosing a low-step tour, and what an empty search proves. Use before saying a site fits, a place needs no permit, a lottery has given odds, or a tour is step-free.
+license: Apache-2.0
+metadata:
+  author: "cyanheads"
+  version: "1.0"
+---
+
+## Scope
+
+The tools answer what exists and how last fiscal year was booked. They can't say whether a date is open, what a night costs now, or whether a road, trail, or campground is closed. Before someone travels, check elsewhere for closures and alerts, fire restrictions, river flow, and weather, and send them to `booking_url` for dates and fees.
+
+Fees and seasons do appear inside descriptions. They are the agency's text and can be years old, so quote them as published, never as current.
+
+## Identifiers
+
+| ID | Comes from | Goes to |
+|:---|:-----------|:--------|
+| `facility_id` | `recreation_find_campgrounds`, `recreation_find_facilities` | every tool that takes `facility_ids` |
+| `campsite_id` | `recreation_find_campsites` | nothing further; it names one site |
+| `area_id` | `recreation_find_areas`, or `area` on a facility row | the campground, facility, and tour finders |
+| `tour_id` | `recreation_find_tours` | nothing further; a tour's bookings are under its `facility_id` |
+| `entry_id` | `recreation_find_permit_entries` | nothing further; demand is under the permit's `facility_id` |
+
+- Campgrounds, permits, ticket desks, and day passes share one facility ID space, so an ID alone doesn't say what it is. Read `kind`.
+- One place often has several permits. A lottery run in advance, a daily lottery, and each season can be separate facilities with separate history. Read every match before picking one.
+- Some permits are filed as campgrounds, mostly at parks that permit individual backcountry sites. If a park's permit is missing under kind `permit`, search again without `kinds`.
+
+## Gates
+
+**Before a rig search,** ask how long the rig is, and whether it has to fit with the tow vehicle attached. A trailer's own length and its hitched length give different answers.
+
+**Never report `unknown` as fitting.** It means the published numbers don't settle it. Say which number is missing, from `fit_basis`, and what to ask the campground: the longest trailer the site takes, and whether the limit counts the truck. A `yes` for a towed rig without a combined length covers the trailer alone.
+
+**An empty amp or hookup search can mean silent data.** Many electric sites publish no amperage, and many don't say whether they have water. Read the notice, which counts the sites left out for that reason, before saying a campground has none.
+
+**Before saying a place has no permit, timed entry, or tour,** read `hidden_unlisted`. Seasonal timed entry loses its page out of season and is hidden until asked for. Search the place by name and by area too: every word of a query must appear in the record.
+
+**Never turn applications per permit into odds.** Permits issued include walk-ups and rebooked cancellations, and one application can name several dates. The ratio compares months or permits with each other, and that is all.
+
+**Present the lottery window as that fiscal year's.** The dates are when people applied then, in UTC, so a deadline can read a day late. The current window is on the booking page. A draw under `early_access_lotteries` gives a time to book: apply in the draw's window, then book in the slot. Winning guarantees no permit or site.
+
+**An absent value is not a zero.** A tour without `steps` may have hundreds. A month without `permits_issued` has no permit rows in the source. `accessible: false` means not marked.
+
+## Workflows
+
+### Rig to site to how early it fills
+
+1. Get coordinates for the place, then search campgrounds with the rig and hookups. If nothing matches, the notice names the one filter that costs the most; tell the person what giving it up would bring.
+2. List the sites at the best one or two with the same filters. Compare `driveway_ft` with the hitched length, and give the loop and site names.
+3. Read booking history for those campgrounds and the arrival month. `lead_days.p50` is how far ahead half had booked. When `busiest_booking_dates` cluster on one or two days about the same distance before the month, bookings opened then, and the site went to people who were ready that day.
+4. Read the campground's description for limits no site record carries: road length limits, low bridges, grades.
+
+### Hike or river to permit to demand
+
+1. Find the permit by the trail, peak, or river name with kind `permit`. Include the lottery and non-lottery versions.
+2. List its entry points. Most permits publish none; the permit's own page has them.
+3. Read booking history for each permit. Compare months by applications against permits issued, then order the lottery dates by fewest applications to find quieter ones inside the chosen month.
+4. If it has `early_access_lotteries`, plan for two dates: applying in the draw's window, then booking from `booking_from` on, at the time a winner is given. Anyone else books once booking opens to everyone.
+5. With neither kind of lottery on record, the lead days say how early to be ready. The booking page has the current rules.
+
+### Tour for someone who can't manage many steps
+
+1. Search tours by place with a step limit. Tours marked accessible come back even without a step count, and the notice names them.
+2. Read `accessibility_text`, `important_information`, and `description` for each before recommending it. A recorded count can leave out optional stairs, and an accessible tour can require a companion or a vehicle to reach the entrance.
+3. If the step limit leaves little, search once more without it and read the texts of the easy tours, since many record no count.
+4. Read booking history for the tour's `facility_id`. It covers the whole desk, not the single tour.

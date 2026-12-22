@@ -16,6 +16,26 @@
       "version": "0.1.0",
       "environmentVariables": [
         {
+          "name": "RECREATION_MIRROR_DIR",
+          "description": "Folder that holds the local Recreation.gov directory. Defaults to a us-recreationgov-mcp-server folder in the user's cache folder, shared by every session.",
+          "format": "string",
+          "isRequired": false
+        },
+        {
+          "name": "RECREATION_AUTO_BUILD",
+          "description": "On first start the server downloads about 171 MB and stores about 190 MB, or 380 MB between two exports; it downloads again when the daily export changes. Set to false to run us-recreationgov-build yourself.",
+          "format": "string",
+          "isRequired": false,
+          "default": "true"
+        },
+        {
+          "name": "RECREATION_CLAMP_LIMITS",
+          "description": "Lower a limit above 500 to 500 and say so. Set to false to reject it instead.",
+          "format": "string",
+          "isRequired": false,
+          "default": "true"
+        },
+        {
           "name": "MCP_LOG_LEVEL",
           "description": "Sets the minimum log level for output (e.g., 'debug', 'info', 'warn').",
           "format": "string",
@@ -39,6 +59,26 @@
           "description": "Selects the HTTP transport.",
           "format": "string",
           "value": "http"
+        },
+        {
+          "name": "RECREATION_MIRROR_DIR",
+          "description": "Folder that holds the local Recreation.gov directory. Defaults to a us-recreationgov-mcp-server folder in the user's cache folder, shared by every session.",
+          "format": "string",
+          "isRequired": false
+        },
+        {
+          "name": "RECREATION_AUTO_BUILD",
+          "description": "On first start the server downloads about 171 MB and stores about 190 MB, or 380 MB between two exports; it downloads again when the daily export changes. Set to false to run us-recreationgov-build yourself.",
+          "format": "string",
+          "isRequired": false,
+          "default": "true"
+        },
+        {
+          "name": "RECREATION_CLAMP_LIMITS",
+          "description": "Lower a limit above 500 to 500 and say so. Set to false to reject it instead.",
+          "format": "string",
+          "isRequired": false,
+          "default": "true"
         },
         {
           "name": "MCP_HTTP_HOST",

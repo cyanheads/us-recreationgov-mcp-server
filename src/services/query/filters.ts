@@ -1,0 +1,453 @@
+/**
+ * @fileoverview The filters every finder shares: resolving what the caller wrote
+ * to stored values, turning it into SQL conditions, and reading the records that
+ * pass in the finder's order. Page lists and distances live outside SQL, so a
+ * finder reads the keys of every match, then the full rows of one page.
+ * @module services/query/filters
+ */
+
+import { validationError } from '@cyanheads/mcp-ts-core/errors';
+import type { SqlValue } from '@cyanheads/mcp-ts-core/mirror';
+import { UNNAMED } from '@/services/directory/campsite-loader.js';
+import type { Directory } from '@/services/directory/directory-store.js';
+import type { ReadHandle } from '@/services/directory/read-only-handle.js';
+import { parseState, STATES, type StateCode } from '@/services/directory/state-locator.js';
+import type { ActivityRow, AgencyRow, ListedKind, SqlBoolean } from '@/services/directory/types.js';
+import { buildSearchQuery, type SearchQuery } from './fts-query.js';
+import { joinNames } from './phrasing.js';
+
+// ── What the caller wrote ───────────────────────────────────────────────
+
+/** A point and how far from it a record may be. */
+export interface Near {
+  latitude: number;
+  longitude: number;
+  radius_miles: number;
+}
+
+/** The place and topic inputs finders share, blanks already unset. */
+export interface PlaceInput {
+  activity?: string | undefined;
+  agency?: string | undefined;
+  area_id?: string | undefined;
+  near?: Near | undefined;
+  query?: string | undefined;
+  state?: string | undefined;
+}
+
+/** A filter's value once normalized, as `applied_filters` reports it. */
+export type AppliedFilters = Record<
+  string,
+  boolean | number | string | string[] | Record<string, boolean | number | string>
+>;
+
+/** Letters and digits in lower case, to compare what a caller wrote with a stored name. */
+export const fold = (text: string) =>
+  text
+    .toLowerCase()
+    .replaceAll('&', ' and ')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+
+/** An agency's name without what may stand in front: `the USDA Forest Service`. */
+const foldAgency = (text: string) =>
+  fold(text.replaceAll('.', '')).replace(/^(?:the )?(?:(?:us|usda|united states) (?=\S+ \S))?/, '');
+
+export const AGENCY_ALIASES: ReadonlyMap<string, string> = new Map([
+  ['usfs', 'FS'],
+  ['usfws', 'FWS'],
+  ['ace', 'USACE'],
+  ['coe', 'USACE'],
+  ['corps of engineers', 'USACE'],
+  ['usbr', 'BOR'],
+  ['usnps', 'NPS'],
+]);
+
+/** Letters and pairs of neighbours. Pairs keep the order, letters forgive two swapped ones. */
+const pieces = (text: string) =>
+  new Set(Array.from(text).flatMap((letter, i) => [letter, text.slice(i, i + 2)]));
+
+/** How alike two folded strings are, 0 to 1, by the pieces they share. */
+function likeness(a: string, b: string): number {
+  const [left, right] = [pieces(a), pieces(b)];
+  const shared = [...left].filter((piece) => right.has(piece)).length;
+  return (2 * shared) / (left.size + right.size);
+}
+
+/** Below this, a suggestion is noise. */
+const MIN_LIKENESS = 0.55;
+
+/** ` Close matches: A, B, or C.`, or nothing when none is close. */
+function suggest(text: string, options: readonly { label: string; spellings: string[] }[]): string {
+  const target = fold(text);
+  const close = options
+    .map(({ label, spellings }) => ({
+      label,
+      score: Math.max(...spellings.map((spelling) => likeness(target, fold(spelling)))),
+    }))
+    .filter(({ score }) => score >= MIN_LIKENESS)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3);
+  if (close.length === 0) return '';
+  const names = joinNames(
+    close.map(({ label }) => label),
+    'or',
+  );
+  return ` Close matches: ${names}.`;
+}
+
+/** @throws {McpError} `unknown_state`. */
+export function resolveState(text: string): StateCode {
+  const code = parseState(text);
+  if (code) return code;
+  const close = suggest(
+    text,
+    STATES.map((state) => ({ label: `${state.name} (${state.code})`, spellings: [state.name] })),
+  );
+  throw validationError(`No state or territory is named "${text}".${close}`, {
+    reason: 'unknown_state',
+  });
+}
+
+/** The abbreviation records carry. @throws {McpError} `unknown_agency`. */
+export function resolveAgency(handle: ReadHandle, text: string): string {
+  const agencies = handle
+    .prepare<Pick<AgencyRow, 'abbreviation' | 'name'>>('SELECT abbreviation, name FROM agency')
+    .all();
+  const target = foldAgency(text);
+  const alias = AGENCY_ALIASES.get(target);
+  const match =
+    agencies.find(({ abbreviation }) => fold(abbreviation) === target) ??
+    agencies.find(
+      ({ abbreviation, name }) => abbreviation === alias || foldAgency(name) === target,
+    );
+  if (match) return match.abbreviation;
+  const close = suggest(
+    text,
+    agencies.map(({ abbreviation, name }) => ({
+      label: `${name} (${abbreviation})`,
+      spellings: [abbreviation, name],
+    })),
+  );
+  throw validationError(`No agency is named "${text}".${close}`, { reason: 'unknown_agency' });
+}
+
+/** @throws {McpError} `unknown_activity`. */
+export function resolveActivity(
+  handle: ReadHandle,
+  text: string,
+): Pick<ActivityRow, 'id' | 'name'> {
+  const activities = handle
+    .prepare<Pick<ActivityRow, 'id' | 'name'>>('SELECT id, name FROM activity ORDER BY name')
+    .all();
+  const target = fold(text);
+  const match = activities.find(({ id, name }) => id === text || fold(name) === target);
+  if (match) return match;
+  const close = suggest(
+    text,
+    activities.map(({ id, name }) => ({ label: `${name} (${id})`, spellings: [name] })),
+  );
+  throw validationError(`No activity is named "${text}".${close}`, { reason: 'unknown_activity' });
+}
+
+// ── Conditions ──────────────────────────────────────────────────────────
+
+/** One filter the caller set, as a condition on a finder's rows. */
+export interface SqlFilter {
+  /** The input's name, which notices print. */
+  name: string;
+  params: readonly SqlValue[];
+  /** True for a row that passes. False and null both fail it. */
+  sql: string;
+}
+
+/** The caller's place filters, ready to run. */
+export interface PlaceFilters {
+  applied: AppliedFilters;
+  near: Near | undefined;
+  /** Things the caller should know about how the filters were read. */
+  notices: string[];
+  search: SearchQuery | undefined;
+  sql: SqlFilter[];
+}
+
+/** Conditions on a facility, or on the facility a tour or permit entry belongs to. */
+const FACILITY_SQL = {
+  state: 'facility.id IN (SELECT facility_id FROM facility_state WHERE state = ?)',
+  agency: 'facility.agency = ?',
+  area_id: 'facility.id IN (SELECT facility_id FROM facility_area WHERE area_id = ?)',
+  activity: 'facility.id IN (SELECT entity_id FROM entity_activity WHERE activity_id = ?)',
+};
+const AREA_SQL = {
+  state: 'area.id IN (SELECT area_id FROM area_state WHERE state = ?)',
+  agency: 'area.agency = ?',
+  area_id: 'area.id = ?',
+  activity: 'area.id IN (SELECT entity_id FROM entity_activity WHERE activity_id = ?)',
+};
+
+/**
+ * Adds one condition with one bound value. A list goes in as a JSON array and is
+ * read back with `json_each(?)`.
+ */
+export function addFilter(
+  filters: PlaceFilters,
+  name: string,
+  applied: AppliedFilters[string],
+  sql: string,
+  value: SqlValue,
+): void {
+  filters.applied[name] = applied;
+  filters.sql.push({ name, sql, params: [value] });
+}
+
+/**
+ * Resolves the shared place inputs and turns them into conditions.
+ *
+ * @throws {McpError} `unknown_state`, `unknown_agency`, or `unknown_activity`.
+ */
+export function placeFilters(
+  handle: ReadHandle,
+  input: PlaceInput,
+  place: Finder['place'],
+): PlaceFilters {
+  const conditions = place === 'area' ? AREA_SQL : FACILITY_SQL;
+  const filters: PlaceFilters = {
+    applied: {},
+    near: input.near,
+    notices: [],
+    search: undefined,
+    sql: [],
+  };
+  const add = (name: keyof typeof conditions, value: string, shown = value) =>
+    addFilter(filters, name, shown, conditions[name], value);
+  if (input.query !== undefined) {
+    filters.search = buildSearchQuery(input.query);
+    if (filters.search) filters.applied.query = input.query;
+    else filters.notices.push('The query holds no letters or digits, so it was left out.');
+  }
+  if (input.near) filters.applied.near = { ...input.near };
+  if (input.state !== undefined) add('state', resolveState(input.state));
+  if (input.agency !== undefined) add('agency', resolveAgency(handle, input.agency));
+  if (input.area_id !== undefined) {
+    add('area_id', input.area_id);
+    if (!handle.prepare('SELECT 1 FROM area WHERE id = ?').get(input.area_id)) {
+      filters.notices.push(
+        `No area has the ID ${input.area_id}; area_id values come from recreation_find_areas.`,
+      );
+    }
+  }
+  if (input.activity !== undefined) {
+    const { id, name } = resolveActivity(handle, input.activity);
+    add('activity', id, name);
+  }
+  return filters;
+}
+
+// ── Records that pass ───────────────────────────────────────────────────
+
+/** What a finder searches: its table, its joins, and how its rows are placed and paged. */
+export interface Finder {
+  /** The finder's table, then the joins its conditions need. */
+  from: string;
+  /** The page that decides whether a record is hidden as unlisted. Absent: none ever is. */
+  page?: { id: string; kind: ListedKind };
+  /** The table with the point, and the place conditions. */
+  place: 'area' | 'facility';
+  /** The records it covers whatever the caller asks, as SQL. */
+  scope: string;
+  search: { table: string; weights: string };
+  table: 'area' | 'facility' | 'permit_entry' | 'tour';
+}
+
+/** The key of one record that passes, or that misses by one filter. */
+export interface Candidate {
+  /** Set with `near`, unless the record has no point. */
+  distanceMiles?: number;
+  /** Bit `n` set when it fails the `n`th of {@link filterNames}; 0 for a match. */
+  failed: number;
+  id: string;
+  /** Reservable, known to have no page, and not asked for. */
+  isHidden: boolean;
+  /** Set with `near` when the record has no point, so its distance can't be told. */
+  isUnplaced: boolean;
+  rowid: number;
+}
+
+interface CandidateRow {
+  failed: number;
+  id: string;
+  lat: number | null;
+  lon: number | null;
+  page_id: string;
+  reservable: SqlBoolean;
+  rowid: number;
+}
+
+export type SortedBy = 'distance' | 'name' | 'relevance';
+
+export const sortedBy = ({ near, search }: PlaceFilters): SortedBy => {
+  if (near) return 'distance';
+  return search ? 'relevance' : 'name';
+};
+
+const EARTH_RADIUS_MILES = 3958.8;
+/** Slightly under the real 69.1, so the latitude band never cuts into the circle. */
+const MILES_PER_DEGREE = 69;
+
+/** Great-circle distance. */
+export function distanceMiles(from: Near, lat: number, lon: number): number {
+  const radians = Math.PI / 180;
+  const dLat = Math.sin(((lat - from.latitude) * radians) / 2);
+  const dLon = Math.sin(((lon - from.longitude) * radians) / 2);
+  const h = dLat * dLat + Math.cos(from.latitude * radians) * Math.cos(lat * radians) * dLon * dLon;
+  return 2 * EARTH_RADIUS_MILES * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+const candidateColumns = ({ page, place, table }: Finder, failedSql: string) =>
+  `${table}.rowid AS rowid, ${table}.id AS id, ${place}.lat AS lat, ${place}.lon AS lon,
+   ${page ? `facility.reservable AS reservable, ${page.id} AS page_id` : `0 AS reservable, '' AS page_id`},
+   ${failedSql} AS failed`;
+
+/** Whether a record takes reservations but is known to have no page, which hides it by default. */
+export const isUnlisted = (
+  directory: Directory,
+  kind: ListedKind,
+  { id, reservable }: { id: string; reservable: SqlBoolean },
+): boolean => reservable === 1 && directory.listed(kind, id).state === 'unlisted';
+
+function toCandidate(
+  directory: Directory,
+  finder: Finder,
+  row: CandidateRow,
+  near: Near | undefined,
+  includeUnlisted: boolean,
+): Candidate {
+  const { failed, id, lat, lon, rowid } = row;
+  const isUnplaced = near !== undefined && (lat === null || lon === null);
+  return {
+    failed,
+    id,
+    rowid,
+    isUnplaced,
+    isHidden:
+      !includeUnlisted &&
+      finder.page !== undefined &&
+      isUnlisted(directory, finder.page.kind, { id: row.page_id, reservable: row.reservable }),
+    ...(near && lat !== null && lon !== null && { distanceMiles: distanceMiles(near, lat, lon) }),
+  };
+}
+
+const byText = (a: string, b: string) => Number(a > b) - Number(a < b);
+
+const byDistance = (a: Candidate, b: Candidate) =>
+  (a.distanceMiles ?? Infinity) - (b.distanceMiles ?? Infinity) || byText(a.id, b.id);
+
+/**
+ * Reads every record that passes, in the finder's order: distance, else
+ * relevance, else name, with ties by ID. Hidden records are included and
+ * marked, and with `near` so are the ones without a point, which come last.
+ */
+export function readCandidates(
+  directory: Directory,
+  finder: Finder,
+  filters: PlaceFilters,
+  { includeUnlisted }: { includeUnlisted: boolean },
+): Candidate[] {
+  const { from, place, scope, search, table } = finder;
+  const { near } = filters;
+  const conditions = [scope, ...filters.sql.map(({ sql }) => sql)];
+  const params: SqlValue[] = filters.sql.flatMap(({ params: values }) => values);
+  let source = from;
+  let order = `ORDER BY ${table}.name COLLATE NOCASE, ${table}.id`;
+  if (filters.search) {
+    source += ` JOIN (SELECT rowid AS doc, bm25(${search.table}, ${search.weights}) AS rank
+      FROM ${search.table} WHERE ${search.table} MATCH ?) AS hit ON hit.doc = ${table}.rowid`;
+    params.unshift(filters.search.match);
+    order = `ORDER BY hit.rank, ${table}.id`;
+  }
+  if (near) {
+    const degrees = near.radius_miles / MILES_PER_DEGREE;
+    conditions.push(`(${place}.lat IS NULL OR ${place}.lat BETWEEN ? AND ?)`);
+    params.push(near.latitude - degrees, near.latitude + degrees);
+    order = '';
+  }
+  const candidates = directory.handle
+    .prepare<CandidateRow>(
+      `SELECT ${candidateColumns(finder, '0')} FROM ${source}
+       WHERE ${conditions.join(' AND ')} ${order}`,
+    )
+    .all(...params)
+    .map((row) => toCandidate(directory, finder, row, near, includeUnlisted));
+  if (!near) return candidates;
+  return candidates
+    .filter(({ distanceMiles: miles }) => miles === undefined || miles <= near.radius_miles)
+    .sort(byDistance);
+}
+
+/** The filters a record can fail, in the order of `Candidate.failed`'s bits. */
+export const filterNames = ({ near, search, sql }: PlaceFilters): string[] => [
+  ...sql.map(({ name }) => name),
+  ...(search ? ['query'] : []),
+  ...(near ? ['near'] : []),
+];
+
+/**
+ * Reads, in one pass, every record that fails at most one filter. For a search
+ * that matched nothing, these are the records one change would bring back.
+ */
+export function readNearMisses(
+  directory: Directory,
+  finder: Finder,
+  filters: PlaceFilters,
+  { includeUnlisted }: { includeUnlisted: boolean },
+): Candidate[] {
+  const { from, scope, search, table } = finder;
+  const { near } = filters;
+  const conditions = [...filters.sql];
+  if (filters.search) {
+    conditions.push({
+      name: 'query',
+      sql: `${table}.rowid IN (SELECT rowid FROM ${search.table} WHERE ${search.table} MATCH ?)`,
+      params: [filters.search.match],
+    });
+  }
+  const failed = conditions.map(({ sql }, bit) => `CASE WHEN ${sql} THEN 0 ELSE ${1 << bit} END`);
+  const nearBit = 1 << conditions.length;
+  return directory.handle
+    .prepare<CandidateRow>(
+      `SELECT * FROM (SELECT ${candidateColumns(finder, failed.join(' + ') || '0')}
+         FROM ${from} WHERE ${scope})
+       WHERE failed & (failed - 1) = 0`,
+    )
+    .all(...conditions.flatMap(({ params }) => params))
+    .map((row) => {
+      const candidate = toCandidate(directory, finder, row, near, includeUnlisted);
+      const isFar = near && !((candidate.distanceMiles ?? Infinity) <= near.radius_miles);
+      return isFar ? { ...candidate, failed: candidate.failed | nearBit } : candidate;
+    })
+    .filter((candidate) => (candidate.failed & (candidate.failed - 1)) === 0);
+}
+
+/** The records shown, those hidden as unlisted, and how many `near` couldn't place. */
+export function sortOut<T extends Candidate>(candidates: readonly T[]) {
+  const placed = candidates.filter(({ isUnplaced }) => !isUnplaced);
+  return {
+    shown: placed.filter(({ isHidden }) => !isHidden),
+    hidden: placed.filter(({ isHidden }) => isHidden),
+    unplaced: candidates.filter(({ isHidden, isUnplaced }) => isUnplaced && !isHidden).length,
+  };
+}
+
+/** Names by ID, for the few records a notice names. One RIDB left unnamed keeps its ID. */
+export function readNames(
+  { handle }: Directory,
+  table: Finder['table'],
+  ids: readonly string[],
+): Map<string, string> {
+  const rows = handle
+    .prepare<{ id: string; name: string }>(
+      `SELECT id, name FROM ${table} WHERE id IN (SELECT value FROM json_each(?))`,
+    )
+    .all(JSON.stringify(ids));
+  return new Map(rows.map(({ id, name }) => [id, name === UNNAMED ? `${name} ${id}` : name]));
+}

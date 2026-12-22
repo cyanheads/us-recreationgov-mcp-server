@@ -143,17 +143,11 @@ COPY --from=deps /usr/src/app/node_modules ./node_modules
 COPY --from=build /usr/src/app/dist ./dist
 COPY --from=build /usr/src/app/skills ./skills
 
-# Mirror CLI (MirrorService adopters only — Tier 3, opt-in):
-# Copy your mirror lifecycle scripts and emit a runtime tsconfig so Bun resolves
-# the @/ path alias against ./dist/ rather than ./src/.
-# See the api-mirror skill for the full recipe.
-#
-# COPY --from=build /usr/src/app/scripts/<your>-mirror-init.ts \
-#                   /usr/src/app/scripts/<your>-mirror-refresh.ts \
-#                   /usr/src/app/scripts/<your>-mirror-verify.ts \
-#                   /usr/src/app/scripts/_mirror-context.ts \
-#                   ./scripts/
-# RUN echo '{"compilerOptions":{"baseUrl":".","paths":{"@/*":["./dist/*"]}}}' > tsconfig.json
+# The packaged booking history and state boundaries, read from the application root.
+COPY --from=build /usr/src/app/assets ./assets
+
+# dist/cli/build-directory.js is `us-recreationgov-build`. The server runs it as
+# a child process to build and refresh the directory.
 
 # The 'oven/bun' image already provides a non-root user named 'bun'.
 # We will use this existing user for enhanced security.
@@ -161,10 +155,10 @@ COPY --from=build /usr/src/app/skills ./skills
 # Create and set permissions for the log directory, assigning ownership to the 'bun' user.
 RUN mkdir -p /var/log/us-recreationgov-mcp-server && chown -R bun:bun /var/log/us-recreationgov-mcp-server
 
-# Writable data dirs for on-disk SQLite stores (catalog index / observations
-# mirror), owned by the runtime user. Mount a volume over either in production.
-RUN mkdir -p /usr/src/app/.cache /usr/src/app/.mirror \
-  && chown -R bun:bun /usr/src/app/.cache /usr/src/app/.mirror
+# The local Recreation.gov directory (190 MB, or 380 MB between two exports), owned
+# by the runtime user. Mount a volume here to keep it across containers.
+RUN mkdir -p /usr/src/app/.mirror && chown bun:bun /usr/src/app/.mirror
+ENV RECREATION_MIRROR_DIR="/usr/src/app/.mirror"
 
 # Switch to the non-root user
 USER bun

@@ -33,6 +33,29 @@
     "sqlite",
     "fts5"
   ],
+  "userConfig": {
+    "recreation_mirror_dir": {
+      "type": "string",
+      "title": "Directory folder",
+      "description": "Folder that holds the local Recreation.gov directory. Leave blank to use this server's folder in your cache folder, which every session shares.",
+      "default": "",
+      "required": false
+    },
+    "recreation_auto_build": {
+      "type": "string",
+      "title": "Build and refresh automatically",
+      "description": "On first start the server downloads about 171 MB and stores about 190 MB, or 380 MB between two exports; it downloads again when the daily export changes. Set to false to run us-recreationgov-build yourself.",
+      "default": "true",
+      "required": false
+    },
+    "recreation_clamp_limits": {
+      "type": "string",
+      "title": "Clamp page sizes",
+      "description": "Lower a limit above 500 to 500 and say so. Set to false to reject it instead.",
+      "default": "true",
+      "required": false
+    }
+  },
   "mcpServers": {
     "us-recreationgov-mcp-server": {
       "command": "npx",
@@ -41,7 +64,10 @@
         "@cyanheads/us-recreationgov-mcp-server"
       ],
       "env": {
-        "MCP_TRANSPORT_TYPE": "stdio"
+        "MCP_TRANSPORT_TYPE": "stdio",
+        "RECREATION_MIRROR_DIR": "${user_config.recreation_mirror_dir}",
+        "RECREATION_AUTO_BUILD": "${user_config.recreation_auto_build}",
+        "RECREATION_CLAMP_LIMITS": "${user_config.recreation_clamp_limits}"
       }
     }
   }

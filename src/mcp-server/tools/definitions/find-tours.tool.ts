@@ -1,0 +1,249 @@
+/**
+ * @fileoverview Finds ticketed tours by length, effort, walking distance, and steps.
+ * @module mcp-server/tools/definitions/find-tours.tool
+ */
+
+import { tool, z } from '@cyanheads/mcp-ts-core';
+import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
+import { getDirectory } from '@/services/directory/directory-store.js';
+import { TOUR_EFFORTS } from '@/services/directory/types.js';
+import { findTours } from '@/services/query/tour-query.js';
+import { enrichFinder, finderEnrichment, finderTrailer } from './_enrichment.js';
+import {
+  applyLimit,
+  limitSchema,
+  nextOffsetSchema,
+  offsetSchema,
+  wholeNumber,
+} from './_page-limit.js';
+import { blocks, body, facts, link, pageLine, record, renderCounts } from './_render.js';
+import {
+  areaIdSchema,
+  choiceList,
+  idList,
+  includeUnlistedSchema,
+  nearSchema,
+  optionalText,
+  stateSchema,
+  stateSourceSchema,
+} from './_shared-schemas.js';
+
+const tourSchema = z
+  .object({
+    tour_id: z.string().describe('Tour ID.'),
+    facility_id: z.string().describe('Ticket or timed-entry facility that runs it.'),
+    facility_name: z.string().describe('Name of that facility.'),
+    name: z.string().describe('Name as published.'),
+    type: z.string().describe('Kind of tour, as the tour_type filter takes it.'),
+    states: z.array(z.string()).describe('Two-letter codes. Empty when unknown.'),
+    state_source: stateSourceSchema,
+    duration_minutes: z.number().optional().describe('Length in minutes.'),
+    effort: z.enum(TOUR_EFFORTS).optional().describe('Physical effort in three grades.'),
+    effort_text: z.string().optional().describe("Physical effort in RIDB's own words."),
+    distance_miles: z.number().optional().describe('Walking distance in miles.'),
+    steps: z
+      .number()
+      .optional()
+      .describe('Number of steps. Absent when not recorded, which never means none.'),
+    accessible: z
+      .boolean()
+      .describe('true: RIDB marks it accessible. false: not marked, never "not accessible".'),
+    hours_text: z.string().optional().describe('Days and hours, in Markdown.'),
+    accessibility_text: z.string().optional().describe('Accessibility notes, in Markdown.'),
+    description: z.string().optional().describe('What the tour is, in Markdown.'),
+    important_information: z.string().optional().describe('Rules and warnings, in Markdown.'),
+    amenities: z.string().optional().describe('What is provided, in Markdown.'),
+    directions: z.string().optional().describe('Where to meet, in Markdown.'),
+    listed: z
+      .boolean()
+      .optional()
+      .describe('Whether it has a Recreation.gov page. Absent while that is unknown.'),
+    booking_url: z
+      .string()
+      .optional()
+      .describe('Page where a person checks dates. Absent when it has none.'),
+    distance_from_near_miles: z
+      .number()
+      .optional()
+      .describe('Straight-line distance from near to the facility.'),
+  })
+  .describe('One tour. A trait RIDB does not record is absent.');
+
+export const findToursTool = tool('recreation_find_tours', {
+  title: 'Find tours',
+  description:
+    "Find ticketed tours such as cave tours, historic houses, and ranger-led walks by duration, effort, walking distance, and number of steps. Many tours don't record every trait; those left out for that reason are counted.",
+  annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
+  input: z.object({
+    query: optionalText(
+      'Words from the tour name, its facility, or the description. Every word must appear.',
+    ),
+    near: nearSchema,
+    state: stateSchema,
+    area_id: areaIdSchema,
+    facility_ids: idList(
+      0,
+      10,
+      'Only tours of these facilities: up to 10 IDs of kind ticket or timed_entry, from recreation_find_facilities.',
+    ),
+    tour_type: optionalText(
+      'Kind of tour, such as Cave Tour, Boat Tour, Historic Tour, Nature Tour, Hike, or Entry Ticket.',
+    ),
+    effort: choiceList(TOUR_EFFORTS, 'Physical effort. Any one listed is enough.'),
+    max_minutes: wholeNumber(1).optional().describe('Longest acceptable tour, in minutes.'),
+    max_distance_miles: z
+      .number()
+      .nonnegative()
+      .optional()
+      .describe('Longest acceptable walk, in miles.'),
+    max_steps: wholeNumber(0)
+      .optional()
+      .describe(
+        'Most steps acceptable. A tour marked accessible also passes when it records no step count.',
+      ),
+    accessible: z
+      .boolean()
+      .optional()
+      .describe(
+        'true: tours RIDB marks accessible. false: tours not marked, which says nothing about access.',
+      ),
+    include_unlisted: includeUnlistedSchema,
+    get limit() {
+      return limitSchema();
+    },
+    offset: offsetSchema,
+  }),
+  output: z.object({
+    tours: z.array(tourSchema).describe('Tours on this page.'),
+    total: z.number().describe('Tours that match, across all pages.'),
+    next_offset: nextOffsetSchema,
+    hidden_unlisted: z
+      .number()
+      .describe('Matches left out because they are reservable and have no page today.'),
+    left_out_unrecorded: z
+      .record(z.string(), z.number())
+      .describe(
+        "By filter: tours that pass every filter they can be judged by, but don't record this value. A tour missing two values counts under both. Empty without effort, max_minutes, max_distance_miles, or max_steps.",
+      ),
+  }),
+  enrichment: finderEnrichment,
+  enrichmentTrailer: finderTrailer,
+  errors: [
+    {
+      reason: 'unknown_state',
+      code: JsonRpcErrorCode.ValidationError,
+      when: 'state matches no state or territory.',
+      recovery: 'Pass a two-letter code such as UT, or the full state name, and repeat the call.',
+      thrownBy: 'service',
+    },
+    {
+      reason: 'directory_not_ready',
+      code: JsonRpcErrorCode.ServiceUnavailable,
+      when: 'The first build is running.',
+      retryable: true,
+      recovery:
+        'The directory is being built for the first time. Wait the seconds given in retryAfter, then repeat this same call.',
+      thrownBy: 'service',
+    },
+    {
+      reason: 'directory_build_failed',
+      code: JsonRpcErrorCode.ServiceUnavailable,
+      when: 'The last build failed and no directory exists.',
+      retryable: true,
+      recovery:
+        'The next build attempt starts at the time given in this error. Repeat the call after it; if it keeps failing, the operator should read the server log.',
+      thrownBy: 'service',
+    },
+    {
+      reason: 'directory_not_built',
+      code: JsonRpcErrorCode.ConfigurationError,
+      when: 'No directory exists and automatic building is off.',
+      recovery:
+        'The operator must run us-recreationgov-build, or set RECREATION_AUTO_BUILD=true and restart the server.',
+      thrownBy: 'service',
+    },
+    {
+      reason: 'directory_unwritable',
+      code: JsonRpcErrorCode.ConfigurationError,
+      when: "The mirror folder can't be written and holds no directory.",
+      recovery:
+        'The operator must set RECREATION_MIRROR_DIR to a writable folder and restart the server.',
+      thrownBy: 'service',
+    },
+  ],
+
+  async handler(input, ctx) {
+    const { limit, notices } = applyLimit(ctx, input.limit);
+    using directory = await getDirectory(ctx.signal);
+    const page = findTours(directory, {
+      query: input.query,
+      near: input.near,
+      state: input.state,
+      area_id: input.area_id,
+      facilityIds: input.facility_ids,
+      tourType: input.tour_type,
+      effort: input.effort,
+      maxMinutes: input.max_minutes,
+      maxDistanceMiles: input.max_distance_miles,
+      maxSteps: input.max_steps,
+      accessible: input.accessible,
+      includeUnlisted: input.include_unlisted,
+      limit,
+      offset: input.offset,
+    });
+    enrichFinder(ctx, directory, { ...page, notices: [...page.notices, ...notices] });
+    return {
+      tours: page.tours,
+      total: page.total,
+      ...(page.nextOffset !== undefined && { next_offset: page.nextOffset }),
+      hidden_unlisted: page.hiddenUnlisted,
+      left_out_unrecorded: page.leftOutUnrecorded,
+    };
+  },
+
+  format: (result) => {
+    const summary = [
+      pageLine(result.tours.length, result.total, result.next_offset),
+      facts(
+        ['Hidden as unlisted', result.hidden_unlisted],
+        ['Left out, value not recorded', renderCounts(result.left_out_unrecorded) || undefined],
+      ),
+    ].join('  \n');
+    const rows = result.tours.map((tour) =>
+      blocks(
+        record(tour.name, tourLines(tour)),
+        body('Description', tour.description),
+        body('Accessibility', tour.accessibility_text),
+        body('Important information', tour.important_information),
+        body('Hours', tour.hours_text),
+        body('Amenities', tour.amenities),
+        body('Directions', tour.directions),
+      ),
+    );
+    return [{ type: 'text', text: blocks('## Tours', summary, ...rows) }];
+  },
+});
+
+const tourLines = (tour: z.output<typeof tourSchema>): string[] => [
+  facts(
+    ['Tour ID', tour.tour_id],
+    ['Type', tour.type],
+    ['Facility', tour.facility_name],
+    ['Facility ID', tour.facility_id],
+    ['States', tour.states.length > 0 ? tour.states : 'unknown'],
+    ['State source', tour.state_source],
+  ),
+  facts(
+    ['Minutes', tour.duration_minutes],
+    ['Effort', tour.effort],
+    ['RIDB effort', tour.effort_text],
+    ['Walk (miles)', tour.distance_miles],
+    ['Steps', tour.steps],
+    ['Marked accessible', tour.accessible],
+  ),
+  facts(
+    ['Distance from near (miles)', tour.distance_from_near_miles],
+    ['Listed', tour.listed],
+    ['Booking page', tour.booking_url && link(tour.booking_url, tour.booking_url)],
+  ),
+];

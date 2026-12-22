@@ -1,0 +1,24 @@
+FacilityID,LegacyFacilityID,OrgFacilityID,ParentOrgID,ParentRecAreaID,FacilityName,FacilityDescription,FacilityTypeDescription,FacilityUseFeeDescription,FacilityDirections,FacilityPhone,FacilityEmail,FacilityReservationURL,FacilityMapURL,FacilityAdaAccess,FacilityAccessibilityText,FacilityLongitude,FacilityLatitude,Keywords,StayLimit,Reservable,Enabled,LastUpdatedDate
+10011396,,,,,Wolf Ford Horse Camp,,Campground,,,,,,,,,-82.742135,35.381282,,,true,true,2026-02-25
+10040569,,,,,Little Mattie Campground,,Campground,,,,,,,,,-106.807471,39.376749,,,true,true,2026-03-11
+10041304,,,,,Deep Creek Campground (NC),,Campground,,,,,,,,,-83.434393,35.460938,,,true,true,2026-08-14
+10047905,,,,,Hoop Lake Trailhead Campground,,Campground,,,,,,,,,-110.123262,40.925876,,,true,true,2026-08-11
+10101374,,,,,Upper Lehman Creek Campground,,Campground,,,,,,,,,-114.248850,39.013198,,,true,true,2026-11-26
+10116524,,,,,Soldier Creek Vacation Cabin,,Campground,,,,,,,,,-111.035075,40.181139,,,true,true,2026-08-11
+10124502,,,,,Azalea Campground,,Campground,,,,,,,,,-118.965325,36.743529,,,true,true,2026-11-02
+10190876,,,,,Longleaf Campground,,Campground,,,,,,,,,-80.828003,33.835800,,,true,true,2026-03-11
+231929,,,,,CURRANT CREEK,,Campground,,,,,,,,,-111.066944,40.329722,,,true,true,2026-08-11
+232035,,,,,Denny Creek Campground,,Campground,,,,,,,,,-121.442183,47.412132,,,true,true,2026-08-13
+232259,,,,,HOLLY BAY,,Campground,,,,,,,,,-84.266667,36.979167,,,true,true,2026-03-24
+232260,,,,,Big Meadow (Stanislaus National Forest),,Campground,,,,,,,,,-120.105000,38.416389,,,true,true,2026-06-26
+232607,,,,,Holiday (Texas),,Campground,,,,,,,,,-97.497500,32.618333,,,true,true,2026-09-13
+232697,,,,,SALT LICK CREEK,,Campground,,,,,,,,,-85.808611,36.322778,,,true,true,2026-12-17
+233236,,,,,MUD LAKE CAMPGROUND,,Campground,,,,,,,,,-118.231944,44.964444,,,true,true,2026-07-20
+233434,,,,,BRADY MOUNTAIN,,Campground,,,,,,,,,-93.265442,34.582272,,,true,true,2026-02-25
+233772,,,,,DIMOND O,,Campground,,,,,,,,,-119.861111,37.825000,,,true,true,2026-10-15
+234786,,,,,Transfer Campground,,Campground,,,,,,,,,-108.210000,37.467222,,,true,true,2026-12-16
+247591,,,,,Mora Campground,,Campground,,,,,,,,,0.000000,0.000000,,,true,true,2026-11-10
+251865,,,,,Apostle Islands National Lakeshore Camping Permits,,Campground,,,,,,,,,-90.820311,46.813236,,,true,true,2026-07-11
+252035,,,,,FOURBIT FORD CAMPGROUND,,Campground,,,,,,,,,-122.404167,42.500833,,,true,true,2026-02-25
+258887,,,,,Dunewood Campground,,Campground,,,,,,,,,-86.983786,41.671966,,,true,true,2026-02-25
+259242,,,,,D.H. Day Campground,,Campground,,,,,,,,,-86.020564,44.897278,,,true,true,2026-10-19

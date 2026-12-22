@@ -5,6 +5,11 @@
       "-y",
       "@cyanheads/us-recreationgov-mcp-server"
     ],
+    "env_vars": [
+      "RECREATION_MIRROR_DIR",
+      "RECREATION_AUTO_BUILD",
+      "RECREATION_CLAMP_LIMITS"
+    ],
     "env": {
       "MCP_TRANSPORT_TYPE": "stdio"
     }

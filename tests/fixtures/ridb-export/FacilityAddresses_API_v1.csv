@@ -1,0 +1,27 @@
+FacilityAddressID,FacilityID,FacilityAddressType,FacilityStreetAddress1,FacilityStreetAddress2,FacilityStreetAddress3,City,AddressStateCode,PostalCode,AddressCountryCode,LastUpdatedDate
+100045890,10004589,Default,500 RESOURCE MANAGEMENT DRIVE,,,WEST POINT,GA,31833,,2026-02-25
+100609710,10060971,Mailing,"c/o Canyonlands NP, Needles District CG",2282 Resource Blvd.,,Moab,UT,84532,,2026-02-25
+100609711000,10060971,Physical,End of Hwy 211,,,Canyonlands National Park,UT,,,2026-02-25
+101584750,10158475,Physical,15618 Fort Valley Road,,,Fort Valley,VA,22652,,2026-02-25
+101584751000,10158475,Mailing,95 Railroad Ave,,,Edinburg,VA,22824,,2026-02-25
+102076360,10207636,Mailing,10042 Campground Drive,,,Townsend,TN,37882,,2026-08-14
+102076361000,10207636,Physical,7040 Flats Road,,,Walland,TN,37878,,2026-08-14
+10860,210635,Default,190 Blvd Washington,,,Suresnes,ILE-DE-FRANCE,92150,FR,2026-02-25
+20246733,238992,Default,,,,,WY,,USA,2026-02-25
+20246734,238992,Default,,,,,ID,,USA,2026-02-25
+20246735,238992,Default,,,,,UT,,USA,2026-02-25
+20246904,239049,Default,,,,,WY,,USA,2026-02-25
+20246905,239049,Default,,,,,ID,,USA,2026-02-25
+20246906,239049,Default,,,,,UT,,USA,2026-02-25
+20257062,256494,Default,,,,,CO,,USA,2026-02-25
+20437504,232147,Default,COCONINO,,,,AZ,,USA,2026-11-24
+20437807,232447,Mailing,PO BOX 577,,,Yosemite National Park,CA,95389,USA,2026-11-10
+20438604,233260,Default,351 Pacu Lane Suite 200,,,Bishop,CA,93514,USA,2026-02-25
+20438617,233273,Default,600 Sherbourne,,,Leavenworth,WA,98826,USA,2026-02-25
+20438757,233396,Default,8901 Grand Avenue Place Duluth,,,Duluth,MN,55808,USA,2026-02-25
+20438917,233552,Default,5260 POMONA DAM ROAD,,,VASSAR,KS,66543-9212,USA,2026-07-02
+20440014,234640,Default,P.O Box 7,,,Mammoth Cave,KY,42259,USA,2026-02-25
+20440098,250001,Default,7700 Canyon Ferry Road,,,Helena,MT,59601,USA,2026-02-25
+2324471000,232447,Physical,9024 Southside Drive,,,Yosemite National Park,CA,95389,,2026-11-10
+2586170,258617,Mailing,91 Bartlett Park Road,,,Middlesboro,KY,40965,,2026-07-09
+2586171000,258617,Physical,Cumberland Gap Wilderness Road Campground,854 National Park Road,,Ewing ,VA,24248,,2026-07-09

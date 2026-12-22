@@ -139,6 +139,8 @@ out/
 *.tar
 *.tar.gz
 *.zip
+# The packaged booking history and state boundaries, read at runtime.
+!assets/*.gz
 
 # =============================================================================
 # LOGS & DATABASES
@@ -196,5 +198,7 @@ docs/job-stories.jsonl
 repomix-output*
 duckdata/
 /data/
+# The local Recreation.gov directory, built at runtime.
+/.mirror/
 .claude
 .agents
