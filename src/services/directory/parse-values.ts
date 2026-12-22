@@ -121,7 +121,7 @@ export function parseClearanceFt(raw: string | undefined): number | null {
   return feet !== null && feet >= 1 && feet <= MAX_PLAUSIBLE_CLEARANCE_FT ? feet : null;
 }
 
-const AMPS_FORM = /^\/?\s*\d+(?:\s*amps?)?(?:\s*[/,\s]\s*\d+(?:\s*amps?)?)*$/;
+const AMPS_FORM = /^\/? ?\d+(?: ?amps?)?(?:(?: ?[/,] ?| )\d+(?: ?amps?)?)*$/;
 
 /** Amperages named in an Electricity Hookup or Full Hookup value, distinct and ascending. */
 export function parseAmps(raw: string | undefined): number[] {
