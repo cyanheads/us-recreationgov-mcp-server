@@ -93,7 +93,14 @@ const FIELDS: Record<string, { input?: string[]; output?: string[] }> = {
   booking_from: { output: [HISTORY] },
 };
 /** A value, and the tool whose schema offers it. */
-const VALUES: Record<string, string> = { permit: FACILITIES, unknown: CAMPSITES, yes: CAMPSITES };
+const VALUES: Record<string, string> = {
+  campground: FACILITIES,
+  permit: FACILITIES,
+  ticket: FACILITIES,
+  timed_entry: FACILITIES,
+  unknown: CAMPSITES,
+  yes: CAMPSITES,
+};
 
 const [, frontmatter = '', body = ''] = SKILL.split(/^---$/m);
 const spans = [...new Set([...body.matchAll(/`([^`]+)`/g)].map(([, span = '']) => span))];

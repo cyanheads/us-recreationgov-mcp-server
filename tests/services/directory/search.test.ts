@@ -6,14 +6,9 @@
  */
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { rankSql } from '@/services/directory/schema.js';
 import { type LoadedFixture, loadFixture } from '../../fixtures/export-fixture.js';
 
-const WEIGHTS = {
-  area: '10, 5, 1',
-  entry: '10, 3, 2, 2, 1',
-  facility: '10, 5, 3, 2, 1',
-  tour: '10, 4, 1',
-} as const;
 const TABLE = { area: 'area', entry: 'permit_entry', facility: 'facility', tour: 'tour' } as const;
 
 let loaded: LoadedFixture;
@@ -23,12 +18,12 @@ beforeAll(async () => {
 afterAll(() => loaded.db.close());
 
 /** Names of the matches, best first. */
-function search(kind: keyof typeof WEIGHTS, match: string): string[] {
-  const index = `${kind}_fts`;
+function search(kind: keyof typeof TABLE, match: string): string[] {
+  const index = `${kind}_fts` as const;
   return loaded.db
     .prepare<{ name: string }>(
       `SELECT record.name FROM ${index} JOIN ${TABLE[kind]} AS record ON record.rowid = ${index}.rowid
-       WHERE ${index} MATCH ? ORDER BY bm25(${index}, ${WEIGHTS[kind]}), record.id`,
+       WHERE ${index} MATCH ? ORDER BY ${rankSql(index)}, record.id`,
     )
     .all(match)
     .map(({ name }) => name);

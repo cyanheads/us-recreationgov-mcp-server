@@ -17,18 +17,13 @@ import { type BuildOptions, buildDirectory } from '@/services/directory/director
 import { EXPORT_URL } from '@/services/directory/export-zip.js';
 import { findGeneration } from '@/services/directory/generation.js';
 import { sleep } from '@/services/directory/http-client.js';
+import { SCHEDULED_DEADLINE_MS } from '@/services/directory/job-runner.js';
 import { describeFailure, frameworkLog as log } from '@/services/directory/log.js';
-import { CRAWL_DELAY_MS, SITE_URL, syncSitemaps } from '@/services/directory/sitemap-sync.js';
+import { CRAWL_DELAY_MS, syncSitemaps } from '@/services/directory/sitemap-sync.js';
+import { SITE_URL } from '@/services/directory/types.js';
 
-const MINUTE_MS = 60_000;
-/**
- * A build the server starts ends by itself after this long, even when the server
- * is gone. The download fits at 0.8 Mbit/s; one that stalls fails long before.
- */
-const SCHEDULED_BUILD_MS = 30 * MINUTE_MS;
-const OPERATOR_BUILD_MS = 60 * MINUTE_MS;
-/** A full pass is about four minutes of waiting between requests. */
-const SITEMAPS_MS = 20 * MINUTE_MS;
+/** A build run by hand gets twice as long as one the server starts. */
+const OPERATOR_BUILD_MS = 60 * 60_000;
 const LEASE_POLL_MS = 1_000;
 
 const USAGE = `Usage: us-recreationgov-build [--accept-shrink]
@@ -171,7 +166,7 @@ async function runJobs(
       const { generation, outcome } = await buildDirectory(deps, {
         ...shared,
         acceptShrink,
-        deadlineMs: scheduled ? SCHEDULED_BUILD_MS : OPERATOR_BUILD_MS,
+        deadlineMs: scheduled ? SCHEDULED_DEADLINE_MS.export : OPERATOR_BUILD_MS,
         exportUrl: EXPORT_URL,
         ...sources,
       });
@@ -188,7 +183,7 @@ async function runJobs(
       const { expected, read } = await syncSitemaps(deps, {
         ...shared,
         crawlDelayMs: CRAWL_DELAY_MS,
-        deadlineMs: SITEMAPS_MS,
+        deadlineMs: SCHEDULED_DEADLINE_MS.sitemaps,
         siteUrl: SITE_URL,
         ...sources,
       });

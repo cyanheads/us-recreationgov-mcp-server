@@ -33,10 +33,10 @@ describe('while the page lists are incomplete', () => {
     ['ticket', '/ticket/facility/7'],
     ['timed_entry', '/timed-entry/7'],
   ])('builds the page of a reservable %s, and of one that takes no reservations', (kind, path) => {
-    expect(facilityPage(unknown, { id: '7', kind, reservable: true })).toEqual({
+    expect(facilityPage(unknown, { id: '7', kind, reservable: 1 })).toEqual({
       url: `${HOST}${path}`,
     });
-    expect(facilityPage(unknown, { id: '7', kind, reservable: false })).toEqual({
+    expect(facilityPage(unknown, { id: '7', kind, reservable: 0 })).toEqual({
       url: `${HOST}/camping/poi/7`,
     });
   });
@@ -61,7 +61,7 @@ describe('once a record’s page is known', () => {
   it('uses the sitemap’s path, whatever its kind says', () => {
     const { asked, directory } = directoryOf({ state: 'listed', path: '/camping/poi/7' });
     const page = { listed: true, url: `${HOST}/camping/poi/7` };
-    expect(facilityPage(directory, { id: '7', kind: 'permit', reservable: true })).toEqual(page);
+    expect(facilityPage(directory, { id: '7', kind: 'permit', reservable: 1 })).toEqual(page);
     expect(areaPage(directory, '7')).toEqual(page);
     expect(tourPage(directory, '7', { id: '8', kind: 'ticket' })).toEqual(page);
     // Tours, areas, and facilities share ID numbers, so each is looked up as what it is.
@@ -74,7 +74,7 @@ describe('once a record’s page is known', () => {
 
   it('gives an unlisted record no page, and its campsites none either', () => {
     const { directory } = directoryOf({ state: 'unlisted' });
-    const page = facilityPage(directory, { id: '7', kind: 'campground', reservable: true });
+    const page = facilityPage(directory, { id: '7', kind: 'campground', reservable: 1 });
     expect(page).toEqual({ listed: false });
     expect(areaPage(directory, '7')).toEqual({ listed: false });
     expect(campsiteUrl('9', page)).toBeUndefined();

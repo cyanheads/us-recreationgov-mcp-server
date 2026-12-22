@@ -23,11 +23,12 @@ import type { HttpDeps } from '@/services/directory/http-client.js';
 import type { DirectoryLog } from '@/services/directory/log.js';
 import {
   CRAWL_DELAY_MS,
-  SITE_URL,
   type SitemapResult,
   syncSitemaps,
 } from '@/services/directory/sitemap-sync.js';
+import { SITE_URL } from '@/services/directory/types.js';
 import { tempDir } from '../../fixtures/temp-dir.js';
+import { growthOf } from './regex-steps.js';
 
 const SECOND = 1_000;
 const MINUTE = 60 * SECOND;
@@ -44,6 +45,10 @@ const locations = (paths: string[]) =>
 /** The index and the files come packed, without a `content-encoding`. */
 const packed = (xml: string) => new Response(gzipSync(xml));
 const indexOf = (files: string[]) => packed(`<sitemapindex>${locations(files)}</sitemapindex>`);
+
+/** That many sitemap paths, of made-up types. */
+const manyFiles = (count: number) =>
+  Array.from({ length: count }, (_, n) => `/type${n}/sitemap1.xml.gz`);
 
 interface SiteBench {
   /** Answers by path that replace the regular ones. */
@@ -248,6 +253,18 @@ describe('a complete pass', () => {
     ]);
   });
 
+  it('takes about twice as much work for a file twice as long, however broken', async () => {
+    const readBroken = async (length: number) => {
+      const bench = await openSite();
+      bench.files = { [PERMITS]: [] };
+      const broken = `<urlset><loc>${' '.repeat(length)}<loc>/permits/1</loc></urlset>`;
+      bench.answers.set(PERMITS, () => packed(broken));
+      await bench.sync();
+      expect((await storedPages(bench)).files[PERMITS]?.paths).toEqual(['/permits/1']);
+    };
+    expect(await growthOf(readBroken, 200)).toBeLessThan(2.5);
+  });
+
   it('asks this site alone, once per file, whatever the index says', async () => {
     const bench = await openSite();
     bench.answers.set(INDEX, () =>
@@ -315,6 +332,11 @@ describe('an index that names other files than the last time', () => {
   });
 });
 
+/** The largest file the sitemap protocol allows. */
+const FILE_LIMIT = 50 * 1024 * 1024;
+/** One byte more than that, in about 50 KB. */
+const oversized = gzipSync(`<urlset>${' '.repeat(FILE_LIMIT - 7)}`);
+
 /** What a request can get instead of a file. */
 const UNUSABLE: [name: string, answer: () => Response][] = [
   ['is missing', () => new Response('<Error/>', { status: 404 })],
@@ -347,6 +369,8 @@ const UNUSABLE: [name: string, answer: () => Response][] = [
       throw new TypeError('fetch failed');
     },
   ],
+  ['unpacks to over 50 MB', () => new Response(oversized)],
+  ['lists over 50,000 pages', () => packed(`<urlset>${'<loc>/a/1</loc>'.repeat(50_001)}</urlset>`)],
 ];
 
 describe('an index that can’t be used', () => {
@@ -354,6 +378,7 @@ describe('an index that can’t be used', () => {
     ...UNUSABLE,
     ['names no files', () => packed('<sitemapindex></sitemapindex>')],
     ['is a page list', () => packed(`<urlset>${locations([PERMITS])}</urlset>`)],
+    ['names 101 files', () => indexOf(manyFiles(101))],
   ] as typeof UNUSABLE)(
     'because it %s ends the pass and keeps every set',
     async (_name, answer) => {
@@ -395,6 +420,48 @@ describe('a pass whose lease another process took', () => {
     const bench = await loseLeaseAt(TICKETS, new Response(null, { status: 403 }));
     await expect(bench.sync()).rejects.toThrow();
     expect(bench.other.job('sitemaps')).toEqual({ failures: 0 });
+  });
+});
+
+describe('the largest a site may be', () => {
+  it('is 100 files', async () => {
+    const bench = await openSite();
+    bench.files = Object.fromEntries(manyFiles(100).map((file, n) => [file, [`/permits/${n}`]]));
+    expect(await bench.sync()).toEqual({ expected: 100, held: [], read: 100 });
+  });
+
+  it('is 50 MB and 50,000 pages in one of them', async () => {
+    const bench = await openSite();
+    const pages = '<loc>/permits/1</loc>'.repeat(50_000);
+    const padding = ' '.repeat(FILE_LIMIT - pages.length - '<urlset></urlset>'.length);
+    bench.answers.set(PERMITS, () => packed(`<urlset>${pages}${padding}</urlset>`));
+    expect(await bench.sync()).toEqual({ expected: 3, held: [], read: 3 });
+    expect((await storedPages(bench)).files[PERMITS]?.paths).toEqual(['/permits/1']);
+  });
+
+  it('is told while a file still arrives, which ends there', async () => {
+    const bench = await openSite();
+    const megabyte = new Uint8Array(1024 * 1024).fill(32);
+    let served = 0;
+    bench.answers.set(
+      AREAS,
+      () =>
+        new Response(
+          new ReadableStream(
+            {
+              pull(controller) {
+                served++;
+                controller.enqueue(megabyte);
+              },
+            },
+            { highWaterMark: 0 },
+          ),
+        ),
+    );
+    await expect(bench.sync()).rejects.toEqual(failure('sitemap_incomplete'));
+    expect(served).toBe(51);
+    expect(bench.control.job('sitemaps').lastError).toContain(`${AREAS} is over 50 MB`);
+    expect(Object.keys((await storedPages(bench)).files)).toEqual([PERMITS, TICKETS]);
   });
 });
 

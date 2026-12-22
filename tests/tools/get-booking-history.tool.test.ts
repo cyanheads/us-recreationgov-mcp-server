@@ -91,6 +91,7 @@ const LOTTERY_FACILITIES = [
   ),
 ];
 
+const SMALL_COUNT_NOTICE = 'A month with under 10 bookings gives only its count.';
 const ISSUED_NOTICE =
   'permits_issued includes walk-ups and rebooked cancellations, so applications divided by permits compares months but is not a chance of winning.';
 const EARLY_ACCESS_NOTICE =
@@ -98,10 +99,10 @@ const EARLY_ACCESS_NOTICE =
 /** Where to find this year's window, for facilities that have a page. */
 const windowNotice = (labels: string) =>
   `These lottery windows are from fiscal year 2025; check the current window on the booking page: booking_url for ${labels}.`;
-const ADVANCED_LABEL = `Enchantment Permit Area Advanced Lottery (${ADVANCED_LOTTERY})`;
-const ROGUE_RIVER_LABEL = `Rogue River Wild Section (${ROGUE_RIVER})`;
-const NORTH_PINES_LABEL = `North Pines Campground (${NORTH_PINES})`;
-const FLOYD_COLLINS_LABEL = `Mammoth Cave National Park Floyd Collins History Tour (${FLOYD_COLLINS})`;
+const ADVANCED_LABEL = `"Enchantment Permit Area Advanced Lottery" (${ADVANCED_LOTTERY})`;
+const ROGUE_RIVER_LABEL = `"Rogue River Wild Section" (${ROGUE_RIVER})`;
+const NORTH_PINES_LABEL = `"North Pines Campground" (${NORTH_PINES})`;
+const FLOYD_COLLINS_LABEL = `"Mammoth Cave National Park Floyd Collins History Tour" (${FLOYD_COLLINS})`;
 const TREE_NOTICE =
   'For Christmas tree permits, month is when the season opened and busiest_booking_dates is when they sold; most sell after the opening day, so there are no lead_days.';
 
@@ -219,7 +220,7 @@ describe('recreation_get_booking_history', () => {
       { inventory_type: 'CAMPING', month: '2025-07', bookings: 1 },
     ]);
     expect(text).toContain('| CAMPING | 2025-07 | 1 | – | – | – | – | – | – | – |');
-    expect(data).not.toHaveProperty('notice');
+    expect(data.notice).toBe(SMALL_COUNT_NOTICE);
   });
 
   it('says when a tree permit’s season opened and when it sold, never a lead time', async () => {
@@ -319,7 +320,7 @@ describe('recreation_get_booking_history', () => {
         arrival_months: [10, 12],
       });
       expect(notice).toBe(
-        `${ISSUED_NOTICE} The reservation file has no permit rows for ${ROGUE_RIVER_LABEL} in these months, so permits_issued is absent. ${windowNotice(`${ADVANCED_LABEL}, ${ROGUE_RIVER_LABEL}, and Zion Mystery Canyon Seasonal Lottery (${MYSTERY_CANYON})`)}`,
+        `${ISSUED_NOTICE} The reservation file has no permit rows for ${ROGUE_RIVER_LABEL} in these months, so permits_issued is absent. ${windowNotice(`${ADVANCED_LABEL}, ${ROGUE_RIVER_LABEL}, and "Zion Mystery Canyon Seasonal Lottery" (${MYSTERY_CANYON})`)}`,
       );
     });
   });
@@ -413,7 +414,7 @@ describe('recreation_get_booking_history', () => {
       const { data, facility } = await readOne(PINEGROVE, { arrival_months: [1] });
       expect(facility).toMatchObject({ found: true, reservations: [] });
       expect(data.notice).toBe(
-        `PINEGROVE (${PINEGROVE}) has no arrivals in the months asked for; its months are 2024-10, 2025-05, 2025-06, 2025-07, 2025-08, and 2025-09.`,
+        `"PINEGROVE" (${PINEGROVE}) has no arrivals in the months asked for; its months are 2024-10, 2025-05, 2025-06, 2025-07, 2025-08, and 2025-09.`,
       );
       const september = await readOne(PINEGROVE, { arrival_months: [9] });
       expect(september.facility.reservations).toHaveLength(1);
@@ -422,13 +423,13 @@ describe('recreation_get_booking_history', () => {
         facility_ids: [PINEGROVE, VEHICLE_PERMIT, LONG_MEADOW, ROGUE_RIVER],
         arrival_months: [1],
       });
-      expect(notice).toContain(`PINEGROVE (${PINEGROVE}) has no arrivals`);
+      expect(notice).toContain(`"PINEGROVE" (${PINEGROVE}) has no arrivals`);
       expect(notice).toContain(
-        `Long Meadow (${LONG_MEADOW}) has no arrivals in the months asked for; its months are 2025-07.`,
+        `"Long Meadow" (${LONG_MEADOW}) has no arrivals in the months asked for; its months are 2025-07.`,
       );
       // A lottery's own months count, and it isn't explained as one here.
       expect(notice).toContain(
-        `Rogue River Wild Section (${ROGUE_RIVER}) has no arrivals in the months asked for; its months are 2024-10,`,
+        `"Rogue River Wild Section" (${ROGUE_RIVER}) has no arrivals in the months asked for; its months are 2024-10,`,
       );
       expect(notice).not.toContain('These lottery windows');
       // The one that had arrivals in January isn't named.
@@ -479,6 +480,17 @@ describe('recreation_get_booking_history', () => {
     });
   });
 
+  it('says why a month with enough bookings names no busiest day', async () => {
+    // Crandall Creek Cabin: 17 bookings for July, each made on a day of its own.
+    const { data, facility } = await readOne('234659', { arrival_months: [7] });
+    expect(facility.reservations).toHaveLength(1);
+    expect(facility.reservations[0]).toMatchObject({ bookings: 17 });
+    expect(facility.reservations[0]).not.toHaveProperty('busiest_booking_dates');
+    expect(data.notice).toBe(
+      'A month without busiest_booking_dates had no day with more than one booking.',
+    );
+  });
+
   describe('paging', () => {
     it('walks the dates of every lottery at once, with one offset at the root', async () => {
       const seen: Record<string, string[]> = { [ADVANCED_LOTTERY]: [], [ROGUE_RIVER]: [] };
@@ -500,9 +512,9 @@ describe('recreation_get_booking_history', () => {
       expect(seen[ROGUE_RIVER]).toEqual(packedDates(ROGUE_RIVER).map(({ date }) => date));
       // Pages at 0, 80, and 160. The last one is past the Rogue River's 153 dates.
       expect(notices).toHaveLength(3);
-      expect(notices[1]).not.toContain('past the end');
+      expect(notices[1]).not.toContain('lottery dates,');
       expect(notices[2]).toContain(
-        `Offset 160 is past the end at Rogue River Wild Section (${ROGUE_RIVER}): it has 153 lottery dates.`,
+        `"Rogue River Wild Section" (${ROGUE_RIVER}) has 153 lottery dates, all before offset 160.`,
       );
     });
 
@@ -515,11 +527,11 @@ describe('recreation_get_booking_history', () => {
       expect(past.facility.lottery?.by_month).toHaveLength(1);
       expect(past.data).not.toHaveProperty('next_offset');
       expect(past.data.notice).toContain(
-        `Offset 16 is past the end at Enchantment Permit Area Daily Lottery (${DAILY_LOTTERY}): it has 16 lottery dates.`,
+        `"Enchantment Permit Area Daily Lottery" (${DAILY_LOTTERY}) has 16 lottery dates, all before offset 16.`,
       );
       // Cape Lookout's duck blinds were drawn for one day.
       expect(await noticeOf({ facility_ids: ['10063832', ROGUE_RIVER], offset: 153 })).toMatch(
-        /it has 1 lottery date\. .*it has 153 lottery dates\./,
+        / has 1 lottery date, before offset 153\. .* has 153 lottery dates, all before offset 153\./,
       );
     });
 
@@ -543,7 +555,7 @@ describe('recreation_get_booking_history', () => {
         reservations: [],
       });
       expect(data.notice).toBe(
-        `No bookings or applications are on record at Lost Meadow (${LOST_MEADOW}) for arrivals from 2024-10-01 to 2025-09-30. The first site at Lost Meadow was added on 2026-07-07, after that.`,
+        `No bookings or applications are on record at "Lost Meadow" (${LOST_MEADOW}) for arrivals from 2024-10-01 to 2025-09-30. The first site at "Lost Meadow" was added on 2026-07-07, after that.`,
       );
     });
 
@@ -640,7 +652,7 @@ describe('recreation_get_booking_history', () => {
       expect(facility).not.toHaveProperty('booking_url');
       expect(facility.lottery?.applications).toBe(631);
       expect(data.notice).toBe(
-        `${ISSUED_NOTICE} These lottery windows are from fiscal year 2025. No booking page is listed today for ${FLOYD_COLLINS_LABEL}.`,
+        `${SMALL_COUNT_NOTICE} ${ISSUED_NOTICE} These lottery windows are from fiscal year 2025. No booking page is listed today for ${FLOYD_COLLINS_LABEL}.`,
       );
       expect(text).not.toContain('booking_url');
       expect(factsOf(records(text)[0] ?? '')).not.toHaveProperty('Booking page');
@@ -650,7 +662,7 @@ describe('recreation_get_booking_history', () => {
       // Glacier's page is in none of the lists above.
       const facility_ids = [GLACIER, NORTH_PINES, FLOYD_COLLINS, ADVANCED_LOTTERY, PINEGROVE];
       expect(await noticeOf({ facility_ids, limit: 1 })).toBe(
-        `${ISSUED_NOTICE} ${EARLY_ACCESS_NOTICE} ${windowNotice(`${NORTH_PINES_LABEL} and ${ADVANCED_LABEL}`)} No booking page is listed today for Glacier National Park Wilderness Permits (${GLACIER}) or ${FLOYD_COLLINS_LABEL}.`,
+        `${SMALL_COUNT_NOTICE} ${ISSUED_NOTICE} ${EARLY_ACCESS_NOTICE} ${windowNotice(`${NORTH_PINES_LABEL} and ${ADVANCED_LABEL}`)} No booking page is listed today for "Glacier National Park Wilderness Permits" (${GLACIER}) or ${FLOYD_COLLINS_LABEL}.`,
       );
     });
 
@@ -679,7 +691,7 @@ describe('recreation_get_booking_history of a campground nobody booked', () => {
     const { data, facility } = await readOne('quiet');
     expect(facility).toMatchObject({ name: 'Quiet Camp', found: true, reservations: [] });
     expect(data.notice).toBe(
-      'No bookings or applications are on record at Quiet Camp (quiet) for arrivals from 2024-10-01 to 2025-09-30.',
+      'No bookings or applications are on record at "Quiet Camp" (quiet) for arrivals from 2024-10-01 to 2025-09-30.',
     );
   });
 });

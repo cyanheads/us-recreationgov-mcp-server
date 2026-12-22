@@ -8,6 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   cleanText,
+  isPhrase,
   parseAmps,
   parseClearanceFt,
   parseDate,
@@ -23,6 +24,7 @@ import {
   parseMiles,
   parsePeople,
   parsePetsAllowed,
+  parsePhone,
   parsePoint,
   parseShade,
   parseSteps,
@@ -455,6 +457,7 @@ describe('tour values', () => {
     ['4', 4],
     ['.25', 0.25],
     ['0.75', 0.75],
+    ['3.', 3],
     ['0', 0],
     ['', null],
     ['.', null],
@@ -499,6 +502,56 @@ describe('export columns', () => {
     [undefined, null],
   ])('cleans the text %j to %j', (raw, text) => {
     expect(cleanText(raw)).toBe(text);
+  });
+});
+
+describe('isPhrase', () => {
+  it.each(['N', 'no', 'Yes', 'y.', '(none)', ' undefined ', '--', '', '!No!!'])(
+    'finds nothing said in %j',
+    (text) => {
+      expect(isPhrase(text)).toBe(false);
+    },
+  );
+
+  it.each(['No ramps', 'Yes, at the lodge', 'nope', 'yes no', '2'])('keeps %j', (text) => {
+    expect(isPhrase(text)).toBe(true);
+  });
+});
+
+describe('parsePhone', () => {
+  it('sets several numbers apart where the source has tags', () => {
+    expect(
+      parsePhone(
+        'Visitor Center: 555-555-0100 <p> Office: 555-555-0101<p> Store:<br/>555-555-0102</p>',
+      ),
+    ).toBe('Visitor Center: 555-555-0100; Office: 555-555-0101; Store:; 555-555-0102');
+    expect(parsePhone('<p>1111111111</p>')).toBeNull();
+  });
+
+  it.each([
+    '1111111111', // 95 areas on 2026-12-21, many of them national forests
+    '11111111111',
+    '111-111-1111',
+    '000-000-0000',
+    '(000) 000-0000',
+    '{}',
+    'TBD',
+    'none',
+    'N/A',
+    ' ',
+    undefined,
+  ])('reads %j as no number', (raw) => {
+    expect(parsePhone(raw)).toBeNull();
+  });
+
+  it.each([
+    '555-555-0100',
+    ' (555) 555-0100 ',
+    '555-555-CAMP',
+    '555-555-0100 ext. 5',
+    'No direct line, see park number',
+  ])('keeps %j as published', (raw) => {
+    expect(parsePhone(raw)).toBe(raw.trim());
   });
 });
 

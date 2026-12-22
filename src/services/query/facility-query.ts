@@ -22,7 +22,8 @@ import {
   facilityFields,
   readFacilityRows,
 } from './facility-fields.js';
-import { addFilter, type Finder, type PlaceInput, placeFilters } from './filters.js';
+import { describeUnknownFacilities, labelFacility } from './facility-ids.js';
+import { addListFilter, type Finder, type PlaceInput, placeFilters } from './filters.js';
 import { type FinderPage, readFinderPage } from './finder-page.js';
 import { joinNames } from './phrasing.js';
 import { present } from './present.js';
@@ -35,7 +36,7 @@ const FACILITY_FINDER: Finder = {
   place: 'facility',
   from: 'facility',
   scope: 'TRUE',
-  search: { table: 'facility_fts', weights: '10, 5, 3, 2, 1' },
+  search: 'facility_fts',
   page: { kind: 'facility', id: 'facility.id' },
 };
 
@@ -83,15 +84,7 @@ export function findFacilities(
 ): FinderPage & { facilities: TypedFacilityFields[] } {
   const { includeUnlisted, kinds, limit, offset } = search;
   const filters = placeFilters(directory.handle, search, 'facility');
-  if (kinds.length > 0) {
-    addFilter(
-      filters,
-      'kinds',
-      [...kinds],
-      'facility.kind IN (SELECT value FROM json_each(?))',
-      JSON.stringify(kinds),
-    );
-  }
+  if (kinds.length > 0) addListFilter(filters, 'kinds', 'facility.kind', kinds);
   const page = readFinderPage(directory, {
     filters,
     finder: FACILITY_FINDER,
@@ -207,7 +200,10 @@ export function getFacilities(
   return {
     facilities,
     notFound,
-    notices: [...describeUnknownFacilities(notFound), ...describeBarePermits(facilities)],
+    notices: [
+      ...describeUnknownFacilities(directory, notFound),
+      ...describeBarePermits(facilities),
+    ],
   };
 }
 
@@ -239,18 +235,6 @@ function readSiteSummaries(
 }
 
 // ── Notices ─────────────────────────────────────────────────────────────
-
-/** `Half Dome Permits (234652)`, as notices name a facility. */
-export const labelFacility = ({ facility_id: id, name }: { facility_id: string; name: string }) =>
-  `${name} (${id})`;
-
-/** Facility IDs the directory doesn't have, for every tool that takes them. */
-export const describeUnknownFacilities = (ids: readonly string[]): string[] =>
-  ids.length === 0
-    ? []
-    : [
-        `No facility has the ID ${joinNames(ids, 'or')}; recreation_find_facilities returns the IDs to pass.`,
-      ];
 
 /** Most permits list their entry points only on their own page. */
 function describeBarePermits(facilities: readonly FacilityRecord[]): string[] {

@@ -4,8 +4,12 @@
  * @module services/query/fts-query
  */
 
+import { foldPossessives } from '@/services/directory/schema.js';
+
 /** One required term. */
 export interface SearchTerm {
+  /** True for `campground`, which is in so many names that it doesn't tell one from another. */
+  isGeneric: boolean;
   /** The FTS5 expression it runs as. */
   match: string;
   /** As the caller wrote it. */
@@ -33,6 +37,8 @@ const STOP_WORDS: ReadonlySet<string> = new Set([
   'to',
 ]);
 
+const GENERIC_WORDS: ReadonlySet<string> = new Set(['campground', 'campgrounds', 'cg']);
+
 /** Spellings RIDB uses interchangeably. */
 const EQUIVALENTS: readonly (readonly string[])[] = [
   ['mt', 'mount'],
@@ -47,8 +53,8 @@ const EQUIVALENTS_BY_WORD: ReadonlyMap<string, readonly string[]> = new Map(
   EQUIVALENTS.flatMap((group) => group.map((word) => [word, group] as const)),
 );
 
-/** An FTS5 string. Punctuation inside splits as it did in the index: `Charon's` is `charon s`. */
-const phrase = (text: string) => `"${text.replaceAll('"', '""')}"`;
+/** An FTS5 string. Punctuation inside splits as it did in the index: `D'Alene` is `d alene`. */
+const phrase = (text: string) => `"${foldPossessives(text).replaceAll('"', '""')}"`;
 
 /** Letters and digits only, lower case, to look a term up in the tables above. */
 const wordOf = (term: string) => term.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
@@ -65,7 +71,11 @@ export function buildSearchQuery(text: string): SearchQuery | undefined {
   const meaningful = [...words].filter(([word]) => !STOP_WORDS.has(word));
   const terms = (meaningful.length > 0 ? meaningful : [...words]).map(([word, term]) => {
     const group = EQUIVALENTS_BY_WORD.get(word);
-    return { text: term, match: group ? `(${group.map(phrase).join(' OR ')})` : phrase(term) };
+    return {
+      text: term,
+      match: group ? `(${group.map(phrase).join(' OR ')})` : phrase(term),
+      isGeneric: GENERIC_WORDS.has(word),
+    };
   });
   return terms.length > 0
     ? { terms, match: terms.map(({ match }) => match).join(' AND ') }

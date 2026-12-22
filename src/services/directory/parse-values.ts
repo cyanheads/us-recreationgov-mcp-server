@@ -46,6 +46,27 @@ export function unlessNone(text: string | null): string | null {
   return text !== null && /^none$/i.test(text) ? null : text;
 }
 
+/** False for a yes/no, `none`, or `undefined` alone, which in a text field says nothing a person can use. */
+export function isPhrase(text: string): boolean {
+  return !/^\W*(?:(?:n|no|y|yes|none|undefined)\W*)?$/i.test(text);
+}
+
+/** A phone number as published, or null for what publishers type when they have none, such as `1111111111` or `TBD`. */
+export function parsePhone(raw: string | undefined): string | null {
+  // Some hold several numbers, with tags between them.
+  const text = unlessNone(
+    cleanText(
+      raw
+        ?.split(/<[^<>]*>/)
+        .flatMap((part) => part.trim() || [])
+        .join('; '),
+    ),
+  );
+  if (text === null || /^tbd$/i.test(text)) return null;
+  // Of its letters and digits, a number has more than one kind.
+  return new Set(text.match(/[\p{L}\p{N}]/gu)).size > 1 ? text : null;
+}
+
 /** Lower case, single spaces, straight apostrophes. Single spaces also keep the patterns below linear. */
 const fold = (raw: string | undefined) =>
   raw?.trim().toLowerCase().replace(/\s+/g, ' ').replaceAll('\u{2019}', "'");
@@ -258,7 +279,7 @@ export function parseSteps(raw: string | undefined): number | null {
 /** A tour's Distance (miles). A published 0 is kept. */
 export function parseMiles(raw: string | undefined): number | null {
   const text = raw?.trim();
-  return text && /^(?:\d+\.?\d*|\.\d+)$/.test(text) ? Number(text) : null;
+  return text && /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(text) ? Number(text) : null;
 }
 
 /** The export's `true`/`false` columns. */
@@ -290,7 +311,8 @@ export interface ContactEmail {
  * stored. A field holding several addresses, a URL, or `N/A` yields none.
  */
 export function parseEmail(raw: string | undefined): ContactEmail {
-  const text = raw?.trim().replace(/\.+$/, '') ?? '';
+  // Only the first of several dots starts a match, so a run of them is read once.
+  const text = raw?.trim().replace(/(?<!\.)\.+$/, '') ?? '';
   const match = /^[^\s@,;<>]+@([^\s@,;<>]+\.[a-z]{2,})$/i.exec(text);
   if (!match) return { email: null, withheld: false };
   const domain = (match[1] as string).toLowerCase();

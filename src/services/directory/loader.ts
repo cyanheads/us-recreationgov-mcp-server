@@ -14,22 +14,25 @@ import { htmlToMarkdown, mergeDescriptions, searchText } from './html-markdown.j
 import { insertInto } from './insert.js';
 import {
   cleanText,
+  isPhrase,
   parseDate,
   parseDurationMinutes,
   parseEffort,
   parseEmail,
   parseFlag,
   parseMiles,
+  parsePhone,
   parsePoint,
   parseSteps,
   unlessNone,
 } from './parse-values.js';
 import {
   createSearchIndexSql,
+  foldPossessives,
   INDEXES_SQL,
   SCHEMA_VERSION,
   SEARCH_INDEXES,
-  type SearchIndex,
+  type SearchTable,
   TABLES_SQL,
 } from './schema.js';
 import { writeSiteColumns } from './site-columns.js';
@@ -99,9 +102,6 @@ interface StateDecision {
   states: string[];
 }
 
-/** A yes/no, `none`, or `undefined` in FacilityAdaAccess says nothing a person can use. */
-const isPhrase = (text: string) => !/^\W*(?:n|no|y|yes|none|undefined)?\W*$/i.test(text);
-
 /**
  * Loads every table into an empty database, inside one transaction per phase.
  *
@@ -129,7 +129,9 @@ export async function loadDirectory(
   await options.pause();
   db.exec(INDEXES_SQL);
   db.exec('BEGIN');
-  for (const index of SEARCH_INDEXES) await fillSearchIndex(db, index, options.pause);
+  for (const table of Object.keys(SEARCH_INDEXES) as SearchTable[]) {
+    await fillSearchIndex(db, table, options.pause);
+  }
   db.exec('COMMIT');
   await options.pause();
   db.exec('ANALYZE');
@@ -142,29 +144,30 @@ const SEARCH_ROWS_PER_READ = 1_000;
 /** Creates one full-text table and feeds it, with descriptions reduced to their words. */
 async function fillSearchIndex(
   db: SqliteHandle,
-  index: SearchIndex,
+  table: SearchTable,
   pause: LoadOptions['pause'],
 ): Promise<void> {
-  db.exec(createSearchIndexSql(index));
-  const select = db.prepare<{ [column: string]: number | string | null; doc: number }>(
-    index.rowsSql,
-  );
-  const insert = insertInto(db, index.table, ['rowid', ...index.columns]);
+  const { columns, rowsSql } = SEARCH_INDEXES[table];
+  const names = Object.keys(columns);
+  db.exec(createSearchIndexSql(table));
+  const select = db.prepare<{ [column: string]: number | string | null; doc: number }>(rowsSql);
+  const insert = insertInto(db, table, ['rowid', ...names]);
   let last = 0;
   for (;;) {
     await pause();
     const rows = select.all(last, SEARCH_ROWS_PER_READ);
     if (rows.length === 0) break;
     for (const row of rows) {
-      const values = index.columns.map((column) => {
+      const values = names.map((column) => {
         const value = row[column] ?? null;
-        return column === 'description' && typeof value === 'string' ? searchText(value) : value;
+        if (typeof value !== 'string') return value;
+        return foldPossessives(column === 'description' ? searchText(value) : value);
       });
       insert([row.doc, ...values]);
       last = row.doc;
     }
   }
-  db.exec(`INSERT INTO ${index.table}(${index.table}) VALUES ('optimize')`);
+  db.exec(`INSERT INTO ${table}(${table}) VALUES ('optimize')`);
 }
 
 class DirectoryLoader {
@@ -334,7 +337,7 @@ class DirectoryLoader {
         JSON.stringify(states),
         source,
         unlessNone(cleanText(keywords)),
-        cleanText(phone),
+        parsePhone(phone),
         email,
         withheld,
         cleanText(stay),
@@ -412,7 +415,7 @@ class DirectoryLoader {
         parseFlag(reservable),
         unlessNone(cleanText(keywords)),
         (summary && pickByType(summary.cities)) ?? null,
-        cleanText(phone),
+        parsePhone(phone),
         email,
         withheld,
         cleanText(stay),

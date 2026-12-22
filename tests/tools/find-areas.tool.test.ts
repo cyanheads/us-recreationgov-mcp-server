@@ -284,7 +284,7 @@ describe('recreation_find_areas', () => {
       });
       const notice = await noticeOf(search(50));
       expect(notice).toContain(
-        'nearest area is Grand Mesa, Uncompahgre and Gunnison National Forest at 112.9 miles',
+        'nearest area is "Grand Mesa, Uncompahgre and Gunnison National Forest" at 112.9 miles',
       );
       const radius = Number(/near\.radius_miles: (\d+) reaches it/.exec(notice)?.[1]);
       expect(await ids(search(radius))).toEqual(['1052']);
@@ -366,8 +366,8 @@ describe('recreation_find_areas', () => {
   describe('errors', () => {
     it.each<[reason: string, input: Input, message: string]>([
       ['unknown_state', { state: 'Utha' }, 'Close matches: Utah (UT).'],
-      ['unknown_agency', { agency: 'Park Servise' }, 'National Park Service (NPS)'],
-      ['unknown_activity', { activity: 'kayakking' }, 'KAYAKING (100007)'],
+      ['unknown_agency', { agency: 'Park Servise' }, '"National Park Service" (NPS)'],
+      ['unknown_activity', { activity: 'kayakking' }, '"KAYAKING" (100007)'],
     ])('carry %s and its recovery', async (reason, input, message) => {
       const failure = await fail(findAreasTool, input);
       const recovery = recoveryOf(findAreasTool, reason);
@@ -481,6 +481,7 @@ describe('recreation_find_areas over made-up areas', () => {
         RecAreaEmail: 'someone@gmail.com',
       }),
       area('upright', 'Upright Columns'),
+      area('nameless', ''),
       area('second', 'Second Unplaced', { Keywords: 'upright' }),
       area('blank', 'Blank', {
         RecAreaDescription: '<p>N/A</p>',
@@ -530,6 +531,12 @@ describe('recreation_find_areas over made-up areas', () => {
     expect(await ids({ state: 'OR' })).toEqual(['upright']);
   });
 
+  it('come after every named area when they have no name', async () => {
+    const { data } = await find({ offset: 500, limit: 500 });
+    expect(data.areas.at(-1)).toMatchObject({ area_id: 'nameless', name: '(unnamed)' });
+    expect(data.areas.at(-2)?.name).toBe('Zz Twin');
+  });
+
   it('count facilities by kind, the most common first', async () => {
     const { area: upright, text } = await getOne('upright');
     expect(upright.facility_counts).toEqual({ permit: 1, venue: 2 });
@@ -552,7 +559,7 @@ describe('recreation_find_areas over made-up areas', () => {
     expect(text).toContain(String.raw`### Fork \| \*Dry\* \\ \[x\](https://example.org) \<b>`);
     expect(text).toContain(String.raw`**Stay limit:** 14 \*days\* \| 7`);
     expect(text).toContain('**States:** unknown');
-    expect(text).toContain('**Fees**\n\n$5 **cash**');
+    expect(text).toContain('**Fees**\n\n> $5 **cash**');
     expect(text).not.toContain('gmail');
   });
 

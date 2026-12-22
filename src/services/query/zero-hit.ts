@@ -6,16 +6,19 @@
  * @module services/query/zero-hit
  */
 
+import { UNNAMED } from '@/services/directory/campsite-loader.js';
 import type { Directory } from '@/services/directory/directory-store.js';
 import {
   type Candidate,
+  countSearchMatches,
   type Finder,
   filterNames,
   type PlaceFilters,
   readNames,
 } from './filters.js';
-import type { SearchQuery } from './fts-query.js';
+import type { SearchQuery, SearchTerm } from './fts-query.js';
 import { joinNames, plural, roundMiles } from './phrasing.js';
+import { respellQuery } from './spelling.js';
 
 /** What a finder's records are called. */
 export interface Noun {
@@ -69,25 +72,35 @@ function bestRemedy(
 /** Whole miles that reach a record: rounding up keeps the printed radius from missing it. */
 const reachingRadius = (miles: number) => Math.ceil(miles);
 
-/** What each term matches alone, among the finder's records. */
+/** What each term matches alone, among the finder's records, and another spelling for one that matches nothing. */
 function describeTerms(
-  { handle }: Directory,
-  { from, scope, search: { table: index }, table }: Finder,
+  directory: Directory,
+  finder: Finder,
   { terms }: SearchQuery,
   noun: Noun,
-): string {
-  const count = handle.prepare<{ n: number }>(
-    `SELECT count(*) AS n FROM ${from}
-     WHERE ${scope} AND ${table}.rowid IN (SELECT rowid FROM ${index} WHERE ${index} MATCH ?)`,
-  );
+): string[] {
   const checked = terms.slice(0, TERMS_CHECKED);
-  const counts = checked.map(
-    ({ match, text }, i) =>
-      `"${text}" matches ${i === 0 ? plural(count.get(match)?.n ?? 0, noun.one, noun.many) : (count.get(match)?.n ?? 0).toLocaleString('en-US')}`,
+  const matches = new Map(
+    checked.map((term) => [term, countSearchMatches(directory.handle, finder, term.match)]),
   );
+  const counts = [...matches].map(
+    ([{ text }, n], i) =>
+      `"${text}" matches ${i === 0 ? plural(n, noun.one, noun.many) : n.toLocaleString('en-US')}`,
+  );
+  const isUnmatched = (term: SearchTerm) => matches.get(term) === 0;
+  const respelled = terms.some(isUnmatched)
+    ? respellQuery(directory, finder, terms, isUnmatched)
+    : undefined;
   const scopeNote =
     terms.length > checked.length ? ` (the first ${checked.length} of ${terms.length} words)` : '';
-  return `Alone, ${joinNames(counts)}${scopeNote}.`;
+  return [
+    `Alone, ${joinNames(counts)}${scopeNote}.`,
+    ...(respelled
+      ? [
+          `Spelled "${respelled.text}", the query matches ${plural(respelled.count, noun.one, noun.many)}.`,
+        ]
+      : []),
+  ];
 }
 
 export interface ZeroHitContext {
@@ -158,7 +171,7 @@ export function describeZeroHit({
     sentences.push(`Dropping any one filter${near ? ' but near' : ''} still leaves none.`);
   }
   if (near) sentences.push(...describeNearest(nearest, nameOf, noun, names.length > 1));
-  if (search) sentences.push(describeTerms(directory, finder, search, noun));
+  if (search) sentences.push(...describeTerms(directory, finder, search, noun));
   return sentences;
 }
 
@@ -178,7 +191,7 @@ function describeNearest(
   ];
 }
 
-/** `3 unlisted campgrounds match, including A, B, and C.` Up to three are named. */
+/** `3 unlisted campgrounds match, including A, B, and C.` Up to three that have a name are given. */
 export function describeHidden(
   directory: Directory,
   finder: Finder,
@@ -186,14 +199,17 @@ export function describeHidden(
   noun: Noun,
 ): string[] {
   if (hidden.length === 0) return [];
-  const named = hidden.slice(0, 3);
   const names = readNames(
     directory,
     finder.table,
-    named.map(({ id }) => id),
+    hidden.map(({ id }) => id),
   );
+  const named = hidden
+    .flatMap(({ id }) => names.get(id) ?? [])
+    .filter((name) => !name.startsWith(UNNAMED))
+    .slice(0, 3);
   // Retired records often repeat a name.
-  const list = joinNames([...new Set(named.map(({ id }) => names.get(id) ?? id))]);
+  const list = joinNames([...new Set(named)]);
   const count = plural(
     hidden.length,
     `unlisted ${noun.one} matches`,
@@ -201,8 +217,13 @@ export function describeHidden(
   );
   const pages = hidden.length === 1 ? 'It has no page' : 'They have no page';
   return [
-    `${count}${hidden.length > named.length ? ', including ' : ': '}${list}. ${pages} today; repeat with include_unlisted: true.`,
+    `${count}${describeNames(list, hidden.length > named.length)}. ${pages} today; repeat with include_unlisted: true.`,
   ];
+}
+
+function describeNames(list: string, isPartial: boolean): string {
+  if (list === '') return ', but RIDB gives no name for any';
+  return `${isPartial ? ', including ' : ': '}${list}`;
 }
 
 /** How many matches an offset past the last one skipped. */

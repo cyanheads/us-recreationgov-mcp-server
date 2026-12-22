@@ -6,8 +6,8 @@
  * @module services/directory/directory-builder
  */
 
-import { randomUUID } from 'node:crypto';
-import { readdirSync, renameSync, rmSync, statSync } from 'node:fs';
+import { createHash, randomUUID } from 'node:crypto';
+import { readdirSync, renameSync, rmdirSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { McpError } from '@cyanheads/mcp-ts-core/errors';
 import { openSqliteHandle } from '@cyanheads/mcp-ts-core/mirror';
@@ -16,6 +16,10 @@ import type { ControlDb } from './control-db.js';
 import {
   type CurrentGeneration,
   currentFile,
+  isBuildLeftover,
+  isGenerationFile,
+  isOwnFile,
+  isVersionDir,
   syncFile,
   versionDir,
   writeCurrent,
@@ -68,6 +72,11 @@ const CORE_TABLES: ReadonlySet<ExportTable> = new Set([
   'Campsites',
 ]);
 const MAX_SHRINK = 0.2;
+/**
+ * About four times what the tables came to on 2026-12-21, so years of growth
+ * fit, and a directory built from it still fits on a small volume.
+ */
+const MAX_EXPORT_BYTES = 700_000_000;
 const HOW_TO_ACCEPT = 'If that is right, run us-recreationgov-build --accept-shrink.';
 
 /** What a build needs from outside. */
@@ -129,6 +138,7 @@ class DirectoryBuild {
     const { acceptShrink, control, exportUrl } = this.#options;
     const current = await findGeneration(this.#dir);
     this.#cleanUp(current);
+    await this.#removeOldVersions();
     const { rejection } = control.job('export');
     for (let restarts = 0; ; restarts++) {
       const head = await headExport(this.#deps, exportUrl, current?.etag, this.#lease.signal);
@@ -161,7 +171,7 @@ class DirectoryBuild {
   ): Promise<CurrentGeneration> {
     const { control, exportUrl } = this.#options;
     const { signal } = this.#lease;
-    const file = `directory-${head.etag.replace(/[^\w-]/g, '').slice(0, 8)}.db`;
+    const file = generationFile(head.etag);
     const partial = join(this.#dir, `${file}.partial-${randomUUID()}`);
     try {
       const remote = await RemoteExport.open(this.#deps, exportUrl, head, signal);
@@ -216,6 +226,10 @@ class DirectoryBuild {
         renameSync(partial, join(this.#dir, file));
         writeCurrent(this.#dir, generation);
       });
+      // Published means that a reader finds it, not only that it was written.
+      if ((await findGeneration(this.#dir))?.etag !== head.etag) {
+        throw buildFailure('index_corrupt', 'The finished directory can’t be opened by its name.');
+      }
       control.clearShrinks();
       return generation;
     } catch (error) {
@@ -256,32 +270,61 @@ class DirectoryBuild {
     const now = this.#deps.now();
     const isSettled = current && now - Date.parse(current.builtAt) >= REPLACED_GRACE_MS;
     for (const name of readdirSync(this.#dir)) {
-      const isLeftover =
-        /^directory-.*\.db\.partial-/.test(name) ||
-        /^current\.json\.\d+\.tmp$/.test(name) ||
-        (isSettled && /^directory-.*\.db$/.test(name) && name !== current.file);
-      if (isLeftover) this.#delete(join(this.#dir, name));
+      const isReplaced = isSettled && isGenerationFile(name) && name !== current.file;
+      if (!isBuildLeftover(name) && !isReplaced) continue;
+      const path = join(this.#dir, name);
+      try {
+        rmSync(path, { force: true });
+      } catch (error) {
+        this.#logKept(path, error);
+      }
     }
+  }
+
+  /**
+   * Deletes what this server wrote for another schema version once nothing has
+   * been published there for a while, and the folder when that leaves it empty.
+   * The mirror directory may be one the operator also uses for something else.
+   */
+  async #removeOldVersions(): Promise<void> {
     const { mirrorDir } = this.#options;
     for (const entry of readdirSync(mirrorDir, { withFileTypes: true })) {
       const folder = join(mirrorDir, entry.name);
       if (!entry.isDirectory() || !/^v\d+$/.test(entry.name) || folder === this.#dir) continue;
-      const pointer = statSync(currentFile(folder), { throwIfNoEntry: false });
-      if (pointer && now - pointer.mtimeMs > OLD_VERSION_AGE_MS) this.#delete(folder);
+      const pointer = currentFile(folder);
+      try {
+        const publishedAt = statSync(pointer, { throwIfNoEntry: false })?.mtimeMs;
+        if (publishedAt === undefined) continue;
+        if (this.#deps.now() - publishedAt <= OLD_VERSION_AGE_MS) continue;
+        if (!(await isVersionDir(folder))) continue;
+        for (const name of readdirSync(folder)) {
+          if (isOwnFile(name) && join(folder, name) !== pointer) rmSync(join(folder, name));
+        }
+        // Last, so that a folder with a file that couldn't be deleted is recognized next time.
+        rmSync(pointer);
+        rmdirSync(folder);
+      } catch (error) {
+        this.#logKept(folder, error);
+      }
     }
   }
 
-  #delete(path: string): void {
-    try {
-      rmSync(path, { force: true, recursive: true });
-    } catch (error) {
-      // Windows refuses while a reader has the file open; the next build tries again.
-      this.#deps.log('debug', 'A leftover could not be deleted.', {
-        path,
-        reason: describeFailure(error),
-      });
-    }
+  /** Something else is in the folder, or a reader has a file open on Windows. The next build tries again. */
+  #logKept(path: string, error: unknown): void {
+    this.#deps.log('debug', 'A leftover could not be deleted.', {
+      path,
+      reason: describeFailure(error),
+    });
   }
+}
+
+/**
+ * The name for an export's directory: the start of its ETag, or of the ETag's
+ * hash when it holds nothing a file name can.
+ */
+function generationFile(etag: string): string {
+  const tag = etag.replace(/[^\w-]/g, '') || createHash('sha256').update(etag).digest('hex');
+  return `directory-${tag.slice(0, 8)}.db`;
 }
 
 /** The rejection for the first core table that lost more than {@link MAX_SHRINK} of its rows, or other table that lost all. */
@@ -316,8 +359,9 @@ function findGap(
   return;
 }
 
+/** The members a build reads. Rejects an export that lacks one, or in which they are far too large. */
 function findMembers(remote: RemoteExport): Map<ExportTable, ZipEntry> {
-  return new Map(
+  const members = new Map(
     EXPORT_TABLE_NAMES.map((table) => {
       const entry = remote.find(memberName(table));
       if (!entry) {
@@ -326,6 +370,14 @@ function findMembers(remote: RemoteExport): Map<ExportTable, ZipEntry> {
       return [table, entry];
     }),
   );
+  const bytes = [...members.values()].reduce((sum, entry) => sum + remote.bytesToRead(entry), 0);
+  if (bytes > MAX_EXPORT_BYTES) {
+    throw exportRejected(
+      'too_large',
+      `The tables to read come to ${Math.ceil(bytes / 1e6)} MB, and this server reads at most ${MAX_EXPORT_BYTES / 1e6}. The export of 2026-12-21 held 171.`,
+    );
+  }
+  return members;
 }
 
 /** Writes how far the build is to `control.db`, at most once a second. */

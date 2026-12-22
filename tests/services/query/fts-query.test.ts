@@ -15,7 +15,9 @@ describe('buildSearchQuery', () => {
   it.each([
     ['one word', 'Yosemite', '"Yosemite"'],
     ['every word, all required', 'Upper  Pines\tcamp', '"Upper" AND "Pines" AND "camp"'],
-    ['an apostrophe inside its term', "Charon's", `"Charon's"`],
+    ['an apostrophe inside its term', "Coeur d'Alene", `"Coeur" AND "d'Alene"`],
+    ['a possessive without its apostrophe', "Devil's Garden", '"Devils" AND "Garden"'],
+    ['a curly possessive', 'Devil\u{2019}s Garden', '"Devils" AND "Garden"'],
     ['a quotation mark, doubled', 'say"hi', '"say""hi"'],
     [
       'FTS5 operators as words',
@@ -56,8 +58,8 @@ describe('buildSearchQuery', () => {
     expect(buildSearchQuery('Mt. Whitney')).toEqual({
       match: '("mt" OR "mount") AND "Whitney"',
       terms: [
-        { text: 'Mt.', match: '("mt" OR "mount")' },
-        { text: 'Whitney', match: '"Whitney"' },
+        { text: 'Mt.', match: '("mt" OR "mount")', isGeneric: false },
+        { text: 'Whitney', match: '"Whitney"', isGeneric: false },
       ],
     });
   });

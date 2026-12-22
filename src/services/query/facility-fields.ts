@@ -54,8 +54,7 @@ export function facilityFields(
   row: FacilityListRow,
   distanceMiles?: number,
 ): FacilityFields {
-  const reservable = row.reservable === 1;
-  const page = facilityPage(directory, { id: row.id, kind: row.kind, reservable });
+  const page = facilityPage(directory, row);
   return present({
     facility_id: row.id,
     name: row.name,
@@ -70,7 +69,7 @@ export function facilityFields(
     longitude: row.lon,
     coordinates_source: row.coord_source,
     distance_miles: distanceMiles === undefined ? null : roundMiles(distanceMiles),
-    reservable,
+    reservable: row.reservable === 1,
     listed: page.listed,
     booking_url: page.url,
     bookings_fy: totalBookings(row.id),

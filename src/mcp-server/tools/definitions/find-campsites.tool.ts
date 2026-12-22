@@ -18,7 +18,7 @@ import {
   finderTrailer,
 } from './_enrichment.js';
 import { applyLimit, limitSchema, nextOffsetSchema, offsetSchema } from './_page-limit.js';
-import { facts, link, pageLine, record, renderText } from './_render.js';
+import { facts, pageLine, pageLink, record, renderText } from './_render.js';
 import {
   choice,
   choiceList,
@@ -26,7 +26,7 @@ import {
   optionalText,
   SITE_USAGES,
   siteFilterInputs,
-  toRig,
+  toSiteCriteria,
 } from './_shared-schemas.js';
 
 const campsiteSchema = z
@@ -205,7 +205,7 @@ export const findCampsitesTool = tool('recreation_find_campsites', {
   ],
 
   async handler(input, ctx) {
-    const rig = toRig(input.rig);
+    const sites = toSiteCriteria(input);
     const { limit, notices } = applyLimit(ctx, input.limit);
     using directory = await getDirectory(ctx.signal);
     const page = findCampsites(directory, {
@@ -215,16 +215,7 @@ export const findCampsitesTool = tool('recreation_find_campsites', {
       include: input.include,
       limit,
       offset: input.offset,
-      sites: {
-        rig,
-        hookups: input.hookups,
-        minAmps: input.min_amps,
-        siteTypes: input.site_types,
-        minPeople: input.min_people,
-        accessible: input.accessible,
-        petsAllowed: input.pets_allowed,
-        usage: input.usage,
-      },
+      sites,
     });
     ctx.enrich({ applied_filters: page.applied });
     enrichDirectory(ctx, directory, [...page.notices, ...notices]);
@@ -298,10 +289,7 @@ function siteLines(site: z.output<typeof campsiteSchema>): string[] {
       ['Accessible basis', site.accessible_basis],
       ['Latitude', site.latitude],
       ['Longitude', site.longitude],
-      [
-        'Booking page',
-        site.booking_url === undefined ? undefined : link(site.booking_url, site.booking_url),
-      ],
+      ['Booking page', pageLink(site.booking_url)],
     ),
     site.equipment
       ? `**Equipment:** ${renderText(

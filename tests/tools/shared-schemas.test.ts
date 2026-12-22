@@ -5,7 +5,7 @@
  * @module tests/tools/shared-schemas.test
  */
 
-import { z } from '@cyanheads/mcp-ts-core';
+import { type AnyToolDefinition, z } from '@cyanheads/mcp-ts-core';
 import { describe, expect, it } from 'vitest';
 import {
   choice,
@@ -20,8 +20,9 @@ import {
 } from '@/mcp-server/tools/definitions/_shared-schemas.js';
 import { findCampgroundsTool } from '@/mcp-server/tools/definitions/find-campgrounds.tool.js';
 import { findCampsitesTool } from '@/mcp-server/tools/definitions/find-campsites.tool.js';
+import { allToolDefinitions } from '@/mcp-server/tools/definitions/index.js';
 import { listReferenceTool } from '@/mcp-server/tools/definitions/list-reference.tool.js';
-import { call, useDirectory } from './harness.js';
+import { call, fail, useDirectory } from './harness.js';
 
 const accepts = (schema: z.ZodType, value: unknown) => schema.safeParse(value).success;
 
@@ -254,5 +255,59 @@ describe('what a client is told', () => {
     expect(properties.offset).toMatchObject({ type: 'integer', minimum: 0, default: 0 });
     expect(properties.min_people).toMatchObject({ type: 'integer', minimum: 1 });
     expect(published(listReferenceTool.input).properties.limit).toMatchObject({ default: 100 });
+  });
+
+  it('publishes a length for all text and every ID', () => {
+    const lengths = (node: unknown): unknown[] => {
+      if (typeof node !== 'object' || node === null) return [];
+      const { enum: choices, maxLength, type } = node as Record<string, unknown>;
+      return [
+        ...(type === 'string' && choices === undefined ? [maxLength] : []),
+        ...Object.values(node).flatMap(lengths),
+      ];
+    };
+    const byTool = allToolDefinitions.map(({ input, name }): [string, unknown[]] => [
+      name,
+      lengths(published(input).properties),
+    ]);
+    expect(Object.fromEntries(byTool)).toEqual({
+      recreation_find_campgrounds: [200, 200, 200, 64, 200],
+      recreation_find_campsites: [64, 200],
+      recreation_find_facilities: [200, 200, 200, 64, 200],
+      recreation_get_facilities: [64],
+      recreation_find_permit_entries: [64, 200, 200],
+      recreation_find_tours: [200, 200, 64, 64, 200],
+      recreation_find_areas: [200, 64, 200, 200, 200],
+      recreation_get_booking_history: [64],
+      recreation_list_reference: [200],
+    });
+  });
+});
+
+describe('text that is too long', () => {
+  useDirectory();
+  const LONG = 'pine '.repeat(200_000);
+
+  it.each<[tool: AnyToolDefinition, input: Record<string, unknown>]>([
+    [findCampgroundsTool, { query: LONG }],
+    [findCampgroundsTool, { state: LONG }],
+    [findCampgroundsTool, { agency: LONG }],
+    [findCampgroundsTool, { activity: LONG }],
+    [findCampgroundsTool, { area_id: LONG }],
+    [findCampsitesTool, { facility_ids: ['10207636'], loop: LONG }],
+    [findCampsitesTool, { facility_ids: [LONG] }],
+    [listReferenceTool, { topic: 'attributes', filter: LONG }],
+  ])('is refused before anything is searched, and not sent back: %o', async (tool, input) => {
+    const { data, text } = await fail(tool, input);
+    expect(data.reason).toBe('invalid_arguments');
+    expect(text.length).toBeLessThan(500);
+  });
+
+  it('is counted after the blanks around it are gone', async () => {
+    const { data } = await call(findCampgroundsTool, {
+      query: `${' '.repeat(300)}look rock${' '.repeat(300)}`,
+    });
+    expect(data.applied_filters?.query).toBe('look rock');
+    expect(data.campgrounds[0]?.facility_id).toBe('10207636');
   });
 });

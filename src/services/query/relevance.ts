@@ -1,0 +1,51 @@
+/**
+ * @fileoverview The order of a text search. `bm25()` alone puts a place someone
+ * named below others, because it counts a long description against a record. So
+ * these come first, in turn:
+ *
+ * 1. more of the words in the record's name and its place's name together;
+ * 2. more of the words in its own name;
+ * 3. of names that hold any, the one with the fewest words, so that a
+ *    campground precedes its group camp and its picnic shelter.
+ *
+ * `bm25()` orders the rest, which is every record when no name holds a word.
+ * @module services/query/relevance
+ */
+
+import type { SqlValue } from '@cyanheads/mcp-ts-core/mirror';
+import { rankSql, SEARCH_INDEXES, type SearchTable } from '@/services/directory/schema.js';
+import type { SearchQuery } from './fts-query.js';
+
+/** SQL that keeps a query's matches, and orders them. */
+export interface Relevance {
+  /** Goes after the finder's own joins, and takes {@link params}. */
+  joins: string;
+  orderBy: string;
+  params: readonly SqlValue[];
+}
+
+/** How many of a list of FTS5 expressions each record matches. */
+const joinCounts = (alias: string, search: SearchTable, table: string) => `
+  LEFT JOIN (SELECT ${search}.rowid AS doc, COUNT(*) AS words
+    FROM json_each(?) AS term CROSS JOIN ${search}
+    WHERE ${search} MATCH term.value GROUP BY doc) AS ${alias} ON ${alias}.doc = ${table}.rowid`;
+
+/** @param table The table the index is of, whose `name` is compared. */
+export function relevanceOf(search: SearchTable, table: string, query: SearchQuery): Relevance {
+  const telling = query.terms.filter(({ isGeneric }) => !isGeneric);
+  const terms = telling.length > 0 ? telling : query.terms;
+  const within = (columns: readonly string[]) =>
+    JSON.stringify(terms.map(({ match }) => `{${columns.join(' ')}} : (${match})`));
+  const name = `TRIM(${table}.name)`;
+  const nameWords = `LENGTH(${name}) - LENGTH(REPLACE(${name}, ' ', '')) - (${name} LIKE '%campground%')`;
+  return {
+    joins: `
+  JOIN (SELECT rowid AS doc, ${rankSql(search)} AS rank
+    FROM ${search} WHERE ${search} MATCH ?) AS hit ON hit.doc = ${table}.rowid
+  ${joinCounts('placed', search, table)}
+  ${joinCounts('named', search, table)}`,
+    params: [query.match, within(SEARCH_INDEXES[search].placeColumns), within(['name'])],
+    orderBy: `COALESCE(placed.words, 0) DESC, COALESCE(named.words, 0) DESC,
+      CASE WHEN named.words > 0 THEN ${nameWords} END, hit.rank, ${table}.id`,
+  };
+}

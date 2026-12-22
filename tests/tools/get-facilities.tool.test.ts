@@ -167,11 +167,28 @@ describe('recreation_get_facilities', () => {
     expect(text).toContain('**Found:** 3 · **Not found:** nope, nada');
   });
 
-  it('doesn’t take an area’s or a tour’s ID for a facility’s', async () => {
+  it('says what an ID that names no facility names instead', async () => {
     // 1092 is Coconino National Forest and 106 the Frozen Niagara tour.
     const { data } = await get(['1092', '106']);
     expect(data).toMatchObject({ facilities: [], not_found: ['1092', '106'] });
-    expect(data.notice).toContain('No facility has the ID 1092 or 106;');
+    expect(data.notice).toBe(
+      'No facility has the ID 1092 or 106; recreation_find_facilities returns the IDs to pass. 1092 is an area_id. 106 is a tour_id (facility 234640).',
+    );
+    // Colchuck Zone, an entry of the Enchantments permit, and a site at Upper Pines.
+    const others = await get(['29', '100']);
+    expect(others.data.notice).toContain('29 is an entry_id (facility 233273)');
+    expect(others.data.notice).toContain(
+      '100 is a tour_id (facility 234640) and a campsite_id (facility 232447).',
+    );
+  });
+
+  it('sends a facility the export lacks to the history that has it', async () => {
+    // A vehicle permit with bookings and a page, and no row of its own.
+    const { data } = await get(['250848', '249978', 'nope']);
+    expect(data.not_found).toEqual(['250848', '249978', 'nope']);
+    expect(data.notice).toBe(
+      "RIDB's export has no record of 250848 or 249978; recreation_get_booking_history still answers for them. No facility has the ID nope; recreation_find_facilities returns the IDs to pass.",
+    );
   });
 
   it('says nothing was missing when nothing was', async () => {
@@ -244,7 +261,7 @@ describe('recreation_get_facilities', () => {
   it('says where a permit’s entry points are when RIDB has none, one and many', async () => {
     const one = (await get(['445863', '233273'])).data.notice;
     expect(one).toBe(
-      'RIDB publishes no entry points for Enchantment Permit Area Daily Lottery (445863); its booking_url lists them.',
+      'RIDB publishes no entry points for "Enchantment Permit Area Daily Lottery" (445863); its booking_url lists them.',
     );
     // The page it points to is on the record.
     expect((await getOne('445863')).facility.booking_url).toBe(
@@ -412,7 +429,7 @@ describe('recreation_get_facilities over text that looks like markup', () => {
 
   it('names two permits without entries, and the name of one that has a line break', async () => {
     expect((await get(['host', 'second'])).data.notice).toBe(
-      'RIDB publishes no entry points for Host_Camp *new*\nLoop (host) and Second Permit (second); their booking_url pages list them.',
+      'RIDB publishes no entry points for "Host_Camp *new* Loop" (host) and "Second Permit" (second); their booking_url pages list them.',
     );
   });
 });

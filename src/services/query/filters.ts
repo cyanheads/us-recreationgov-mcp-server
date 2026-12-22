@@ -11,10 +11,12 @@ import type { SqlValue } from '@cyanheads/mcp-ts-core/mirror';
 import { UNNAMED } from '@/services/directory/campsite-loader.js';
 import type { Directory } from '@/services/directory/directory-store.js';
 import type { ReadHandle } from '@/services/directory/read-only-handle.js';
+import type { SearchTable } from '@/services/directory/schema.js';
 import { parseState, STATES, type StateCode } from '@/services/directory/state-locator.js';
 import type { ActivityRow, AgencyRow, ListedKind, SqlBoolean } from '@/services/directory/types.js';
 import { buildSearchQuery, type SearchQuery } from './fts-query.js';
-import { joinNames } from './phrasing.js';
+import { joinNames, quoteName } from './phrasing.js';
+import { relevanceOf } from './relevance.js';
 
 // ── What the caller wrote ───────────────────────────────────────────────
 
@@ -125,7 +127,7 @@ export function resolveAgency(handle: ReadHandle, text: string): string {
   const close = suggest(
     text,
     agencies.map(({ abbreviation, name }) => ({
-      label: `${name} (${abbreviation})`,
+      label: `${quoteName(name)} (${abbreviation})`,
       spellings: [abbreviation, name],
     })),
   );
@@ -145,7 +147,7 @@ export function resolveActivity(
   if (match) return match;
   const close = suggest(
     text,
-    activities.map(({ id, name }) => ({ label: `${name} (${id})`, spellings: [name] })),
+    activities.map(({ id, name }) => ({ label: `${quoteName(name)} (${id})`, spellings: [name] })),
   );
   throw validationError(`No activity is named "${text}".${close}`, { reason: 'unknown_activity' });
 }
@@ -185,10 +187,7 @@ const AREA_SQL = {
   activity: 'area.id IN (SELECT entity_id FROM entity_activity WHERE activity_id = ?)',
 };
 
-/**
- * Adds one condition with one bound value. A list goes in as a JSON array and is
- * read back with `json_each(?)`.
- */
+/** Adds one condition with one bound value. */
 export function addFilter(
   filters: PlaceFilters,
   name: string,
@@ -198,6 +197,17 @@ export function addFilter(
 ): void {
   filters.applied[name] = applied;
   filters.sql.push({ name, sql, params: [value] });
+}
+
+/** Adds the condition that `column` holds one of `values`, bound as one JSON array. */
+export function addListFilter(
+  filters: PlaceFilters,
+  name: string,
+  column: string,
+  values: readonly string[],
+): void {
+  const sql = `${column} IN (SELECT value FROM json_each(?))`;
+  addFilter(filters, name, [...values], sql, JSON.stringify(values));
 }
 
 /**
@@ -255,7 +265,7 @@ export interface Finder {
   place: 'area' | 'facility';
   /** The records it covers whatever the caller asks, as SQL. */
   scope: string;
-  search: { table: string; weights: string };
+  search: SearchTable;
   table: 'area' | 'facility' | 'permit_entry' | 'tour';
 }
 
@@ -301,6 +311,17 @@ export function distanceMiles(from: Near, lat: number, lon: number): number {
   const dLon = Math.sin(((lon - from.longitude) * radians) / 2);
   const h = dLat * dLat + Math.cos(from.latitude * radians) * Math.cos(lat * radians) * dLon * dLon;
   return 2 * EARTH_RADIUS_MILES * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+/** A finder's condition that a record matches the FTS5 query bound to it. */
+const searchSql = ({ search, table }: Finder) =>
+  `${table}.rowid IN (SELECT rowid FROM ${search} WHERE ${search} MATCH ?)`;
+
+/** How many records the finder covers match an FTS5 query, whatever the filters say. */
+export function countSearchMatches(handle: ReadHandle, finder: Finder, match: string): number {
+  const { from, scope } = finder;
+  const sql = `SELECT count(*) AS n FROM ${from} WHERE ${scope} AND ${searchSql(finder)}`;
+  return handle.prepare<{ n: number }>(sql).get(match)?.n ?? 0;
 }
 
 const candidateColumns = ({ page, place, table }: Finder, failedSql: string) =>
@@ -358,12 +379,13 @@ export function readCandidates(
   const conditions = [scope, ...filters.sql.map(({ sql }) => sql)];
   const params: SqlValue[] = filters.sql.flatMap(({ params: values }) => values);
   let source = from;
-  let order = `ORDER BY ${table}.name COLLATE NOCASE, ${table}.id`;
+  // Records RIDB left unnamed come last; by their placeholder they would come first.
+  let order = `ORDER BY ${table}.name = '${UNNAMED}', ${table}.name COLLATE NOCASE, ${table}.id`;
   if (filters.search) {
-    source += ` JOIN (SELECT rowid AS doc, bm25(${search.table}, ${search.weights}) AS rank
-      FROM ${search.table} WHERE ${search.table} MATCH ?) AS hit ON hit.doc = ${table}.rowid`;
-    params.unshift(filters.search.match);
-    order = `ORDER BY hit.rank, ${table}.id`;
+    const { joins, orderBy, params: searchParams } = relevanceOf(search, table, filters.search);
+    source += joins;
+    params.unshift(...searchParams);
+    order = `ORDER BY ${orderBy}`;
   }
   if (near) {
     const degrees = near.radius_miles / MILES_PER_DEGREE;
@@ -401,15 +423,11 @@ export function readNearMisses(
   filters: PlaceFilters,
   { includeUnlisted }: { includeUnlisted: boolean },
 ): Candidate[] {
-  const { from, scope, search, table } = finder;
+  const { from, scope } = finder;
   const { near } = filters;
   const conditions = [...filters.sql];
   if (filters.search) {
-    conditions.push({
-      name: 'query',
-      sql: `${table}.rowid IN (SELECT rowid FROM ${search.table} WHERE ${search.table} MATCH ?)`,
-      params: [filters.search.match],
-    });
+    conditions.push({ name: 'query', sql: searchSql(finder), params: [filters.search.match] });
   }
   const failed = conditions.map(({ sql }, bit) => `CASE WHEN ${sql} THEN 0 ELSE ${1 << bit} END`);
   const nearBit = 1 << conditions.length;
@@ -438,7 +456,7 @@ export function sortOut<T extends Candidate>(candidates: readonly T[]) {
   };
 }
 
-/** Names by ID, for the few records a notice names. One RIDB left unnamed keeps its ID. */
+/** Quoted names by ID, for the few records a notice names. One RIDB left unnamed has its ID instead. */
 export function readNames(
   { handle }: Directory,
   table: Finder['table'],
@@ -449,5 +467,7 @@ export function readNames(
       `SELECT id, name FROM ${table} WHERE id IN (SELECT value FROM json_each(?))`,
     )
     .all(JSON.stringify(ids));
-  return new Map(rows.map(({ id, name }) => [id, name === UNNAMED ? `${name} ${id}` : name]));
+  return new Map(
+    rows.map(({ id, name }) => [id, name === UNNAMED ? `${name} ${id}` : quoteName(name)]),
+  );
 }

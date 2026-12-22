@@ -245,6 +245,58 @@ describe('a field over 256 KB', () => {
   });
 });
 
+describe('size', () => {
+  const target = `https://a.example/${'a'.repeat(5_000)}`;
+
+  it.each([
+    ['a table with one wide row', `<table><tr>${'<td>x'.repeat(8000)}${'<tr><td>x'.repeat(4000)}`],
+    [
+      'many tables with one wide row',
+      `<table><tr>${'<td>x'.repeat(200)}${'<tr><td>x'.repeat(100)}</table>`.repeat(100),
+    ],
+    ['a table of rows without a cell tag', `<table>${'<tr>x'.repeat(50_000)}`],
+    ['paragraphs in one link', `<a href="${target}">${'<p>x'.repeat(5_000)}`],
+    ['line breaks in one link', `<a href="${target}">${'<br>x'.repeat(5_000)}`],
+    ['a table in one link', `<table><a href="${target}">${'<tr><td>x<td>x'.repeat(2_000)}`],
+    ['lines in nested quotes', `${'<blockquote>'.repeat(32)}${'x\n'.repeat(50_000)}`],
+    ['paragraphs in nested lists', `${'<ol><li>'.repeat(16)}${'<p>x'.repeat(50_000)}`],
+    ['bold lines', `<b><i>${'x\n'.repeat(50_000)}`],
+    ['escaped characters', `x${'*\n'.repeat(50_000)}`],
+  ])('of the Markdown stays in proportion to %s', (_what, html) => {
+    const markdown = htmlToMarkdown(html) ?? '';
+    expect(markdown.length).toBeLessThan(8 * html.length);
+    const words = (text: string) => text.match(/\bx\b/g)?.length;
+    expect(words(markdown)).toBe(words(html));
+  });
+
+  it('turns a table into lines when padding its rows would be most of it', () => {
+    const row = '<tr><td>North</td></tr>';
+    const wide = `<tr>${'<td>Loop</td>'.repeat(60)}</tr>`;
+    const html = `<h2>Sites</h2><table>${wide}${row.repeat(60)}</table><p>Open <b>daily</b>.</p>`;
+    expect(htmlToMarkdown(html)).toBe(
+      [
+        '## Sites',
+        ...Array.from({ length: 60 }, () => 'Loop'),
+        ...Array.from({ length: 60 }, () => 'North'),
+        'Open **daily**.',
+      ].join('\n\n'),
+    );
+  });
+
+  it('ends lists that would indent most of the text, and starts the next one afresh', () => {
+    const lines = Array.from({ length: 400 }, () => 'x');
+    const open = '<ul><li>'.repeat(16);
+    const html = `${open}${lines.join('<br>')}<p>y</p>${'</li></ul>'.repeat(16)}<ul><li>Water</li></ul>`;
+    expect(htmlToMarkdown(html)).toBe(`${lines.join('  \n')}\n\ny\n\n- Water`);
+  });
+
+  it('links each of a few paragraphs in one link', () => {
+    expect(
+      htmlToMarkdown('<a href="https://x.example/map"><p>North loop</p><p>South loop</p></a>'),
+    ).toBe('[North loop](https://x.example/map)\n\n[South loop](https://x.example/map)');
+  });
+});
+
 describe('cost', () => {
   /** CPU this process spent, in microseconds, so a busy machine doesn't count. */
   function cpuMicros(run: () => void): number {

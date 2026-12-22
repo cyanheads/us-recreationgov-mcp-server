@@ -86,9 +86,19 @@ describe('pointer files', () => {
   });
 
   it('survive a writer that fails, which leaves nothing behind', async () => {
+    writeListed(dir, listed);
+    const unwritable = { ...listed, files: 1n } as unknown as ListedPages;
+    expect(() => writeListed(dir, unwritable)).toThrow(TypeError);
+    expect(await readListed(dir)).toEqual(listed);
+    expect(readdirSync(dir)).toEqual(['listed.json']);
+  });
+
+  it.each([
+    ['a file its reader would refuse', { file: 'directory-.db' }],
+    ['a date its reader would refuse', { exportDate: '+010000-01-01' }],
+  ])('are not replaced by one that names %s', async (_what, change) => {
     writeCurrent(dir, current);
-    const unwritable = { ...current, counts: 1n } as unknown as CurrentGeneration;
-    expect(() => writeCurrent(dir, unwritable)).toThrow(TypeError);
+    expect(() => writeCurrent(dir, { ...current, ...change })).toThrow();
     expect(await readCurrent(dir)).toEqual(current);
     expect(readdirSync(dir)).toEqual(['current.json']);
   });

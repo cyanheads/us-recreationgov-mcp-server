@@ -18,7 +18,7 @@ import {
   type NearMiss,
   type ZeroHitContext,
 } from '@/services/query/zero-hit.js';
-import { useDirectory } from '../../tools/harness.js';
+import { addCampgrounds, useDirectory } from '../../tools/harness.js';
 
 const NOUN = { one: 'campground', many: 'campgrounds' };
 const FINDER: Finder = {
@@ -26,10 +26,11 @@ const FINDER: Finder = {
   place: 'facility',
   from: 'facility',
   scope: "facility.kind = 'campground'",
-  search: { table: 'facility_fts', weights: '10, 5, 3, 2, 1' },
+  search: 'facility_fts',
 };
 const PINEGROVE = '232147';
 const LOOK_ROCK = '10207636';
+const UPPER_PINES = '232447';
 const NEAR = { latitude: 35, longitude: -111, radius_miles: 50 };
 
 const candidate = (id: string, fields: Partial<Candidate> = {}): Candidate => ({
@@ -105,7 +106,7 @@ describe('describeZeroHit', () => {
     });
     // Three come back without near, but the radius says more.
     expect(text).toBe(
-      'No campground matched. Without state, 1 matches; the nearest is x at 20 miles. With every filter kept, the nearest campground is PINEGROVE at 60 miles; near.radius_miles: 61 reaches it.',
+      'No campground matched. Without state, 1 matches; the nearest is x at 20 miles. With every filter kept, the nearest campground is "PINEGROVE" at 60 miles; near.radius_miles: 61 reaches it.',
     );
   });
 
@@ -117,7 +118,7 @@ describe('describeZeroHit', () => {
       'No campground matched. Dropping any one filter but near still leaves none. No wider radius finds one that passes the other filters.',
     );
     expect(await explain({ near: NEAR, names: ['near'], misses: [miss(PINEGROVE, [0], 75)] })).toBe(
-      'No campground matched. The nearest campground is PINEGROVE at 75 miles; near.radius_miles: 75 reaches it.',
+      'No campground matched. The nearest campground is "PINEGROVE" at 75 miles; near.radius_miles: 75 reaches it.',
     );
   });
 
@@ -167,7 +168,12 @@ describe('describeZeroHit', () => {
 });
 
 describe('describeHidden', () => {
-  useDirectory();
+  useDirectory(
+    addCampgrounds([
+      { id: 'nameless', name: '' },
+      { id: 'blank', name: '' },
+    ]),
+  );
   const hidden = async (...ids: string[]) => {
     using directory: Directory = await getDirectory(new AbortController().signal);
     return describeHidden(
@@ -178,14 +184,20 @@ describe('describeHidden', () => {
     ).join(' ');
   };
 
-  it('names up to three, each name once, and an unknown record by its ID', async () => {
+  it('names up to three, each name once, and leaves out those without one', async () => {
     expect(await hidden()).toBe('');
-    expect(await hidden(PINEGROVE)).toMatch(/^1 unlisted campground matches: PINEGROVE\. It has/);
-    expect(await hidden('gone', LOOK_ROCK)).toMatch(
-      /^2 unlisted campgrounds match: gone and Look Rock Campground\. They have/,
+    expect(await hidden(PINEGROVE)).toMatch(/^1 unlisted campground matches: "PINEGROVE"\. It has/);
+    expect(await hidden(PINEGROVE, LOOK_ROCK)).toMatch(
+      /^2 unlisted campgrounds match: "PINEGROVE" and "Look Rock Campground"\. They have/,
     );
-    expect(await hidden(PINEGROVE, PINEGROVE, 'c', 'd')).toMatch(
-      /^4 unlisted campgrounds match, including PINEGROVE and c\. They have/,
+    expect(await hidden(PINEGROVE, PINEGROVE, 'nameless', LOOK_ROCK, UPPER_PINES)).toMatch(
+      /^5 unlisted campgrounds match, including "PINEGROVE" and "Look Rock Campground"\. They have/,
+    );
+    expect(await hidden('nameless')).toMatch(
+      /^1 unlisted campground matches, but RIDB gives no name for any\. It has/,
+    );
+    expect(await hidden('nameless', 'blank')).toMatch(
+      /^2 unlisted campgrounds match, but RIDB gives no name for any\. They have/,
     );
   });
 });

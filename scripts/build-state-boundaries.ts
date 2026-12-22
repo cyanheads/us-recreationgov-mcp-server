@@ -14,7 +14,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inflateRawSync } from 'node:zlib';
-import { parseCentralDirectory } from '../src/services/directory/export-zip.js';
+import { localDataStart, parseCentralDirectory } from '../src/services/directory/export-zip.js';
 import {
   STATES,
   type StateBoundaries,
@@ -31,9 +31,10 @@ function readMember(zip: Buffer, extension: string): Buffer {
   const { entries } = parseCentralDirectory(zip, 0);
   const entry = entries.find(({ name }) => name.endsWith(extension));
   if (!entry) throw new Error(`The archive holds no ${extension} file.`);
-  const header = entry.localHeaderOffset;
-  const start = header + 30 + zip.readUInt16LE(header + 26) + zip.readUInt16LE(header + 28);
-  const data = zip.subarray(start, start + entry.compressedSize);
+  const local = zip.subarray(entry.localHeaderOffset);
+  const start = localDataStart(local, entry.name);
+  if (start === undefined) throw new Error(`${entry.name} is cut short.`);
+  const data = local.subarray(start, start + entry.compressedSize);
   return entry.method === 0 ? data : inflateRawSync(data);
 }
 

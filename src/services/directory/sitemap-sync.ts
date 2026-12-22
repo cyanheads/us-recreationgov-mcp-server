@@ -24,9 +24,8 @@ import { type HeldLease, runJob } from './job-runner.js';
 import { type DirectoryLog, describeFailure } from './log.js';
 import { isRecent } from './recorded-time.js';
 import { SCHEMA_VERSION } from './schema.js';
+import { SITE_URL } from './types.js';
 
-/** The site the sitemaps and every page path belong to. */
-export const SITE_URL = 'https://www.recreation.gov';
 const INDEX_PATH = '/sitemap.xml.gz';
 
 /** `Crawl-delay` in the site's robots.txt. */
@@ -36,8 +35,14 @@ export const CRAWL_DELAY_MS = 10_000;
 const SKIPPED_TYPE = /^(?:api|campsites.*|navigation|search)$/;
 const SITEMAP_PATH = /^\/([\w-]+)\/[\w.-]+\.xml(?:\.gz)?$/;
 
-/** The largest file is about 15 MB unpacked. */
-const MAX_UNPACKED_BYTES = 256 * 1024 * 1024;
+/**
+ * What the sitemap protocol allows in one file, packed or not. The largest one
+ * published on 2026-12-22 came to 8.7 MB and 5,487 pages.
+ */
+const MAX_FILE_BYTES = 50 * 1024 * 1024;
+const MAX_FILE_PAGES = 50_000;
+/** About four times what the index names. At the crawl delay, this many still fit within a pass's deadline. */
+const MAX_FILES = 100;
 const GZIP_MAGIC = 0x1f8b;
 
 /** What a pass needs from outside. */
@@ -144,7 +149,14 @@ class SitemapPass {
     if (!xml.includes('<sitemapindex') || paths.length === 0) {
       throw buildFailure('source_unreachable', 'The sitemap index names no files.');
     }
-    return [...new Set(paths)];
+    const files = [...new Set(paths)];
+    if (files.length > MAX_FILES) {
+      throw buildFailure(
+        'source_unreachable',
+        `The sitemap index names ${files.length} files, and this server reads at most ${MAX_FILES}.`,
+      );
+    }
+    return files;
   }
 
   /**
@@ -191,7 +203,12 @@ class SitemapPass {
     try {
       if (exchange.response.status !== 200) throw unexpectedStatus(url, exchange.response);
       const chunks: Uint8Array[] = [];
-      for await (const chunk of exchange.body()) chunks.push(chunk);
+      let received = 0;
+      for await (const chunk of exchange.body()) {
+        received += chunk.length;
+        if (received > MAX_FILE_BYTES) throw oversized(path);
+        chunks.push(chunk);
+      }
       return unpack(Buffer.concat(chunks), path);
     } finally {
       exchange.close();
@@ -204,8 +221,9 @@ function unpack(bytes: Buffer, path: string): string {
   const isGzip = bytes.length > 2 && bytes.readUInt16BE(0) === GZIP_MAGIC;
   if (!isGzip) return bytes.toString('utf8');
   try {
-    return gunzipSync(bytes, { maxOutputLength: MAX_UNPACKED_BYTES }).toString('utf8');
+    return gunzipSync(bytes, { maxOutputLength: MAX_FILE_BYTES }).toString('utf8');
   } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ERR_BUFFER_TOO_LARGE') throw oversized(path);
     throw buildFailure(
       'source_unreachable',
       `${path} is not a valid gzip file.`,
@@ -215,12 +233,28 @@ function unpack(bytes: Buffer, path: string): string {
   }
 }
 
+function oversized(path: string): Error {
+  return buildFailure(
+    'source_unreachable',
+    `${path} is over ${MAX_FILE_BYTES / 1024 / 1024} MB, the most a sitemap file may hold.`,
+  );
+}
+
 /** Every `<loc>` as a path on the site; `<image:loc>` is another element. */
 function locations(xml: string): string[] {
-  return [...xml.matchAll(/<loc>\s*([^<]*?)\s*<\/loc>/g)].flatMap(([, location = '']) => {
-    const url = URL.parse(decodeEntities(location), SITE_URL);
-    return url && url.pathname !== '/' ? [url.pathname] : [];
-  });
+  const paths: string[] = [];
+  let count = 0;
+  for (const [, location = ''] of xml.matchAll(/<loc>([^<]*)<\/loc>/g)) {
+    if (++count > MAX_FILE_PAGES) {
+      throw buildFailure(
+        'source_unreachable',
+        `The file lists over ${MAX_FILE_PAGES} pages, the most a sitemap file may hold.`,
+      );
+    }
+    const url = URL.parse(decodeEntities(location.trim()), SITE_URL);
+    if (url && url.pathname !== '/') paths.push(url.pathname);
+  }
+  return paths;
 }
 
 /** The page paths one sitemap file lists. */

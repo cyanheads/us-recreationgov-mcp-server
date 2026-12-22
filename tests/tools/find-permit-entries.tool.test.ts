@@ -160,7 +160,7 @@ describe('recreation_find_permit_entries', () => {
     expect(text).toContain('- **Facility ID:** nope · **Found:** no · **Entries published:** 0');
     expect(data.notice).toContain('No facility has the ID nope;');
     expect(data.notice).toContain(
-      'RIDB publishes no entries for Enchantment Permit Area Daily Lottery (445863) and Look Rock Campground (10207636); use the booking_url in per_facility, and recreation_get_booking_history for demand.',
+      'RIDB publishes no entries for "Enchantment Permit Area Daily Lottery" (445863) and "Look Rock Campground" (10207636); use the booking_url in per_facility, and recreation_get_booking_history for demand.',
     );
   });
 
@@ -175,7 +175,15 @@ describe('recreation_find_permit_entries', () => {
     const { data } = await find({ facility_ids: [DAILY_LOTTERY], query: 'colchuck' });
     expect(data).toMatchObject({ entries: [], total: 0 });
     expect(data.notice).not.toContain('No entry matched');
-    expect(data.notice).toMatch(/^RIDB publishes no entries for Enchantment Permit Area Daily/);
+    expect(data.notice).toMatch(/^RIDB publishes no entries for "Enchantment Permit Area Daily/);
+  });
+
+  it('points to the tickets of a permit filed as a ticket desk', async () => {
+    const { data } = await find({ facility_ids: ['234640', DAILY_LOTTERY] });
+    expect(data.notice).toContain(
+      'recreation_find_tours lists the tickets of "MAMMOTH CAVE NATIONAL PARK TOURS" (234640).',
+    );
+    expect((await find({ facility_ids: [DAILY_LOTTERY] })).data.notice).not.toContain('tickets');
   });
 
   it('points to history that is there', async () => {
@@ -203,7 +211,10 @@ describe('recreation_find_permit_entries', () => {
       entries: [],
       per_facility: [{ facility_id: '250848', found: false, entries_published: 0 }],
     });
-    expect(data.notice).toMatch(/^No facility has the ID 250848;/);
+    expect(data.notice).toMatch(
+      /^RIDB's export has no record of 250848; recreation_get_booking_history still answers for it\./,
+    );
+    expect(data.notice).not.toContain('No facility has the ID');
     expect(data.notice).not.toContain('No entry matched');
     expect((await find({ query: 'clear creek management' })).data.total).toBe(0);
   });
@@ -300,7 +311,7 @@ describe('recreation_find_permit_entries', () => {
         entries_published: 3,
       });
       expect(data.notice).toBe(
-        '3 unlisted entries match: AA08, JM35, and YOS5. They have no page today; repeat with include_unlisted: true.',
+        '3 unlisted entries match: "AA08", "JM35", and "YOS5". They have no page today; repeat with include_unlisted: true.',
       );
     });
 
@@ -316,7 +327,7 @@ describe('recreation_find_permit_entries', () => {
       const { data } = await find({ facility_ids: [DAILY_LOTTERY] });
       expect(data.per_facility[0]).not.toHaveProperty('booking_url');
       expect(data.notice).toBe(
-        'RIDB publishes no entries for Enchantment Permit Area Daily Lottery (445863); use recreation_get_booking_history for demand.',
+        'RIDB publishes no entries for "Enchantment Permit Area Daily Lottery" (445863); use recreation_get_booking_history for demand.',
       );
     });
   });
@@ -352,11 +363,11 @@ describe('recreation_find_permit_entries over made-up permits', () => {
 
   it('says less when there is less to point to', async () => {
     expect(await noticeOf({ facility_ids: ['bare'] })).toContain(
-      'RIDB publishes no entries for Bare Permit (bare); use the booking_url in per_facility.',
+      'RIDB publishes no entries for "Bare Permit" (bare); use the booking_url in per_facility.',
     );
     publishPages(directory.mirrorDir, {});
     expect(await noticeOf({ facility_ids: ['bare'] })).toBe(
-      'RIDB publishes no entries for Bare Permit (bare).',
+      'RIDB publishes no entries for "Bare Permit" (bare).',
     );
   });
 

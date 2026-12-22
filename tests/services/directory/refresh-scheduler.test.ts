@@ -148,9 +148,10 @@ class SchedulerBench {
   async elapse(ms: number): Promise<void> {
     for (const end = Date.now() + ms; Date.now() < end; ) {
       const before = this.#looks.length;
+      const timers = vi.getTimerCount();
       vi.advanceTimersByTime(Math.min(MINUTE - (Date.now() % MINUTE), end - Date.now()));
-      // The scheduler has one timer, and sets it again as soon as the look begins.
-      if (vi.getTimerCount() === 0) await this.#lookAfter(before);
+      // Any timer that went off leads to a look: the scheduler's own, or that of a job it then ends.
+      if (vi.getTimerCount() < timers) await this.#lookAfter(before);
     }
   }
 
@@ -364,10 +365,49 @@ describe('a server that keeps running', () => {
     expect(bench.jobs).toEqual(['export', 'sitemaps']);
   });
 
-  it('runs a job once at a time, however long it takes', async () => {
+  it('runs a job once at a time, for as long as it may take', async () => {
     const bench = await SchedulerBench.start();
-    await bench.elapse(HOUR);
+    await bench.elapse(20 * MINUTE);
     expect(bench.jobs).toEqual(['export', 'sitemaps']);
+    await bench.elapse(10 * MINUTE);
+    expect(bench.jobs.filter((job) => job === 'export')).toHaveLength(1);
+  });
+
+  it.each<[job: 'export' | 'sitemaps', transport: Transport, deadline: number]>([
+    ['export', 'http', 30 * MINUTE],
+    ['export', 'stdio', 30 * MINUTE],
+    ['sitemaps', 'http', 20 * MINUTE],
+    ['sitemaps', 'stdio', 20 * MINUTE],
+  ])(
+    'ends a stuck %s job over %s a minute after its deadline, and tries again later',
+    async (job, transport, deadline) => {
+      const bench = await SchedulerBench.start({ transport });
+      const stuck = bench.child(job);
+      stuck.obeys = ['SIGKILL']; // its thread never gets back to its own deadline, or to a SIGTERM
+      await bench.elapse(deadline + MINUTE - 1);
+      expect(stuck.signals).toEqual([]);
+      await bench.elapse(1);
+      expect(stuck.signals).toEqual(['SIGKILL']);
+      expect(bench.files.control.job(job)).toMatchObject({
+        failures: 1,
+        lastError: `The ${job} process ended unexpectedly (stopped a minute after its deadline).`,
+        nextAttemptAt: START + deadline + 16 * MINUTE,
+      });
+      await bench.elapse(15 * MINUTE);
+      expect(bench.child(job).startedAt).toBe(START + deadline + 16 * MINUTE);
+    },
+  );
+
+  it('leaves the end of a job alone that reached its deadline by itself', async () => {
+    const bench = await SchedulerBench.start();
+    const { control } = bench.files;
+    await bench.elapse(20 * MINUTE);
+    control.recordFailure('sitemaps', 'It took too long.');
+    const pass = bench.child('sitemaps');
+    await bench.fail(pass, (failed) => failed.end(1));
+    await bench.elapse(5 * MINUTE);
+    expect(pass.signals).toEqual([]);
+    expect(control.job('sitemaps')).toMatchObject({ failures: 1, lastError: 'It took too long.' });
   });
 
   it('leaves a job to another server that is on it, and to the outcome that one records', async () => {

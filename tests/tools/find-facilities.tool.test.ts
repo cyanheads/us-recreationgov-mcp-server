@@ -98,6 +98,14 @@ describe('recreation_find_facilities', () => {
     });
   });
 
+  it('finds a facility by the name of one of its tours or permit entries', async () => {
+    const found = async (query: string) =>
+      (await find({ query })).data.facilities.map(({ facility_id }) => facility_id);
+    // Neither name is in the facility's own text.
+    expect(await found('Violet City Lantern')).toEqual(['234640']);
+    expect(await found('Eightmile Caroline Zone')).toEqual(['233273']);
+  });
+
   it('answers the design’s lottery example in relevance order', async () => {
     const { data } = await find({ query: 'Enchantments lottery', kinds: ['permit'] });
     expect(
@@ -325,8 +333,8 @@ describe('recreation_find_facilities', () => {
 
   it.each<[reason: string, input: Input, message: string]>([
     ['unknown_state', { state: 'Utha' }, 'Close matches: Utah (UT).'],
-    ['unknown_agency', { agency: 'Park Servise' }, 'National Park Service (NPS)'],
-    ['unknown_activity', { activity: 'kayakking' }, 'KAYAKING (100007)'],
+    ['unknown_agency', { agency: 'Park Servise' }, '"National Park Service" (NPS)'],
+    ['unknown_activity', { activity: 'kayakking' }, '"KAYAKING" (100007)'],
   ])('fails with %s and its recovery', async (reason, input, message) => {
     const failure = await fail(findFacilitiesTool, input);
     const recovery = recoveryOf(findFacilitiesTool, reason);
@@ -368,7 +376,7 @@ describe('recreation_find_facilities', () => {
       const { data } = await find({ limit: 100 });
       expect(data).toMatchObject({ total: 29, hidden_unlisted: 3 });
       expect(data.notice).toBe(
-        '3 unlisted records match: (OLD) Mt. Whitney (OLD), Calf Creek Day Use, and Yosemite National Park Ticketed Entry. They have no page today; repeat with include_unlisted: true.',
+        '3 unlisted records match: "(OLD) Mt. Whitney (OLD)", "Calf Creek Day Use", and "Yosemite National Park Ticketed Entry". They have no page today; repeat with include_unlisted: true.',
       );
       const bigCreek = data.facilities.find(({ facility_id }) => facility_id === '238992');
       expect(bigCreek).toMatchObject({ reservable: false, listed: false });
@@ -380,7 +388,7 @@ describe('recreation_find_facilities', () => {
       const { data } = await find(input);
       expect(data).toMatchObject({ facilities: [], total: 0, hidden_unlisted: 1 });
       expect(data.notice).toMatch(
-        /^1 unlisted record matches: Yosemite National Park Ticketed Entry\. It has no page today; repeat with include_unlisted: true\. No record matched\./,
+        /^1 unlisted record matches: "Yosemite National Park Ticketed Entry"\. It has no page today; repeat with include_unlisted: true\. No record matched\./,
       );
       const all = (await find({ ...input, include_unlisted: true })).data;
       expect(all).toMatchObject({ total: 1, hidden_unlisted: 0 });
@@ -395,7 +403,7 @@ describe('recreation_find_facilities', () => {
     it('name three of the hidden and count the rest', async () => {
       publishPages(directory.mirrorDir, { ...REAL_PAGES, '/permit/sitemap1.xml.gz': [] });
       expect(await noticeOf({ kinds: ['permit'] })).toContain(
-        '6 unlisted records match, including (OLD) Mt. Whitney (OLD), Boundary Waters Canoe Area Wilderness (Reservations), and Enchantment Permit Area Advanced Lottery.',
+        '6 unlisted records match, including "(OLD) Mt. Whitney (OLD)", "Boundary Waters Canoe Area Wilderness (Reservations)", and "Enchantment Permit Area Advanced Lottery".',
       );
     });
 

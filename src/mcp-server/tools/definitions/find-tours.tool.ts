@@ -16,7 +16,7 @@ import {
   offsetSchema,
   wholeNumber,
 } from './_page-limit.js';
-import { blocks, body, facts, link, pageLine, record, renderCounts } from './_render.js';
+import { blocks, body, facts, pageLine, pageLink, record, renderCounts } from './_render.js';
 import {
   areaIdSchema,
   choiceList,
@@ -244,6 +244,6 @@ const tourLines = (tour: z.output<typeof tourSchema>): string[] => [
   facts(
     ['Distance from near (miles)', tour.distance_from_near_miles],
     ['Listed', tour.listed],
-    ['Booking page', tour.booking_url && link(tour.booking_url, tour.booking_url)],
+    ['Booking page', pageLink(tour.booking_url)],
   ),
 ];

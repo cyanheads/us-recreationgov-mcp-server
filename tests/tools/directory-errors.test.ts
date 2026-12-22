@@ -15,12 +15,10 @@ import { findPermitEntriesTool } from '@/mcp-server/tools/definitions/find-permi
 import { findToursTool } from '@/mcp-server/tools/definitions/find-tours.tool.js';
 import { getBookingHistoryTool } from '@/mcp-server/tools/definitions/get-booking-history.tool.js';
 import { getFacilitiesTool } from '@/mcp-server/tools/definitions/get-facilities.tool.js';
-import { ControlDb } from '@/services/directory/control-db.js';
-import { versionDir } from '@/services/directory/current-files.js';
 import { closeStore } from '@/services/directory/directory-store.js';
 import { buildFixtureDirectory } from '../fixtures/export-fixture.js';
 import { tempDir } from '../fixtures/temp-dir.js';
-import { call, fail, freezeClock, NOW, openStoreOn } from './harness.js';
+import { call, fail, freezeClock, NOW, openStoreOn, withControl } from './harness.js';
 
 const MCCOY_CREEK = '239049';
 
@@ -52,12 +50,6 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-async function withControl(act: (control: ControlDb) => void): Promise<void> {
-  const control = await ControlDb.open(versionDir(mirrorDir));
-  act(control);
-  control.close();
-}
-
 /** What the design tells an agent to do next, word for word. */
 const RECOVERIES = {
   directory_not_ready:
@@ -81,7 +73,7 @@ describe.each(CALLS)('$tool.name without a directory', ({ input, tool }) => {
 
   it('fails with directory_not_ready, and the wait it tells of is on both surfaces', async () => {
     // 40 of 90 MB after 20 seconds: 25 seconds for the rest, and 15 to load.
-    await withControl((control) => {
+    await withControl(mirrorDir, (control) => {
       control.claimLease('export', 'builder');
       control.recordProgress('export', {
         phase: 'downloading',
@@ -98,7 +90,7 @@ describe.each(CALLS)('$tool.name without a directory', ({ input, tool }) => {
   });
 
   it('fails with directory_build_failed, and the time it tells of is on both surfaces', async () => {
-    await withControl((control) => control.recordFailure('export', 'The disk is full.'));
+    await withControl(mirrorDir, (control) => control.recordFailure('export', 'The disk is full.'));
     openStoreOn(mirrorDir, { autoBuild: true });
     const { data, text } = await failure('directory_build_failed');
     expect(data).toMatchObject({

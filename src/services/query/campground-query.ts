@@ -23,14 +23,15 @@ import {
   sortedBy,
   sortOut,
 } from './filters.js';
-import { isTowed, type Rig } from './fit.js';
+import { slicePage } from './finder-page.js';
+import { isTowed, nameRig, type Rig } from './fit.js';
 import { joinNames, plural } from './phrasing.js';
 import {
   describeFlagOnly,
+  describeOtherUsage,
   describeUnstated,
   FLAG_ONLY,
   limitFt,
-  nameRig,
   type SiteCriteria,
   SiteFilters,
   type SiteIndex,
@@ -53,7 +54,7 @@ const CAMPGROUND_FINDER: Finder = {
   place: 'facility',
   from: 'facility',
   scope: "facility.kind = 'campground'",
-  search: { table: 'facility_fts', weights: '10, 5, 3, 2, 1' },
+  search: 'facility_fts',
   page: { kind: 'facility', id: 'facility.id' },
 };
 
@@ -155,8 +156,7 @@ class CampgroundScan {
         if (!isFitAccepted) tally.restoredBy |= filters.rigBit;
       } else if (isFitAccepted && (failed & (failed - 1)) === 0) {
         tally.restoredBy |= failed;
-        const bit = 31 - Math.clz32(failed);
-        if (!filters.isStated(bit, index)) tally.unstated[bit] = (tally.unstated[bit] ?? 0) + 1;
+        filters.countUnstated(tally.unstated, failed, index);
       }
     }
     return tally;
@@ -238,12 +238,11 @@ export function findCampgrounds(directory: Directory, search: CampgroundSearch):
     ({ tally }) => tally.matching === 0 && tally.unknownFit > 0,
   ).length;
 
-  const page = shown.slice(offset, offset + limit);
+  const { page, nextOffset } = slicePage(shown, offset, limit);
   const rows = readFacilityRows(
     directory,
     page.map(({ id }) => id),
   );
-  const nextOffset = offset + page.length;
   return {
     applied: {
       ...filters.applied,
@@ -259,7 +258,7 @@ export function findCampgrounds(directory: Directory, search: CampgroundSearch):
       ];
     }),
     total: shown.length,
-    ...(page.length > 0 && nextOffset < shown.length && { nextOffset }),
+    ...(nextOffset !== undefined && { nextOffset }),
     hiddenUnlisted: hidden.length,
     ...(scan.filters.rig && { unknownFitCampgrounds: unknownOnly }),
     sortedBy: sortedBy(filters),
@@ -349,14 +348,8 @@ function explainNoMatch(
     }),
     ...describeReach(reachable, search, placeNames, scan),
   });
-  const { usage } = search.sites;
   const otherUsage = reachable.filter(({ tally }) => tally.usageRestores).length;
-  if (otherUsage > 0) {
-    notices.push(
-      `Only ${USAGE_NAMES[usage]} were searched; with usage: any, ${plural(otherUsage, 'campground matches', 'campgrounds match')}.`,
-    );
-  }
-  return notices;
+  return [...notices, ...describeOtherUsage(search.sites.usage, otherUsage, CAMPGROUNDS)];
 }
 
 /** How many campgrounds the place filters left, and what none of their sites offers. */

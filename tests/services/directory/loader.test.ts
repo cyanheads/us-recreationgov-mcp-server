@@ -288,6 +288,14 @@ describe('facilities', () => {
     });
   });
 
+  it('leave out a phone number that is only a placeholder', async () => {
+    const isPlaceholder = (csv: string) => csv.replaceAll('555-555-0100', '1111111111');
+    const { db } = await loadEdited({ Facilities: isPlaceholder, RecAreas: isPlaceholder });
+    expect(row(loaded.db, 'area', '1064', 'phone')).toEqual({ phone: '555-555-0100' });
+    expect(row(db, 'area', '1064', 'phone')).toEqual({ phone: null });
+    expect(row(db, 'facility', '234640', 'phone')).toEqual({ phone: null });
+  });
+
   it('hold their long text as Markdown', () => {
     const { description } = row(loaded.db, 'facility', '232147', 'description') as Row;
     expect(description).toMatch(/^## Overview\n\nPinegrove Campground sits/);

@@ -9,7 +9,15 @@ import { getDirectory } from '@/services/directory/directory-store.js';
 import { AREA_SECTIONS, findAreas } from '@/services/query/area-query.js';
 import { enrichFinder, finderEnrichment, finderTrailer } from './_enrichment.js';
 import { applyLimit, limitSchema, nextOffsetSchema, offsetSchema } from './_page-limit.js';
-import { blocks, detailBlocks, facts, link, pageLine, record, renderCounts } from './_render.js';
+import {
+  blocks,
+  detailBlocks,
+  facts,
+  pageLine,
+  pageLink,
+  record,
+  renderCounts,
+} from './_render.js';
 import {
   activitiesOutput,
   activitySchema,
@@ -212,7 +220,7 @@ const areaLines = (area: z.output<typeof areaSchema>): string[] => [
   facts(
     ['Facilities', renderCounts(area.facility_counts) || 'none'],
     ['Listed', area.listed],
-    ['Page', area.page_url && link(area.page_url, area.page_url)],
+    ['Page', pageLink(area.page_url)],
     ['Stay limit', area.stay_limit],
   ),
 ];

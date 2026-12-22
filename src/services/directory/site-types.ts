@@ -14,7 +14,7 @@ export interface SiteTypeMapping {
 }
 
 /** RIDB's type for sites held back from the public. They are counted and never stored. */
-export const MANAGEMENT_TYPE = 'MANAGEMENT';
+const MANAGEMENT_TYPE = 'MANAGEMENT';
 
 /** RIDB strings by normalized type, each string once. */
 const GROUPS: readonly (readonly [SiteType, readonly SiteType[], readonly string[]])[] = [

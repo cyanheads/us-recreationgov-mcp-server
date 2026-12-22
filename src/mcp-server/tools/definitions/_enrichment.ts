@@ -6,12 +6,12 @@
 
 import { type Context, z } from '@cyanheads/mcp-ts-core';
 import type { Directory } from '@/services/directory/directory-store.js';
+import { SITE_URL } from '@/services/directory/types.js';
 import { historyPeriod } from '@/services/history/booking-history.js';
 import type { AppliedFilters, SortedBy } from '@/services/query/filters.js';
-import { RECREATION_GOV } from '@/services/query/page-url.js';
 import { renderAppliedFilters, renderText } from './_render.js';
 
-const ATTRIBUTION = `Data Source: Recreation.gov, ${RECREATION_GOV}`;
+const ATTRIBUTION = `Data Source: Recreation.gov, ${SITE_URL}`;
 
 const STALE_AFTER_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -36,7 +36,11 @@ export const directoryEnrichment = {
 /** Also on the tools that list records. */
 export const finderEnrichment = {
   ...directoryEnrichment,
-  sorted_by: z.enum(['distance', 'relevance', 'name']).describe('The order of the rows.'),
+  sorted_by: z
+    .enum(['distance', 'relevance', 'name'])
+    .describe(
+      'The order of the rows. relevance puts records first whose own name, or whose area or facility name, holds the most query words.',
+    ),
   applied_filters: z
     .record(
       z.string(),
@@ -61,7 +65,8 @@ export const directoryTrailer = {
   attribution: { render: renderText },
   data_as_of: { label: 'Directory as of' },
   sitemap_date: { label: 'Page lists as of' },
-  notice: { render: (notice: string | undefined) => `> ${renderText(notice ?? '')}` },
+  // Not the framework's quotation: only agency text is quoted.
+  notice: { render: (notice: string | undefined) => `**Notice:** ${renderText(notice ?? '')}` },
 };
 export const finderTrailer = {
   ...directoryTrailer,

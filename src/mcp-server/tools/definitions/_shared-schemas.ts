@@ -8,10 +8,19 @@ import { z } from '@cyanheads/mcp-ts-core';
 import { validationError } from '@cyanheads/mcp-ts-core/errors';
 import { FACILITY_KINDS, SITE_TYPES } from '@/services/directory/types.js';
 import { RIG_TYPES, type Rig } from '@/services/query/fit.js';
-import { HOOKUPS } from '@/services/query/site-filters.js';
+import { HOOKUPS, type SiteCriteria } from '@/services/query/site-filters.js';
 import { wholeNumber } from './_page-limit.js';
 
 // ── Building blocks ─────────────────────────────────────────────────────
+
+/**
+ * Characters of text an input takes. The longest name in the directory has 153.
+ * Each word is searched for and each unknown name compared with every known one,
+ * all on the event loop, so length is what bounds the time one call can hold it.
+ */
+const MAX_TEXT_LENGTH = 200;
+/** Characters of an ID. RIDB's longest is a UUID, 36. */
+const MAX_ID_LENGTH = 64;
 
 /** Trims text and reads a blank as unset. */
 const tidy = (value: unknown) => (typeof value === 'string' ? value.trim() || undefined : value);
@@ -39,18 +48,18 @@ const tidyId = (value: unknown) => (Number.isSafeInteger(value) ? String(value) 
 
 /** Optional text. */
 export const optionalText = (description: string) =>
-  z.preprocess(tidy, z.string().optional()).describe(description);
+  z.preprocess(tidy, z.string().max(MAX_TEXT_LENGTH).optional()).describe(description);
 
 /** An optional record ID. */
 export const optionalId = (description: string) =>
-  z.preprocess(tidyId, z.string().optional()).describe(description);
+  z.preprocess(tidyId, z.string().max(MAX_ID_LENGTH).optional()).describe(description);
 
 /**
  * Between `min` and `max` record IDs, counted once blanks and repeats are gone.
  * With a `min` of 0 the list is optional, and none means unset.
  */
 export const idList = (min: number, max: number, description: string) => {
-  const ids = z.array(z.string()).max(max);
+  const ids = z.array(z.string().max(MAX_ID_LENGTH)).max(max);
   return z
     .preprocess((value) => tidyList(value, tidyId), min > 0 ? ids.min(min) : ids.default([]))
     .describe(description);
@@ -199,6 +208,29 @@ export function toRig(rig: z.output<typeof rigSchema>): Rig | undefined {
     });
   }
   return { type, lengthFt, ...(combinedFt !== undefined && { combinedFt }) };
+}
+
+/** The parsed inputs of {@link siteFilterInputs} and `usage`, as the site filters take them. */
+export function toSiteCriteria(input: {
+  accessible?: boolean | undefined;
+  hookups: SiteCriteria['hookups'];
+  min_amps?: number | undefined;
+  min_people?: number | undefined;
+  pets_allowed?: boolean | undefined;
+  rig?: z.output<typeof rigSchema>;
+  site_types: SiteCriteria['siteTypes'];
+  usage: SiteCriteria['usage'];
+}): SiteCriteria {
+  return {
+    rig: toRig(input.rig),
+    hookups: input.hookups,
+    minAmps: input.min_amps,
+    siteTypes: input.site_types,
+    minPeople: input.min_people,
+    accessible: input.accessible,
+    petsAllowed: input.pets_allowed,
+    usage: input.usage,
+  };
 }
 
 // ── Output ──────────────────────────────────────────────────────────────

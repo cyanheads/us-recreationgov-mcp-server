@@ -7,9 +7,12 @@
  */
 
 import type { Directory } from '@/services/directory/directory-store.js';
-import type { FacilityKind, ListedKind } from '@/services/directory/types.js';
-
-export const RECREATION_GOV = 'https://www.recreation.gov';
+import {
+  type FacilityKind,
+  type FacilityRow,
+  type ListedKind,
+  SITE_URL,
+} from '@/services/directory/types.js';
 
 /** What a result says about a record's page. `listed` is absent while it is unknown. */
 export interface RecordPage {
@@ -29,14 +32,10 @@ const RESERVABLE_PATHS: Partial<Record<FacilityKind, string>> = {
 };
 
 /** A facility, as far as its page depends on it. */
-export interface PageFacility {
-  id: string;
-  kind: FacilityKind;
-  reservable: boolean;
-}
+export type PageFacility = Pick<FacilityRow, 'id' | 'kind' | 'reservable'>;
 
 const urlOf = (...segments: string[]) =>
-  [RECREATION_GOV, ...segments.map((segment) => encodeURI(segment))].join('/');
+  [SITE_URL, ...segments.map((segment) => encodeURI(segment))].join('/');
 
 function pageOf(
   directory: Directory,
@@ -47,7 +46,7 @@ function pageOf(
   const listed = directory.listed(kind, id);
   switch (listed.state) {
     case 'listed':
-      return { listed: true, url: `${RECREATION_GOV}${listed.path}` };
+      return { listed: true, url: `${SITE_URL}${listed.path}` };
     case 'unlisted':
       return { listed: false };
     case 'unknown':
@@ -62,7 +61,7 @@ export function facilityPage(
   { id, kind, reservable }: PageFacility,
 ): RecordPage {
   return pageOf(directory, 'facility', id, () =>
-    urlOf((reservable && RESERVABLE_PATHS[kind]) || 'camping/poi', id),
+    urlOf((reservable === 1 && RESERVABLE_PATHS[kind]) || 'camping/poi', id),
   );
 }
 
@@ -73,7 +72,7 @@ export function facilityPage(
  */
 export function listedFacilityUrl(directory: Directory, id: string): string | undefined {
   const listed = directory.listed('facility', id);
-  return listed.state === 'listed' ? `${RECREATION_GOV}${listed.path}` : undefined;
+  return listed.state === 'listed' ? `${SITE_URL}${listed.path}` : undefined;
 }
 
 export function areaPage(directory: Directory, areaId: string): RecordPage {

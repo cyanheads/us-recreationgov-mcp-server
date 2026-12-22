@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { joinNames, plural, roundMiles } from '@/services/query/phrasing.js';
+import { joinNames, plural, quoteName, roundMiles } from '@/services/query/phrasing.js';
 import { present } from '@/services/query/present.js';
 
 describe('plural', () => {
@@ -26,6 +26,22 @@ describe('joinNames', () => {
     expect(joinNames(['A', 'B'])).toBe('A and B');
     expect(joinNames(['A', 'B', 'C'])).toBe('A, B, and C');
     expect(joinNames(['A', 'B', 'C'], 'or')).toBe('A, B, or C');
+  });
+});
+
+describe('quoteName', () => {
+  it('sets a published name apart from the sentence around it', () => {
+    expect(quoteName('PINEGROVE')).toBe('"PINEGROVE"');
+    // Its own quotes can't close the ones around it.
+    expect(quoteName('The "Narrows" Permit')).toBe(`"The 'Narrows' Permit"`);
+    expect(quoteName('Two\r\n  lines')).toBe('"Two lines"');
+  });
+
+  it('cuts a name of over 80 characters', () => {
+    expect(quoteName('a'.repeat(80))).toBe(`"${'a'.repeat(80)}"`);
+    expect(quoteName('a'.repeat(81))).toBe(`"${'a'.repeat(79)}…"`);
+    // Cut between characters, never inside one.
+    expect(quoteName('🏕'.repeat(81))).toBe(`"${'🏕'.repeat(79)}…"`);
   });
 });
 

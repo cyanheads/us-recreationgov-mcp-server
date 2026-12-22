@@ -220,52 +220,63 @@ const TOKENIZER = 'porter unicode61 remove_diacritics 2';
 
 /** One full-text table and the query that supplies its columns. */
 export interface SearchIndex {
-  /** In the order the `bm25()` weights are given. `description` is indexed as plain text. */
-  columns: readonly string[];
+  /** Each column's weight in `bm25()`. `description` is indexed as plain text. */
+  columns: Readonly<Record<string, number>>;
+  /** The columns that say which place this is. A search puts records that hold its words here first. */
+  placeColumns: readonly string[];
   /** The next rows as `doc` plus {@link columns}. Takes the last `doc` read and a row count. */
   rowsSql: string;
-  table: string;
 }
+
+export type SearchTable = 'area_fts' | 'entry_fts' | 'facility_fts' | 'tour_fts';
 
 /**
  * The full-text tables. They are contentless: a generation never changes, so
  * they keep the index and no copy of the text. A match's `rowid` is the `rowid`
  * of the table the index is named after, and every other column reads as null.
  */
-export const SEARCH_INDEXES: readonly SearchIndex[] = [
-  {
-    // bm25 weights 10, 5, 3, 2, 1
-    table: 'facility_fts',
-    columns: ['name', 'keywords', 'area_name', 'city', 'description'],
-    rowsSql: `SELECT facility.rowid AS doc, facility.name, facility.keywords, area.name AS area_name, facility.city, facility.description
+export const SEARCH_INDEXES: Readonly<Record<SearchTable, SearchIndex>> = {
+  facility_fts: {
+    // Its tours and permit entries by name, since a trailhead's permit is often filed as a ticket.
+    columns: { name: 10, keywords: 5, area_name: 3, city: 2, part_names: 2, description: 1 },
+    placeColumns: ['name', 'area_name'],
+    rowsSql: `SELECT facility.rowid AS doc, facility.name, facility.keywords, area.name AS area_name, facility.city, facility.description,
+        (SELECT group_concat(part.name, ' ') FROM (
+          SELECT name FROM tour WHERE facility_id = facility.id
+          UNION SELECT name FROM permit_entry WHERE facility_id = facility.id) AS part) AS part_names
       FROM facility LEFT JOIN area ON area.id = facility.area_id
       WHERE facility.rowid > ? ORDER BY facility.rowid LIMIT ?`,
   },
-  {
-    // 10, 5, 1
-    table: 'area_fts',
-    columns: ['name', 'keywords', 'description'],
+  area_fts: {
+    columns: { name: 10, keywords: 5, description: 1 },
+    placeColumns: ['name'],
     rowsSql:
       'SELECT rowid AS doc, name, keywords, description FROM area WHERE rowid > ? ORDER BY rowid LIMIT ?',
   },
-  {
-    // 10, 4, 1
-    table: 'tour_fts',
-    columns: ['name', 'facility_name', 'description'],
+  tour_fts: {
+    columns: { name: 10, facility_name: 4, description: 1 },
+    placeColumns: ['name', 'facility_name'],
     rowsSql: `SELECT tour.rowid AS doc, tour.name, facility.name AS facility_name, tour.description
       FROM tour JOIN facility ON facility.id = tour.facility_id
       WHERE tour.rowid > ? ORDER BY tour.rowid LIMIT ?`,
   },
-  {
-    // 10, 3, 2, 2, 1
-    table: 'entry_fts',
-    columns: ['name', 'district', 'town', 'facility_name', 'description'],
+  entry_fts: {
+    columns: { name: 10, district: 3, town: 2, facility_name: 2, description: 1 },
+    placeColumns: ['name', 'facility_name'],
     rowsSql: `SELECT permit_entry.rowid AS doc, permit_entry.name, permit_entry.district, permit_entry.town, facility.name AS facility_name, permit_entry.description
       FROM permit_entry JOIN facility ON facility.id = permit_entry.facility_id
       WHERE permit_entry.rowid > ? ORDER BY permit_entry.rowid LIMIT ?`,
   },
-];
+};
 
 /** Creates an empty full-text table. */
-export const createSearchIndexSql = ({ table, columns }: SearchIndex) =>
-  `CREATE VIRTUAL TABLE ${table} USING fts5(${columns.join(', ')}, content='', tokenize='${TOKENIZER}')`;
+export const createSearchIndexSql = (table: SearchTable) =>
+  `CREATE VIRTUAL TABLE ${table} USING fts5(${Object.keys(SEARCH_INDEXES[table].columns).join(', ')}, content='', tokenize='${TOKENIZER}')`;
+
+/** `Devil's` as `Devils`, so that a query finds a name whichever way either is written. */
+export const foldPossessives = (text: string) =>
+  text.replace(/(?<=\p{L})['\u{2018}\u{2019}](?=s(?![\p{L}\p{N}]))/giu, '');
+
+/** A match's rank by its text, lowest first. */
+export const rankSql = (table: SearchTable) =>
+  `bm25(${table}, ${Object.values(SEARCH_INDEXES[table].columns).join(', ')})`;

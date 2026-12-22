@@ -74,6 +74,10 @@ repomix-output*
 /data/
 # The local Recreation.gov directory, when RECREATION_MIRROR_DIR points here.
 /.mirror/
+# Built directories and source archives. A reservation archive holds customer rows.
+*.db
+*.db.partial-*
+*.zip
 docs/api/
 docs/devdocs.md
 docs/idea.md

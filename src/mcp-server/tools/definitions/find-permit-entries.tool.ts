@@ -10,7 +10,7 @@ import { buildSearchQuery } from '@/services/query/fts-query.js';
 import { findPermitEntries } from '@/services/query/permit-entry-query.js';
 import { enrichFinder, finderEnrichment, finderTrailer } from './_enrichment.js';
 import { applyLimit, limitSchema, nextOffsetSchema, offsetSchema } from './_page-limit.js';
-import { blocks, body, facts, link, pageLine, record } from './_render.js';
+import { blocks, body, facts, pageLine, pageLink, record } from './_render.js';
 import { idList, includeUnlistedSchema, optionalText, stateSchema } from './_shared-schemas.js';
 
 const entrySchema = z
@@ -182,10 +182,7 @@ export const findPermitEntriesTool = tool('recreation_find_permit_entries', {
           ['Name', facility.name],
           ['Found', facility.found],
           ['Entries published', facility.entries_published],
-          [
-            'Booking page',
-            facility.booking_url && link(facility.booking_url, facility.booking_url),
-          ],
+          ['Booking page', pageLink(facility.booking_url)],
         )}`,
     );
     const rows = result.entries.map((entry) =>
@@ -205,7 +202,7 @@ export const findPermitEntriesTool = tool('recreation_find_permit_entries', {
           facts(
             ['Latitude', entry.latitude],
             ['Longitude', entry.longitude],
-            ['Booking page', entry.booking_url && link(entry.booking_url, entry.booking_url)],
+            ['Booking page', pageLink(entry.booking_url)],
           ),
         ]),
         body('Description', entry.description),

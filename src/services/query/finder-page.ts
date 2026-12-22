@@ -52,6 +52,17 @@ export interface FinderRun {
   pinned?: string | undefined;
 }
 
+/** The items on one page, and where the next starts when more follow. */
+export function slicePage<T>(
+  items: readonly T[],
+  offset: number,
+  limit: number,
+): { nextOffset?: number; page: T[] } {
+  const page = items.slice(offset, offset + limit);
+  const nextOffset = offset + page.length;
+  return { page, ...(page.length > 0 && nextOffset < items.length && { nextOffset }) };
+}
+
 /** Runs the search. `records` are the page's, in order; `shown` are all that match. */
 export function readFinderPage(
   directory: Directory,
@@ -60,12 +71,11 @@ export function readFinderPage(
   const { filters, finder, includeUnlisted, isExplained, limit, noun, offset } = run;
   const candidates = run.candidates ?? readCandidates(directory, finder, filters, run);
   const { hidden, shown, unplaced } = sortOut(candidates);
-  const records = shown.slice(offset, offset + limit);
-  const nextOffset = offset + records.length;
+  const { page: records, nextOffset } = slicePage(shown, offset, limit);
   return {
     applied: { ...filters.applied, ...(includeUnlisted && { include_unlisted: true }) },
     hiddenUnlisted: hidden.length,
-    ...(records.length > 0 && nextOffset < shown.length && { nextOffset }),
+    ...(nextOffset !== undefined && { nextOffset }),
     records,
     shown,
     sortedBy: sortedBy(filters),

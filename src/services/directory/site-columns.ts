@@ -16,6 +16,7 @@ import {
   type SiteColumns,
   type SiteType,
   type SqlBoolean,
+  siteTypeBits,
 } from './types.js';
 
 type ScalarName = Exclude<keyof SiteColumns, 'equipment' | 'length'>;
@@ -33,10 +34,6 @@ const orNaN = (value: number | null) => value ?? Number.NaN;
 /** Yes, no, and not stated as 1, 0, and -1. */
 const triState = (value: SqlBoolean | null) => value ?? -1;
 
-const typeIndex = (type: SiteType) => SITE_TYPES.indexOf(type);
-const typeBits = (json: string) =>
-  (JSON.parse(json) as SiteType[]).reduce((bits, type) => bits | (1 << typeIndex(type)), 0);
-
 const LIST_KINDS = { none: 0, coarse: 1, detailed: 2 } as const;
 const ACCESSIBLE_BASES = { attribute: 1, flag_only: 2 } as const;
 
@@ -47,7 +44,10 @@ const SCALARS: Record<ScalarName, ColumnSpec> = {
     array: Uint8Array,
     value: (row) => (row.accessible_basis ? ACCESSIBLE_BASES[row.accessible_basis] : 0),
   },
-  alsoTypes: { array: Uint32Array, value: (row) => typeBits(row.also_types) },
+  alsoTypes: {
+    array: Uint32Array,
+    value: (row) => siteTypeBits(JSON.parse(row.also_types) as SiteType[]),
+  },
   drivewayFt: { array: Float64Array, value: (row) => orNaN(row.d_ft) },
   electric: { array: Uint8Array, value: (row) => row.electric },
   facilityRowid: { array: Int32Array, value: (row) => row.facility_rowid },
@@ -60,7 +60,7 @@ const SCALARS: Record<ScalarName, ColumnSpec> = {
   rowid: { array: Int32Array, value: (row) => row.rowid },
   sewer: { array: Int8Array, value: (row) => triState(row.sewer) },
   siteFt: { array: Float64Array, value: (row) => orNaN(row.s_ft) },
-  siteType: { array: Uint8Array, value: (row) => typeIndex(row.site_type) },
+  siteType: { array: Uint8Array, value: (row) => SITE_TYPES.indexOf(row.site_type) },
   usage: { array: Uint8Array, value: (row) => (row.usage === 'day' ? 1 : 0) },
   water: { array: Int8Array, value: (row) => triState(row.water) },
 };

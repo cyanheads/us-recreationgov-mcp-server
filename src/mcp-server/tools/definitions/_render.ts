@@ -43,6 +43,10 @@ export const link = (label: string, url: string): Markdown => ({
   markdown: markdownLink(label, url),
 });
 
+/** A page's address as its own link text, or nothing when the record has none. */
+export const pageLink = (url: string | undefined): Markdown | undefined =>
+  url === undefined ? undefined : link(url, url);
+
 /** A record: its name as a heading, then one paragraph line per group of facts. */
 export function record(name: string, lines: readonly string[]): string {
   // A heading ends at a line break, so one inside a name becomes a space.
@@ -51,9 +55,15 @@ export function record(name: string, lines: readonly string[]): string {
   return [`### ${heading}`, '', lines.filter((line) => line !== '').join('  \n')].join('\n');
 }
 
-/** A body of converted Markdown under its label, set apart by blank lines. */
-export const body = (label: string, markdown: string | undefined): string =>
-  markdown === undefined ? '' : `**${label}**\n\n${markdown}\n`;
+/**
+ * A body of converted Markdown under its label, as a quotation. Agencies write
+ * these, so a heading or a label inside one must not read as the server's own.
+ */
+export function body(label: string, markdown: string | undefined): string {
+  if (markdown === undefined) return '';
+  const quoted = markdown.split(/\r\n|[\r\n]/).map((line) => (line === '' ? '>' : `> ${line}`));
+  return `**${label}**\n\n${quoted.join('\n')}\n`;
+}
 
 /** `FacilityFields` as a parsed result types it, where an absent field may read as undefined. */
 type FacilityOutput = { [K in keyof FacilityFields]: FacilityFields[K] | undefined } & Pick<
@@ -81,12 +91,7 @@ export function facilityLines(facility: FacilityOutput): string[] {
     facts(
       ['Reservable', facility.reservable],
       ['Listed', facility.listed],
-      [
-        'Booking page',
-        facility.booking_url === undefined
-          ? undefined
-          : link(facility.booking_url, facility.booking_url),
-      ],
+      ['Booking page', pageLink(facility.booking_url)],
       ['Bookings in the fiscal year', facility.bookings_fy],
     ),
   ];

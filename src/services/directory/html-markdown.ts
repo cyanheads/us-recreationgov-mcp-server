@@ -6,6 +6,7 @@
  * end of the field.
  *
  * Text is escaped, so it renders as written, and only `http(s)` links survive.
+ * The Markdown is at most a few times as long as the HTML, whatever the markup.
  * @module services/directory/html-markdown
  */
 
@@ -17,6 +18,16 @@ import { cleanText } from './parse-values.js';
 const MARKDOWN_LIMIT_CHARACTERS = 256 * 1024;
 /** Lists and quotes nested deeper than this continue at this depth. */
 const MAX_DEPTH = 32;
+/**
+ * Markdown repeats what HTML states once: a wide row's cells pad every shorter
+ * row, a link around several paragraphs is written on each, and each line starts
+ * with the markers of its lists and quotes. Together these may take this many
+ * times the field's own length; past that the text goes on without them. No
+ * published field comes to 1, so only markup made to grow loses any.
+ */
+const MAX_REPEATED_SHARE = 2;
+/** A table cell without text, as `|`, a space, and the space before the next `|`. */
+const EMPTY_CELL_CHARACTERS = 3;
 
 type TagRole =
   | 'block'
@@ -85,6 +96,7 @@ interface Run {
   style: number;
   /** `null` marks a line break. */
   text: string | null;
+  /** The link's destination as Markdown writes it. */
   url: string | undefined;
 }
 
@@ -160,6 +172,8 @@ class Converter {
   readonly #unclosed = new Set<string>();
 
   readonly #output: string[] = [];
+  /** Characters repeated structure may still take; see {@link MAX_REPEATED_SHARE}. */
+  #repeatable: number;
   readonly #containers: Container[] = [];
   /** Lists and quotes opened past {@link MAX_DEPTH}, so their closing tags pop nothing. */
   #overflow = 0;
@@ -181,6 +195,7 @@ class Converter {
   constructor(source: string) {
     this.#source = source;
     this.#plain = source.length > MARKDOWN_LIMIT_CHARACTERS;
+    this.#repeatable = source.length * MAX_REPEATED_SHARE;
     this.#keepLineBreaks = !BLOCK_MARKUP.test(source);
     this.#greater = new ForwardFinder(source, '>');
     this.#less = new ForwardFinder(source, '<');
@@ -206,6 +221,13 @@ class Converter {
     this.#flush();
     this.#closeTable();
     return this.#output.join('');
+  }
+
+  /** Sets characters aside for repeated structure; false when that many aren't left. */
+  #mayRepeat(characters: number): boolean {
+    if (characters > this.#repeatable) return false;
+    this.#repeatable -= characters;
+    return true;
   }
 
   /** Handles the markup at `open`; returns where it ends, or undefined when the `<` is text. */
@@ -287,7 +309,7 @@ class Converter {
         this.#italic = Math.max(0, this.#italic + (isClosing ? -1 : 1));
         return;
       case 'link':
-        this.#url = isClosing ? undefined : linkTarget(tag);
+        this.#url = isClosing || this.#plain ? undefined : linkDestination(tag);
         return;
       case 'block':
         this.#flush();
@@ -401,11 +423,13 @@ class Converter {
     this.#table = undefined;
     if (!table) return;
     const rows = table.rows.filter((row) => row.some(({ blocks }) => blocks.length > 0));
-    const columns = Math.max(0, ...rows.map((row) => row.length));
+    const columns = rows.reduce((most, row) => Math.max(most, row.length), 0);
+    const missing = rows.reduce((sum, row) => sum + columns - row.length, 0);
     const isGrid =
       !table.complex &&
       columns > 1 &&
-      rows.every((row) => row.every(({ blocks }) => blocks.length < 2));
+      rows.every((row) => row.every(({ blocks }) => blocks.length < 2)) &&
+      this.#mayRepeat(missing * EMPTY_CELL_CHARACTERS);
     if (!isGrid) {
       for (const block of rows.flat().flatMap(({ blocks }) => blocks)) this.#block(block);
       return;
@@ -449,7 +473,11 @@ class Converter {
     if (text === '') return;
     this.#endsInSpace = text.endsWith(' ');
     const style = this.#plain ? 0 : (this.#bold > 0 ? BOLD : 0) | (this.#italic > 0 ? ITALIC : 0);
-    const url = this.#plain ? undefined : this.#url;
+    // Consecutive runs share one destination; a run after a break or in a new block writes it again.
+    if (this.#url !== undefined && last?.url !== this.#url && !this.#mayRepeat(this.#url.length)) {
+      this.#url = undefined;
+    }
+    const url = this.#url;
     if (last && last.text !== null && last.style === style && last.url === url) last.text += text;
     else this.#runs.push({ text, style, url });
   }
@@ -517,12 +545,19 @@ class Converter {
         container.used = true;
       }
     }
+    const lines = text.split('\n');
+    if (!this.#mayRepeat(first.length + rest.length * (lines.length - 1))) {
+      // They end here: a later block would be indented under a marker nobody wrote, and read as code.
+      this.#containers.length = 0;
+      first = '';
+      rest = '';
+    }
     const list = this.#containers.find(({ kind }) => kind === 'list');
     if (this.#output.length > 0) {
       this.#output.push(opensItem && list !== undefined && list === this.#lastList ? '\n' : '\n\n');
     }
     this.#lastList = list;
-    this.#output.push(first, text.replaceAll('\n', `\n${rest}`));
+    this.#output.push(first, lines.join(`\n${rest}`));
   }
 }
 
@@ -531,11 +566,13 @@ function withoutBreaks(runs: Run[]): Run[] {
   return runs.map((run) => (run.text === null ? { ...run, text: ' ' } : run));
 }
 
-/** The link's destination when it is an absolute `http(s)` URL. */
-function linkTarget(tag: string): string | undefined {
+/** The link's destination as Markdown writes it, when it is an absolute `http(s)` URL. */
+function linkDestination(tag: string): string | undefined {
   const match = HREF.exec(tag);
   const href = decodeEntities(match?.[1] ?? match?.[2] ?? match?.[3] ?? '').trim();
-  return /^https?:\/\//i.test(href) && !/\s/.test(href) && URL.canParse(href) ? href : undefined;
+  if (!/^https?:\/\//i.test(href) || /\s/.test(href) || !URL.canParse(href)) return;
+  // A bare `|` would end the cell of a table, even inside `<…>`.
+  return BARE_DESTINATION.test(href) ? href : `<${href.replace(/[\\<>|]/g, '\\$&')}>`;
 }
 
 /** Collects inline Markdown piece by piece, remembering only the last character written. */
@@ -627,14 +664,12 @@ function writeLink(line: InlineWriter, runs: Run[], url: string, dropped: number
   const text = label.toString();
   if (runs[0]?.text?.startsWith(' ')) line.space();
   if (text === '') return;
-  // A bare `|` would end the cell of a table, even inside `<…>`.
-  const destination = BARE_DESTINATION.test(url) ? url : `<${url.replace(/[\\<>|]/g, '\\$&')}>`;
-  line.write(`[${text}](${destination})`);
+  line.write(`[${text}](${url})`);
   if (runs.at(-1)?.text?.endsWith(' ')) line.space();
 }
 
 /** An escaped character, kept, or the target half of a link; a literal `]` is always escaped. */
-const ESCAPE_OR_TARGET = /\\[\s\S]|\]\((?:<(?:\\.|[^\\>])*>|[^()\s]*)\)/g;
+const ESCAPE_OR_TARGET = /\\[\s\S]|\]\((?:<(?:\\.|[^\\<>])*>|[^()\s]*)\)/g;
 const WRITTEN_URL = /\b(?:https?:\/\/|www\.)\S+/gi;
 
 /**

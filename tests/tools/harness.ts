@@ -19,6 +19,7 @@
 import type { AnyToolDefinition, z } from '@cyanheads/mcp-ts-core';
 import { runToolContract } from '@cyanheads/mcp-ts-core/testing';
 import { afterAll, beforeAll, expect, vi } from 'vitest';
+import { ControlDb } from '@/services/directory/control-db.js';
 import { type ListedPages, versionDir, writeListed } from '@/services/directory/current-files.js';
 import { closeStore, openStore, type StoreOptions } from '@/services/directory/directory-store.js';
 import { SCHEMA_VERSION } from '@/services/directory/schema.js';
@@ -43,6 +44,16 @@ export function freezeClock(now: Date = NOW): void {
 /** Opens the store on a folder, with nothing logged and no automatic builds unless asked. */
 export function openStoreOn(mirrorDir: string, options: Partial<StoreOptions> = {}): void {
   openStore({ autoBuild: false, log: () => {}, mirrorDir, ...options });
+}
+
+/** Writes to a folder's `control.db`, as a build in another process does. */
+export async function withControl(
+  mirrorDir: string,
+  act: (control: ControlDb) => void,
+): Promise<void> {
+  const control = await ControlDb.open(versionDir(mirrorDir));
+  act(control);
+  control.close();
 }
 
 /** Builds a fixture directory and serves it to the calling suite. */
@@ -349,7 +360,7 @@ type RecordRow = Record<string, unknown> & { facility_id?: string; name?: string
 const headingOf = ({ facility_id, name = facility_id ?? '' }: RecordRow) =>
   name.replace(/\s*[\r\n]+\s*/g, ' ');
 
-/** Each row's record, found by its heading, since a description can hold headings of its own. */
+/** Each row's record, found by its heading. */
 function sectionsOf(rows: readonly RecordRow[], text: string): string[] {
   const headings = [...text.matchAll(/^### (.*)$/gm)].map(({ 1: name = '', index }) => ({
     index,
@@ -365,11 +376,12 @@ function sectionsOf(rows: readonly RecordRow[], text: string): string[] {
   return starts.map((start, i) => text.slice(start, starts[i + 1]));
 }
 
-/** Converted Markdown is in the text as it stands, and any other string escaped. */
+/** Converted Markdown is in the text as a quotation, and any other string escaped. */
 function expectLeaves(value: unknown, text: string): void {
+  const unquoted = text.replace(/^> ?/gm, '');
   const unescaped = plain(text);
   for (const leaf of leaves(value)) {
-    if (!text.includes(leaf)) expect(unescaped).toContain(leaf);
+    if (!unquoted.includes(leaf)) expect(unescaped).toContain(leaf);
   }
 }
 

@@ -95,7 +95,7 @@ When the own row is listed with no stated length, the fallback row's stated leng
 6. `no` — `C` > `V`, and `V` covers the combination: `E` is not stated, or `V` ≥ `E` + 14.
 7. `unknown` — the table above says `unknown`.
 8. `unknown` — Site Access says hike, walk, boat, or bike in, without drive in; or the site allows 0 vehicles.
-9. `unknown` — `D` (or `S` when `D` is not stated) is shorter than `C`, or than `L` without `C`. The limits and the parking surface disagree.
+9. `unknown` — `D` (or `S` when `D` is not stated) is shorter than `C`, or than `L` without `C`. The limits and the parking surface disagree. `S` counts only without `D`: where a campground's two lengths differ they differ on nearly every one of its sites, so there `S` measures something other than the parking surface.
 10. `unknown` — neither `E` nor `V` is stated. A long driveway alone is never a yes; `fit_basis` reports it.
 11. `C` given: `yes` if `C` ≤ `V`; with `V` not stated, `yes` if `C` ≤ `E` or `C` ≤ `D`; otherwise `unknown`. So a hitched `yes` never exceeds a stated site maximum or driveway.
 12. Towed rig (`trailer`, `fifth_wheel`, `popup`) with only `V`: `yes` if `V` ≥ `L` + 25, otherwise `unknown`. 25 ft clears the longest factory pickups (about 22 ft) and the hitch. The `combined_length_ft` description and `fit_basis` both state it.
@@ -169,6 +169,8 @@ Trim, lower-case, then match a whole-string form. Anything else becomes null and
 | IDs | trimmed on every table. When two rows of a table share an ID, the first is kept and the other is left out and logged; a row whose ID had spaces yields to one without them (` AP22488` is an older copy of `AP22488`) | text |
 | Every text field | a whole value of `N/A`, `NA`, `n?a`, `na/`, `-na`, `null`, or `NaN`, inside tags or not | null |
 | Directions, keywords, and a permit entry's long description, important information, and parking | a whole value of `None`, in any case; text that only contains the word is kept. A tour's `Accessibility: None` is kept too, since it can mean that nothing is accessible | null |
+| Phone | several numbers with tags between them | the parts, joined with `; ` |
+| | one letter or digit throughout (`1111111111` on 95 areas, `000-000-0000`), no letter or digit (`{}`), or `None` or `TBD` | null |
 | Overhead clearance | the length forms, 1 to 60 | feet, else null |
 | Driveway Entry | back-in, back in; pull-through, pull-thru; parallel | `back_in`, `pull_through`, `parallel`, else null |
 | Driveway Surface | paved, gravel, grass | same, else null |
@@ -237,7 +239,7 @@ Areas use their addresses first, since a forest's single centre point says littl
 - Types come from the sitemap index at `/sitemap.xml.gz`, never a fixed list. Only `campsites*`, `search`, and `navigation` are skipped; an unknown new type is fetched. `<loc>` values are matched, not `<image:loc>`, and the ID is the last path segment.
 - The path says what an ID is, not the type, because kinds and sitemap types don't line up (486 non-reservable campgrounds sit under `/camping/poi/`): `/gateways/{id}` is an area, `…/ticket/{tourId}` under `/ticket/{facilityId}` or `/timed-entry/{facilityId}` is a tour, anything else a facility. The three are separate sets, since two tour IDs are also facility IDs. Sets are stored per file, so a type that grows a second page still works.
 - **Absence means unlisted only once every indexed file has a stored set.** Until then `listed` is `true` where found and omitted elsewhere, and nothing is hidden.
-- A failed file (timeout, 5xx, 404, bad gzip) keeps its last set and date, and is asked for again on the next pass, not within this one. A file with fewer than half its previous entries is held back the same way once, and accepted when the next daily check still finds it that small: seasonal types are small (25 timed entries), so a permanent refusal would freeze them. `sitemap_date` is the oldest date among the sets in use. A type that leaves a successfully read index is dropped.
+- A failed file (timeout, 5xx, 404, bad gzip, or over the sitemap protocol's 50 MB or 50,000 pages) keeps its last set and date, and is asked for again on the next pass, not within this one. A file with fewer than half its previous entries is held back the same way once, and accepted when the next daily check still finds it that small: seasonal types are small (25 timed entries), so a permanent refusal would freeze them. `sitemap_date` is the oldest date among the sets in use. A type that leaves a successfully read index is dropped. An index that names more than 100 files, against 26 today, counts as unreadable.
 - `include_unlisted: false` (the default) hides records that are reservable and unlisted: mostly retired and test entries, 120 in all. Non-reservable places are never hidden, since only about a third have a page. `hidden_unlisted` counts what was hidden under the same filters, and the notice names up to three. Some are seasonal: Yosemite, Arches, and Glacier timed entry are unlisted in December but took about 270,000 bookings each in FY2025.
 - `booking_url` is omitted when `listed` is `false`, because the page answers 404. When listed, it is the sitemap's own path. While `listed` is unknown, it is built from this table:
 
@@ -258,21 +260,22 @@ Contentless FTS5 tables (a generation never changes, so they keep no copy of the
 
 | Table | Columns (bm25 weight) |
 |:--|:--|
-| `facility_fts` | name (10), keywords (5), area name (3), city (2), description (1) |
+| `facility_fts` | name (10), keywords (5), area name (3), city (2), names of its tours and permit entries (2), description (1) |
 | `area_fts` | name (10), keywords (5), description (1) |
 | `tour_fts` | name (10), facility name (4), description (1) |
 | `entry_fts` | name (10), district (3), town (2), facility name (2), description (1) |
 
-Caller text never reaches FTS5 as syntax. Split on whitespace; drop terms with no letter or digit; wrap each term in double quotes with inner quotes doubled, so punctuation splits the same way in query and index (`Charon's` becomes the phrase `charon s`); join terms with an explicit `AND`. FTS5 rejects a parenthesized group followed by a phrase without it. Drop `a, an, and, at, for, in, of, on, the, to` when another term remains, so "permits for Half Dome" doesn't require "for".
+Caller text never reaches FTS5 as syntax. Split on whitespace; drop terms with no letter or digit; wrap each term in double quotes with inner quotes doubled, so punctuation splits the same way in query and index (`D'Alene` becomes the phrase `d alene`). A possessive loses its apostrophe in both, since RIDB writes `DEVILS GARDEN` and people write "Devil's Garden"; join terms with an explicit `AND`. FTS5 rejects a parenthesized group followed by a phrase without it. Drop `a, an, and, at, for, in, of, on, the, to` when another term remains, so "permits for Half Dome" doesn't require "for".
 
-A term in the abbreviation table becomes an OR group: mt/mount, st/saint, ft/fort, nf/"national forest", np/"national park", nwr/"national wildlife refuge", cg/campground. "Mt. Whitney" runs as `("mt" OR "mount") AND "whitney"`. "Middle Fork Salmon" matches "Middle Fork Of The Salmon (4 Rivers)" because every term is present. A query with no usable term counts as unset, with a notice. A zero-hit query is never widened: the notice says how many records each term matched alone.
+A term in the abbreviation table becomes an OR group: mt/mount, st/saint, ft/fort, nf/"national forest", np/"national park", nwr/"national wildlife refuge", cg/campground. "Mt. Whitney" runs as `("mt" OR "mount") AND "whitney"`. "Middle Fork Salmon" matches "Middle Fork Of The Salmon (4 Rivers)" because every term is present. A query with no usable term counts as unset, with a notice. A zero-hit query is never widened: the notice says how many records each term matched alone. When a term matched none, it also gives the nearest spelling among the words of record and area names (one change in a word of 4 to 7 letters, two in a longer one, or two words run together), if the respelled query matches something: "Spelled "north pines", the query matches 602 campgrounds."
 
 ### Text
 
 Descriptions are HTML (longest 18,786 characters, an area's; 66 over 8,000; about 60 tag names, some malformed such as `<50` and `<pthe>`). They convert to Markdown at build time.
 
-- One left-to-right scanner, no backtracking and no DOM, so cost is linear. A `<` that doesn't start a known tag name is text. An unclosed tag is closed at the end of the field. Nesting is tracked to depth 32; deeper list or quote levels flatten.
+- One left-to-right scanner, no backtracking and no DOM, so cost is linear. The same holds for every pattern that runs over source text, checked by counting a matcher's steps, since one field can hold megabytes and blocks its thread. A `<` that doesn't start a known tag name is text. An unclosed tag is closed at the end of the field. Nesting is tracked to depth 32; deeper list or quote levels flatten.
 - Kept: headings, paragraphs, lists, tables (a table with nested blocks becomes paragraphs), bold, italic, links with `http(s)` targets, line breaks. Dropped: styles, images, iframes, embeds. Entities are decoded once.
+- The Markdown stays within a few times the HTML's length. What Markdown repeats and HTML states once (empty cells that pad short rows, a link on each paragraph it wraps, list and quote markers on each line) may take twice the field's length in all; published fields stay under 0.9. Past that the text goes on without it: a table becomes its cells as paragraphs, a link its text, a list or quote plain paragraphs.
 - Nothing is truncated. A field over 256 KB, 14 times the longest today, skips Markdown and is reduced to plain text by the same scanner.
 - Long fields: `description` (facility, area, entry), `directions`, `fees`, `accessibility`, `important_information`. For facilities and areas they appear only in `get_facilities`, or where `include` or `sections` asks. Tours and permit entries have no other reader, and their text is short (about 900 and 450 characters a record), so `find_tours` and `find_permit_entries` always return it.
 
@@ -284,10 +287,10 @@ Descriptions are HTML (longest 18,786 characters, an area's; 66 over 8,000; abou
 - **`state`** a code or name. **`agency`** an abbreviation, name, or alias. **`activity`** a RIDB activity name or ID. **`area_id`** from any row.
 - **`limit`** default 25, at least 1. The description says "Default 25; a larger value returns at most 500 and says so." The schema advertises no maximum. 500 fits the largest campground (456 sites). With `RECREATION_CLAMP_LIMITS=false` the schema advertises 500 and rejects more.
 - **`offset`** default 0. Output has `total`, and `next_offset` while more remain.
-- **Strings** go through a blank-as-unset preprocess. ID arrays trim, drop blanks, and remove duplicates.
-- **Order:** distance with `near`; else relevance with `query`; else name. Ties break on ID. `sorted_by` says which.
+- **Strings** go through a blank-as-unset preprocess and hold at most 200 characters; an ID holds 64. The longest published name has 153 characters and the longest ID 36. Every word of a query is searched for and an unknown name is compared with every known one, all on the event loop, so length is what bounds the time one call can hold it. ID arrays trim, drop blanks, and remove duplicates.
+- **Order:** distance with `near`; else relevance with `query`; else name. Ties break on ID. By name, records RIDB left unnamed come last. `sorted_by` says which. Relevance: more of the query's words in the record's name and its area's (or facility's) name together; then more in its own name; then, of names that hold any, the fewest words, `campground` not counted; then `bm25()`. Alone, `bm25()` counts a long description against a record: "north pines" put North Pines Campground fourth, and "West Point Lake" put that lake's campgrounds at 45 and below. Across the 5,321 campgrounds a default search can return (2026-12-21 export), typing the name as published ranks that campground first 98% of the time, against 85% with `bm25()` alone.
 - **Enrichment on every tool:** `attribution` ("Data Source: Recreation.gov, https://www.recreation.gov"), and optionally `data_as_of` (date), `sitemap_date` (date), `notice`. Both dates are optional because `recreation_get_booking_history` and `recreation_list_reference` answer before a directory exists. When `data_as_of` is over 7 days old, every notice says so. Finders add `sorted_by` and `applied_filters` (values after normalization, with a renderer).
-- **`format()`** renders every field as Markdown. Upstream strings go through `escapeMarkdownInline`; URLs through `markdownLink`. Converted Markdown bodies are rendered live. An absent field is absent on both surfaces.
+- **`format()`** renders every field as Markdown. Upstream strings go through `escapeMarkdownInline`; URLs through `markdownLink`. Converted Markdown bodies stay live inside a block quote, and nothing else is quoted, so a heading or a `**Label:**` that an agency wrote can't pass for the server's. The notice is labelled `**Notice:**`. A notice repeats a published name in quotation marks, on one line, cut at 80 characters. An absent field is absent on both surfaces.
 
 **Shared error contract**, declared inline on each tool that can raise it:
 
@@ -340,7 +343,7 @@ A campground is a facility of kind `campground`. Counts cover sites with the req
 - `near`: how many campgrounds that pass the other filters have no coordinates and can't be placed.
 - Site filters: how many campgrounds in scope publish no public site records (868 nationally), and for each of `min_amps`, `hookups`, and `min_people`, how many otherwise matching sites don't state the value.
 
-**Example.** `near: {35.1983, -111.6513, 60}`, `rig: {type: fifth_wheel, length_ft: 38}`, `min_amps: 50` returns none. Notice: "No campground matched. 33 with overnight sites are within 60 miles, and none has a site recorded with 50-amp service. Without min_amps, 11 match; the nearest is PINEGROVE at 15.8 miles." Repeating without `min_amps`:
+**Example.** `near: {35.1983, -111.6513, 60}`, `rig: {type: fifth_wheel, length_ft: 38}`, `min_amps: 50` returns none. The notice begins: `No campground matched. 33 with overnight sites are within 60 miles, and none has a site recorded with 50-amp service. Without min_amps, 11 match; the nearest is "PINEGROVE" at 15.8 miles.` Repeating without `min_amps`:
 
 ```json
 { "campgrounds": [ { "facility_id": "232147", "name": "PINEGROVE", "agency": "FS",
@@ -377,11 +380,11 @@ Order: facility in the order asked, then fit (yes, unknown, no) with a rig, then
 
 **Input:** `query`, `kinds` (campground, permit, timed_entry, ticket, day_pass, tree_permit, venue, visitor_center, other)[], `near`, `state`, `agency`, `area_id`, `activity`, `include_unlisted`, `limit`, `offset`.
 
-`kind` maps from `FacilityTypeDescription`: Activity Pass → `day_pass`, Ticket Facility → `ticket`, Venue Reservations → `venue`, the namesakes directly, everything else → `other` (8,212 are untyped "Facility" rows, so trailheads and boat ramps are found by name). Its description: "Kinds of facility. Any one listed is enough. Some backcountry permits are filed as campground, so if a park's permit doesn't turn up under permit, search again without kinds. Trailheads, picnic areas, and boat ramps are other; find them by name."
+`kind` maps from `FacilityTypeDescription`: Activity Pass → `day_pass`, Ticket Facility → `ticket`, Venue Reservations → `venue`, the namesakes directly, everything else → `other` (8,212 are untyped "Facility" rows, so trailheads and boat ramps are found by name). Its description: "Kinds of facility. Any one listed is enough. Some permits are filed as campground, ticket, or timed_entry, so if one doesn't turn up under permit, search again without kinds. Trailheads, picnic areas, and boat ramps are other; find them by name."
 
 **Output:** `facilities[]` { `facility_id`, `name`, `kind`, `raw_type`, `agency?`, `area?`, `states`, `state_source?`, `latitude?`, `longitude?`, `coordinates_source?`, `distance_miles?`, `reservable`, `listed?`, `booking_url?`, `entry_count`, `tour_count`, `bookings_fy?` }, `total`, `next_offset?`, `hidden_unlisted`.
 
-**States:** shared zero-hit notice; when hidden records matched, it leads with them: "3 unlisted records match, including Yosemite National Park Ticketed Entry. They have no page today; repeat with include_unlisted: true." `query: "Pictured Rocks permit"`, `kinds: [permit]` finds nothing, because that permit is filed as a campground; the notice says "Without kinds, 4 match."
+**States:** shared zero-hit notice; when hidden records matched, it leads with them. `query: "Yosemite"`, `kinds: [timed_entry]` says `1 unlisted record matches: "Yosemite National Park Ticketed Entry". It has no page today; repeat with include_unlisted: true.` `query: "Pictured Rocks permit"`, `kinds: [permit]` finds nothing, because that permit is filed as a campground; the notice says "Without kinds, 4 match."
 
 **Example:** `query: "Enchantments lottery"`, `kinds: [permit]` → 445863 Enchantment Permit Area Daily Lottery (`entry_count` 0) and 233273 Enchantment Permit Area Advanced Lottery (`entry_count` 5, `bookings_fy` 4,456), in relevance order.
 
@@ -395,7 +398,7 @@ Order: facility in the order asked, then fit (yes, unknown, no) with a rig, then
 
 An email on a consumer mail provider's domain is dropped with `email_withheld: true`. The description of `last_updated` warns that most records share a bulk date and it doesn't show freshness.
 
-**States:** per ID found or listed in `not_found` with a notice naming the finders. A permit without entries: "RIDB publishes no entry points for this permit; its booking_url lists them."
+**States:** per ID found or listed in `not_found` with a notice naming the finder. It also says what else the ID names ("106 is a tour_id (facility 234640), an entry_id (facility 249986), a campsite_id (facility 232447), and an area_id."), and sends the few facilities that have history and no row in the export to `recreation_get_booking_history`. A permit without entries: "RIDB publishes no entry points for this permit; its booking_url lists them."
 
 ### `recreation_find_permit_entries`
 
@@ -433,11 +436,11 @@ An unknown `tour_type` returns no tours and a notice that lists the types.
 
 | tour_id | name | minutes | effort | miles | steps | accessible |
 |:--|:--|--:|:--|--:|--:|:--|
-| 106 | Frozen Niagara | 75 | easy | 0.25 | 18 | no |
 | 219 | Mammoth Cave Accessible Tour | 120 | easy | 0.5 | not recorded | yes |
+| 106 | Frozen Niagara | 75 | easy | 0.25 | 18 | no |
 | 99 | Great Onyx Tour | 135 | easy | 1 | 40 | no |
 
-Notice: "Mammoth Cave Accessible Tour records no step count; it is included because RIDB marks it accessible."
+Notice: `"Mammoth Cave Accessible Tour" records no step count; it is included because RIDB marks it accessible.`
 
 ### `recreation_find_areas`
 
@@ -504,7 +507,7 @@ June had about 4.9 applications per permit and September 8.6, so June was less c
 | `directory-store` | Current generation, reader handles, status, typed errors | every tool; history only for links and unknown IDs |
 | `directory-builder` | Download, parse, load, check, publish | child process, CLI |
 | `sitemap-sync` | Index and per-type sets | child process, CLI |
-| `campground-query`, `facility-query`, `permit-entry-query`, `tour-query`, `area-query` | SQL for one tool family | their tools |
+| `campground-query`, `campsite-query`, `facility-query`, `permit-entry-query`, `tour-query`, `area-query`, `history-query`, `reference-query` | The query behind one tool family | their tools |
 | `booking-history` | Packaged history | `get_booking_history`, `find_facilities`, `find_campgrounds` |
 
 ### Why not the framework's MirrorService
@@ -515,22 +518,23 @@ It syncs rows in place into one primary table, with one state row per file. This
 
 - **Default directory:** the user's cache folder plus `us-recreationgov-mcp-server`: `$XDG_CACHE_HOME` or `~/.cache` on Linux, `~/Library/Caches` on macOS, `%LOCALAPPDATA%` on Windows. Never the working directory, which `npx` may start anywhere. The Docker image sets `RECREATION_MIRROR_DIR=/usr/src/app/.mirror`, already created and owned by the runtime user.
 - **Files**, all under `v<schema>/`, so two installed versions sharing the cache folder never overwrite each other's directory in turns:
-  - `directory-<etag8>.db`, one per generation. A build writes `directory-<etag8>.db.partial-<uuid>` and renames it when the checks pass. The lease holder deletes partials it finds at the start.
-  - `current.json` (file name, ETag, export date, counts) and `listed.json` (each sitemap file's IDs and date). Each is written to a temporary name and renamed, so a reader sees one version whole, on a read-only mount too.
+  - `directory-<etag8>.db`, one per generation, named after the ETag's first eight letters and digits, or after its hash when it has none. A build writes `directory-<etag8>.db.partial-<uuid>` and renames it when the checks pass. The lease holder deletes partials it finds at the start.
+  - `current.json` (file name, ETag, export date, counts) and `listed.json` (each sitemap file's IDs and date). Each is written to a temporary name and renamed, so a reader sees one version whole, on a read-only mount too. A pointer its reader would refuse is never written, and a build has succeeded only once the new directory opens through it.
   - `control.db`: the leases, build progress, last check, last error, and the export rejected last with its own reason, which later failures of another kind leave alone. Only processes that can write open it. A process that takes a lapsed lease clears the progress the last holder left.
 - **Which generations stay.** The current one, and the one it replaced until the first check at least an hour after the replacement, normally the next day's. Every request first looks at `current.json`, so a process on the old generation opens the new one at its next request, and the hour covers requests already running. A generation deleted under an open handle still reads on Node and Linux, but Bun on macOS answers `disk I/O error`. That takes a cache cleanup, or another version removing a folder after 30 days. So each request starts with a one-row read, shared by the requests that arrive together. When it fails, the store follows `current.json` once more for all of them, lets the old handle go, and reports the usual `directory_*` error if nothing opens.
 - **Lease:** a row in `control.db` (owner UUID, expiry) claimed under `BEGIN IMMEDIATE`, renewed every 15 seconds, stale after 2 minutes, released on a normal exit and on SIGTERM. The holder confirms it still owns the lease right before publishing, and records how the job ended in the step that gives the lease up, so a process that lost it records nothing. A lease that lapsed means its process died unseen, such as a detached build after its session ended: the scheduler records that as a failure before it starts another, due at once the first time and with the usual backoff after that. One lease covers the export, another the sitemaps. A process that doesn't get it reads progress and waits. Many stdio sessions therefore share one build.
 - **Schedule:** one unref'd timer wakes when something is due, 1 to 15 minutes after the last look, plus once at startup, on both transports. The export is due when the last check is 24 hours old, the sitemaps likewise. A conditional request with an unchanged ETag ends the check. A failure backs off 15 minutes, doubling to 6 hours. A recorded time that lies in the future, from a clock that ran ahead, counts as none: the job is due, the lease is free, and the page list is read again. No cron dependency.
 - **Off switch:** `RECREATION_AUTO_BUILD=false` stops builds and refreshes; the operator runs `us-recreationgov-build`. Reading an existing directory still works, on a read-only mount too.
-- **Isolation:** builds run in a child process (`process.execPath` on the compiled CLI entry), since loading blocks its thread for seconds. The child inherits `process.execArgv` and the environment, runs with `--smol` on Bun, and logs to stderr only. `teardown` sends SIGTERM, then SIGKILL after 5 seconds. **Exception:** on stdio every export build is spawned detached with `stdio: 'ignore'` and left to finish, because a client that opens short sessions would otherwise restart the 171 MB download each time and never get a directory. Its outcome is in `control.db`. A build the server starts has 30 minutes, enough at 0.8 Mbit/s; a stalled download fails after 30 seconds of silence.
-- A schema version mismatch means a rebuild. There are no migrations. The lease holder deletes another version's folder once its `current.json` is over 30 days old.
+- **Isolation:** builds run in a child process (`process.execPath` on the compiled CLI entry), since loading blocks its thread for seconds. The child inherits `process.execArgv` and the environment, runs with `--smol` on Bun, and logs to stderr only. `teardown` sends SIGTERM, then SIGKILL after 5 seconds. **Exception:** on stdio every export build is spawned detached with `stdio: 'ignore'` and left to finish, because a client that opens short sessions would otherwise restart the 171 MB download each time and never get a directory. Its outcome is in `control.db`. A build the server starts has 30 minutes, enough at 0.8 Mbit/s, and a sitemap pass 20; a stalled download fails after 30 seconds of silence. A child whose thread is stuck can't act on its deadline or on a signal, so the server ends it with SIGKILL a minute later, a detached build included. A build that has outlived its server has its own deadline only.
+- A schema version mismatch means a rebuild. There are no migrations. Once another version's `current.json` is over 30 days old, the lease holder deletes the files in that folder whose names this server writes, and the folder if nothing else is in it. It first reads the pointer to see that the folder is this server's: an operator may keep other things in `RECREATION_MIRROR_DIR`.
 - **Where an operator reads about the download:** the README's first-run section, the `RECREATION_AUTO_BUILD` description in `server.json`, `manifest.json`, and `.env.example` ("On first start the server downloads about 171 MB and stores about 190 MB, or 380 MB between two exports; it downloads again when the daily export changes. Set to false to run us-recreationgov-build yourself."), and one log line when a build starts, naming the size and folder: `notice` for the first, `info` for a daily check.
 
 ### The build
 
 1. `HEAD` the export: size, ETag, Last-Modified. Same ETag and schema → record the check and stop.
-2. Range-read the last 64 KB, find the end record, then the central directory. All 21 members are stored uncompressed (method 0) with flag bit 3 set, so local headers hold no sizes: use the central directory's sizes and CRC32. It doesn't give the data offset: start each member's range at its local header, read the name and extra lengths there (the extra field is 9 bytes today), and count the data from that point. Any other method, or a missing required member, rejects the export.
+2. Range-read the last 64 KB, find the end record, then the central directory. All 21 members are stored uncompressed (method 0) with flag bit 3 set, so local headers hold no sizes: use the central directory's sizes and CRC32. It doesn't give the data offset: start each member's range at its local header, read the name and extra lengths there (the extra field is 9 bytes today), and count the data from that point. Any other method, a missing required member, or tables of more than 700 MB together (about four times today's) rejects the export before a table is downloaded. The sum takes the longer of a member's declared size and its range, so a gap or two records for one member count in full.
 3. Fetch each needed member by range, as a stream straight into the CSV parser: 171 MB, skipping `Media` (81 MB) and `Events`. **Every range request sends `If-Match` with the ETag.** A changed export then answers `412` with a 20-byte body (verified), and the build restarts from step 1, twice at most. `If-Range` would answer `200` with all 252 MB. A `200` to any range request is refused before its body is read. A dropped connection resumes from the last byte, three times per member. CRC32 is checked at the end of each member.
+   **Redirects** are followed within the same scheme, host, and port only. Anything else is an error that names the other site, which never gets a request. This holds for the sitemaps too.
 4. Load small tables, then attributes and equipment into per-site maps, then stream campsites and write each typed row once. The 2.9 million pairs hold about 2,000 distinct texts, so `site-pairs.ts` keeps each pair as three numbers; as strings they took 100 MB more. SQLite writes changed pages out at 8 MB (`cache_spill`), where macOS's own library waits for 80. Peak footprint of the child on Apple silicon: 309–411 MB on Bun with `--smol`, 331 MB on Node. Rows that point at nothing are skipped and counted: 5,189 equipment rows and 1,227 attribute rows for missing campsites, 76 permit entries for missing facilities.
 5. Derive coordinates, states, agencies, kinds, Markdown, and counts. Build indexes and FTS last.
 6. Check, then publish: rename the partial file, then replace `current.json`. Readers compare its modification time at each request and reopen when it changes; a reader that can't open the named file rereads `current.json` once, then keeps serving the generation it has open and tries again at a request at least a minute later. The next build deletes generations that `current.json` no longer names, which also covers Windows, where an open file can't be deleted.
@@ -562,7 +566,7 @@ The directory answers as soon as it is published and doesn't wait for the sitema
 
 Indexes: `campsite(facility_id, usage, site_type)`, `facility(lat, lon)` for a bounding-box prefilter, `facility(kind)`, `facility(area_id)`, `permit_entry(facility_id)`, `tour(facility_id)`, `link(entity_id)`, `address(entity_id)`. The four FTS tables are listed under Search.
 
-The fit rule is one pure function, `evaluateFit(site, rig)`, in TypeScript. It is applied in process, so the rule exists once. Measured on Apple silicon over all 120,109 overnight sites: fetching the typed rows with SQL and evaluating them takes 185 ms on Bun and 206 ms on Node, of which the rule is about 15–25 ms, and a zero-hit notice that reran the search six times takes 0.85 s and 1.2 s. All of it blocks the event loop, on a shared server. So the build packs the columns the filters and the rule read into blobs, each opened generation copies them into typed arrays on the first campground search (`siteColumns()`, about 21 MB), and `campground-query` filters sites from those arrays; SQL serves facility filters, text search, and the rows of the returned page. A nationwide rig search and its zero-hit pass must each stay under 50 ms on the same machine.
+The fit rule is one pure function, `evaluateFit(site, rig)`, in TypeScript. It is applied in process, so the rule exists once. Measured on Apple silicon over all 120,109 overnight sites: fetching the typed rows with SQL and evaluating them takes 185 ms on Bun and 206 ms on Node, of which the rule is about 15–25 ms, and a zero-hit notice that reran the search six times takes 0.85 s and 1.2 s. All of it blocks the event loop, on a shared server. So the build packs the columns the filters and the rule read into blobs, each opened generation copies them into typed arrays on the first campground search (`siteColumns()`, about 21 MB), and `campground-query` filters sites from those arrays; SQL serves facility filters, text search, and the rows of the returned page. The target for a nationwide rig search, and for its zero-hit pass, is under 50 ms each on the same machine.
 
 The listed set is held in memory per reader and applied as an ID filter.
 
@@ -578,12 +582,12 @@ Both are JSON, resolved from the application root, and validated by a Zod schema
 `scripts/build-booking-history.ts` (maintainer only) takes the fiscal-year ZIP path, a folder with the export's CSV files, and the ZIP's ETag. It streams one CSV and reads only `inventorytype`, `facilityid`, `startdate`, `enddate`, and `orderdate`; it never reads customer ZIP or order number columns into a variable. Nights come from the dates, because the `nights` column doesn't parse as a number.
 
 - **Counts under 10** in a facility, type, and month keep the count and drop percentiles, busiest dates, and nights (9,694 of 32,060 rows). First and last application dates follow the same limit, and a busiest date with one booking is dropped. Nights are kept for camping, permits, and vehicle permits; a ticket ends the day it starts.
-- **Lotteries:** `LOTTERY_PERMIT` and `LOTTERY_TICKET` rows are applications, with the first-choice date as `startdate`. They're counted apart from bookings.
+- **Lotteries:** `LOTTERY_PERMIT` and `LOTTERY_TICKET` rows are applications, with the first-choice date as `startdate`. They're counted apart from bookings. A date keeps its count however small: it names nobody, and the least requested date is what people look for.
 - **Early-access lotteries:** `QUEUE_LOTTERY` rows are applications to a draw for a time slot to book in before booking opens to everyone. `startdate` is the day the winners could start booking, so rows with one `startdate` at a facility are one draw. They have no trip date and no end date, and are counted apart from both bookings and the lotteries above.
 - **Skipped:** `DONATION`, `INTERAGENCYPASS`, `RENTAL`, and `VENUE_APPLICATION`.
 - **Checks:** arrivals, first-choice dates, and early-access booking days fall inside one fiscal year; every date read is a day that exists; at least 99% of camping rows join the export; in FY2025 Middle Fork of the Salmon (234623) has 19,770 applications and 733 for July 1, and the North Pines draw (232449) has 8,190; output holds only the declared keys.
 
-**Packaging.** `assets/` avoids the ignored `/data/` in `.gitignore`. Add `!assets/*.gz` after the `*.gz` line in `.dockerignore`, `"assets/"` to `package.json` `files`, and `COPY --from=build /usr/src/app/assets ./assets` to the Dockerfile. `.mcpbignore` needs nothing for `assets/`; add `/.mirror/` there and to the other two ignore files. No hand-written `.d.ts` exists, so that ignore line is harmless. Add `better-sqlite3` to `dependencies` and `trustedDependencies`, and a second `bin`, `us-recreationgov-build`.
+**Packaging.** `assets/` avoids the ignored `/data/` in `.gitignore`. It ships in the npm package (`files`), the Docker image, and the `.mcpb` bundle; `.dockerignore` re-includes `assets/*.gz` after its `*.gz` line. `/.mirror/` is ignored by all three ignore files. `better-sqlite3` is a runtime dependency for Node, and `us-recreationgov-build` is the package's second `bin`.
 
 ## Config
 
@@ -593,7 +597,7 @@ Both are JSON, resolved from the application root, and validated by a Zod schema
 | `RECREATION_AUTO_BUILD` | `true` | Build when missing and refresh daily |
 | `RECREATION_CLAMP_LIMITS` | `true` | `false` rejects a `limit` above 500 instead of clamping |
 
-Booleans use `z.stringbool()`. All three go in `server.json`, `manifest.json`, and `.env.example`.
+Booleans use `z.stringbool()`. All three are declared in `server.json`, `manifest.json`, both plugin configurations, and `.env.example`.
 
 ## Server Instructions
 
@@ -614,56 +618,7 @@ Booleans use `z.stringbool()`. All three go in `server.json`, `manifest.json`, a
 
 **Fixtures** cut from the export into a stored-method ZIP of the needed members: Look Rock, Wilderness Road, Pinegrove, Upper Pines, a day-use shelter campground, a campground with 0,0 coordinates and located sites, a facility with swapped coordinates, one with three Default addresses, Enchantment permits 233273 and 445863, "(OLD) Mt. Whitney (OLD)", Boundary Waters with three entries, the Mammoth Cave tours, and three areas. Phone numbers and emails are replaced with synthetic ones. No reservation row is ever a fixture; the history script's input is a synthetic CSV.
 
-**Must cover:** the fit table; every parsing row; a tour with 0 steps under `max_steps`; tree-permit history without lead days; a lottery with no permit rows; history and `coverage` before any directory exists; a read-only directory on Node; two schema versions sharing one cache folder; a build killed midway, then restarted; a sitemap that halves once and one that stays halved; the 39-string map (each string once); an ETag change mid-read (412) and a `200` refused unread; each rejection check; two processes contending for the lease; a reader open across a swap; listed with a partial, failed, and shrunken sitemap; FTS input with quotes, operators, and only punctuation; HTML with unclosed and unknown tags, and a cost test on repeated `<`; the 9/10 count boundary; `structuredContent` and `content[]` parity; Node and Bun both opening a built directory.
-
-## File layout
-
-```text
-assets/                       booking-history.json.gz, us-states.json.gz
-scripts/                      build-booking-history.ts, build-state-boundaries.ts
-src/
-  index.ts                                                              (wave 2)
-  config/server-config.ts                                               (1)
-  cli/build-directory.ts  _run-build.ts                                 (1)
-  services/directory/
-    types.ts  schema.ts  directory-store.ts  control-db.ts              (1)
-    read-only-handle.ts  current-files.ts  generation.ts  log.ts        (1)
-    recorded-time.ts                                                    (1)
-    directory-builder.ts  job-runner.ts  build-errors.ts                (1)
-    http-client.ts  export-zip.ts  export-tables.ts  csv-parser.ts      (1)
-    loader.ts  campsite-loader.ts  site-pairs.ts  site-columns.ts  insert.ts  (1)
-    sitemap-sync.ts  listed-index.ts  refresh-scheduler.ts              (1)
-    parse-values.ts  site-types.ts  state-locator.ts                    (1)
-    html-markdown.ts  html-entities.ts                                  (1)
-  services/history/booking-history.ts                                   (1)
-  services/query/
-    fit.ts  fts-query.ts  filters.ts  zero-hit.ts  campground-query.ts
-    facility-query.ts  permit-entry-query.ts  tour-query.ts  area-query.ts   (2)
-  mcp-server/tools/definitions/
-    _shared-schemas.ts  _page-limit.ts  _render.ts  index.ts
-    one file per tool                                                   (2)
-skills/us-recreationgov-guide/SKILL.md                                  (polish)
-```
-
-## Implementation Order
-
-No file belongs to both waves.
-
-**Wave 1 — data.** `package.json`, `.gitignore`, `.dockerignore`, `.mcpbignore`, `Dockerfile`, `server.json`, `manifest.json`, `.env.example`; both scripts and both assets; everything marked (1). Order: config and types; value parsing, site types, states, HTML; ZIP, CSV, and loader; store, lease, publish; sitemaps; scheduler and CLI; history. Done when `us-recreationgov-build` produces a directory from the real export on both runtimes and the counts in this document hold.
-
-**Wave 2 — tools.** Everything marked (2), `instructions`, `src/index.ts` (`setup` opens the store and starts the scheduler, `teardown` stops both), and removal of the scaffold's echo definitions and their tests. Order: `recreation_list_reference`; `fit.ts`; campgrounds and campsites; facilities and get; entries, tours, areas; history. `createApp()` takes `name`, `title`, `instructions`, `tools`, `skills`, `sessionMode`, `setup`, `teardown`, and `usageReporting: { endpoint: 'https://telemetry.cyanheads.com/v1/reports' }`.
-
-Wave 2 starts when wave 1's exported signatures are frozen. It uses these and nothing else:
-
-| File | Exports wave 2 calls |
-|:--|:--|
-| `types.ts` | Row types for every table, `SiteColumns` (the typed arrays), `BuildStatus`, `ListedState` |
-| `directory-store.ts` | `getDirectory(signal)`: the current generation (read handle, `dataAsOf`, `siteColumns()`, `listed(kind, id)`, `sitemapDate`, files read and expected), or throws one of the four `directory_*` errors. Take it with `using directory = await getDirectory(signal)`, which lets a replaced generation's file close when the last request using it ends; `findDirectory(signal)`: the same, or undefined when none is open; `getStatus()`: never throws; `openStore()`, `closeStore()` |
-| `refresh-scheduler.ts` | `startScheduler(transport)`, `stopScheduler()` |
-| `booking-history.ts` | `getHistory(facilityId)`, `totalBookings(facilityId)`, `historyPeriod()` |
-| `site-types.ts`, `state-locator.ts` | The site-type map and aliases; `parseState(text)` |
-
-Tests are written separately, from the Tests section.
+**Covered:** the fit table; every parsing row; a tour with 0 steps under `max_steps`; tree-permit history without lead days; a lottery with no permit rows; history and `coverage` before any directory exists; a read-only directory on Node; two schema versions sharing one cache folder; a build killed midway, then restarted; a sitemap that halves once and one that stays halved; the 39-string map (each string once); an ETag change mid-read (412) and a `200` refused unread; each rejection check; two processes contending for the lease; a reader open across a swap; listed with a partial, failed, and shrunken sitemap; FTS input with quotes, operators, and only punctuation; HTML with unclosed and unknown tags, and a cost test on repeated `<`; the 9/10 count boundary; `structuredContent` and `content[]` parity; Node and Bun both opening a built directory.
 
 ## Known Limitations
 

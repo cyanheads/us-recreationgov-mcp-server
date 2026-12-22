@@ -28,7 +28,7 @@ const CAMPGROUNDS: Finder = {
   place: 'facility',
   from: 'facility',
   scope: "facility.kind = 'campground'",
-  search: { table: 'facility_fts', weights: '10, 5, 3, 2, 1' },
+  search: 'facility_fts',
   page: { kind: 'facility', id: 'facility.id' },
 };
 const PINEGROVE = '232147';
@@ -104,7 +104,7 @@ describe('resolving names', () => {
   it('refuses an agency it can’t place', () => {
     const { data, message } = errorOf(() => resolveAgency(directory.handle, 'Parks Service'));
     expect(data?.reason).toBe('unknown_agency');
-    expect(message).toContain('National Park Service (NPS)');
+    expect(message).toContain('"National Park Service" (NPS)');
     expect(errorOf(() => resolveAgency(directory.handle, "' OR 1=1")).data?.reason).toBe(
       'unknown_agency',
     );
@@ -123,7 +123,7 @@ describe('resolving names', () => {
   it('refuses part of an activity’s name', () => {
     const { data, message } = errorOf(() => resolveActivity(directory.handle, 'kayak'));
     expect(data?.reason).toBe('unknown_activity');
-    expect(message).toContain('KAYAKING (100007)');
+    expect(message).toContain('"KAYAKING" (100007)');
   });
 });
 
@@ -198,7 +198,7 @@ describe('reading records', () => {
     const found = readNames(directory, 'facility', [PINEGROVE, 'bare', 'nope']);
     expect([...found]).toEqual(
       expect.arrayContaining([
-        [PINEGROVE, 'PINEGROVE'],
+        [PINEGROVE, '"PINEGROVE"'],
         ['bare', '(unnamed) bare'],
       ]),
     );

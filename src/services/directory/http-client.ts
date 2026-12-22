@@ -21,6 +21,9 @@ const IDLE_TIMEOUT_MS = 30_000;
 const RETRY_DELAYS_MS = [1_000, 3_000, 9_000] as const;
 const MAX_RETRY_AFTER_MS = 60_000;
 const TRANSIENT_STATUSES: ReadonlySet<number> = new Set([408, 429, 500, 502, 503, 504]);
+const REDIRECT_STATUSES: ReadonlySet<number> = new Set([301, 302, 303, 307, 308]);
+/** Redirects followed for one request; the answer after that is given to the caller as it is. */
+const MAX_REDIRECTS = 5;
 
 /** Names the server and where it lives, so an operator can tell who is asking. */
 const USER_AGENT =
@@ -57,8 +60,11 @@ export interface HttpExchange {
  * Sends one request. The idle timeout covers the headers and every gap between
  * chunks; the total time is the caller's `signal` to bound.
  *
- * @throws {McpError} `source_unreachable` when no answer arrives. The caller's
- *   own abort is rethrown as it is.
+ * A redirect is followed within the same scheme, host, and port only, so a build
+ * reads the site it was sent to and no other hears from it.
+ *
+ * @throws {McpError} `source_unreachable` when no answer arrives or the answer
+ *   points to another site. The caller's own abort is rethrown as it is.
  */
 export async function send(
   deps: HttpDeps,
@@ -85,14 +91,31 @@ export async function send(
     );
   };
   let response: Response;
-  try {
-    response = await deps.fetch(url, {
-      method: init.method ?? 'GET',
-      headers: { 'user-agent': USER_AGENT, ...init.headers },
-      signal: AbortSignal.any([signal, idle.signal]),
-    });
-  } catch (error) {
-    throw failed(error);
+  let address = new URL(url);
+  for (let redirects = 0; ; redirects++) {
+    timer.refresh();
+    try {
+      response = await deps.fetch(address.href, {
+        method: init.method ?? 'GET',
+        headers: { 'user-agent': USER_AGENT, ...init.headers },
+        redirect: 'manual',
+        signal: AbortSignal.any([signal, idle.signal]),
+      });
+    } catch (error) {
+      throw failed(error);
+    }
+    const target = redirectTarget(response, address);
+    if (!target || redirects === MAX_REDIRECTS) break;
+    if (target.origin !== address.origin) {
+      close();
+      throw buildFailure(
+        'source_unreachable',
+        `${address.host} redirected to ${target.protocol}//${target.host}, which is another site.`,
+        { transient: false },
+      );
+    }
+    await response.body?.cancel();
+    address = target;
   }
   return {
     response,
@@ -113,6 +136,12 @@ export async function send(
       }
     },
   };
+}
+
+/** Where a redirect points, or undefined for any other answer and for one without a usable address. */
+function redirectTarget({ headers, status }: Response, from: URL): URL | undefined {
+  const location = REDIRECT_STATUSES.has(status) ? headers.get('location') : null;
+  return (location !== null && URL.parse(location, from)) || undefined;
 }
 
 /** The failure for a status the caller has no use for. */

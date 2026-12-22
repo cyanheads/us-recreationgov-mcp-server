@@ -12,6 +12,7 @@ import {
   SITE_TYPES,
   type SiteColumns,
   type SiteType,
+  siteTypeBits,
 } from '@/services/directory/types.js';
 
 export const RIG_TYPES = [
@@ -101,10 +102,7 @@ const SMALL_TENT_FT = 12;
 const NO_LIST = 0;
 const DETAILED_LIST = 2;
 
-const typeBits = (...types: SiteType[]) =>
-  types.reduce((bits, type) => bits | (1 << SITE_TYPES.indexOf(type)), 0);
-
-const NO_RIG_TYPES = typeBits(
+const NO_RIG_TYPES = siteTypeBits([
   'tent_only',
   'walk_in',
   'boat_in',
@@ -112,12 +110,16 @@ const NO_RIG_TYPES = typeBits(
   'cabin',
   'yurt',
   'lookout',
-);
-const NO_TENT_TYPES = typeBits('cabin', 'yurt', 'lookout', 'mooring');
-const TENT_ONLY_TYPES = typeBits('tent_only');
+]);
+const NO_TENT_TYPES = siteTypeBits(['cabin', 'yurt', 'lookout', 'mooring']);
+const TENT_ONLY_TYPES = siteTypeBits(['tent_only']);
 
-/** Whether a site is of, or also matches, one of the types. */
-const isOfType = (sites: FitColumns, index: number, types: number) =>
+/** Whether a site is of, or also matches, one of the types in `types`, as {@link siteTypeBits}. */
+export const isOfType = (
+  sites: Pick<FitColumns, 'alsoTypes' | 'siteType'>,
+  index: number,
+  types: number,
+) =>
   (((1 << (sites.siteType[index] as number)) | (sites.alsoTypes[index] as number)) & types) !== 0;
 
 const RV_ROWS = ['eq_rv', 'eq_rv_motorhome'] as const satisfies EquipmentColumn[];
@@ -297,6 +299,10 @@ export const RIG_NAMES: Record<RigType, { one: string; many: string }> = {
   motorhome: { one: 'motorhome', many: 'motorhomes' },
 };
 
+/** `30 ft trailer`; a tent without a length is just `tent`. */
+export const nameRig = ({ lengthFt, type }: Pick<Rig, 'lengthFt' | 'type'>) =>
+  [...(lengthFt === undefined ? [] : [`${lengthFt} ft`]), RIG_NAMES[type].one].join(' ');
+
 const SITE_WITHOUT_RIGS: Partial<Record<SiteType, string>> = {
   tent_only: 'The site is for tents only.',
   walk_in: 'People walk in to this site; vehicles stay behind.',
@@ -322,7 +328,7 @@ export function describeFit(
   reason: FitReason = evaluateFit(sites, index, rig),
 ): string {
   const maximum = `${sites.maxVehicleFt[index]} ft maximum vehicle length`;
-  const length = `${rig.lengthFt} ft ${RIG_NAMES[rig.type].one}`;
+  const length = nameRig(rig);
   const rigs = RIG_NAMES[rig.type].many;
   switch (reason) {
     case 'site_type_excludes': {
@@ -375,9 +381,7 @@ export function describeFit(
 /** The length that has to park: the combination when given, else the rig. */
 function describeWhole(rig: Rig): string {
   const combinedFt = 'combinedFt' in rig ? rig.combinedFt : undefined;
-  return combinedFt === undefined
-    ? `${rig.lengthFt} ft ${RIG_NAMES[rig.type].one}`
-    : `${combinedFt} ft combination`;
+  return combinedFt === undefined ? nameRig(rig) : `${combinedFt} ft combination`;
 }
 
 type ListedFitReason =
@@ -403,7 +407,7 @@ function describeListedFit(
   const limit = `${limitFt} ft limit for ${named}`;
   const maximum = `${sites.maxVehicleFt[index]} ft maximum vehicle length`;
   const whole = describeWhole(rig);
-  const alone = `${rig.lengthFt} ft ${RIG_NAMES[rig.type].one}`;
+  const alone = nameRig(rig);
   switch (reason) {
     case 'exceeds_equipment_limit':
       return `The ${alone} is longer than the site's ${limit}.`;

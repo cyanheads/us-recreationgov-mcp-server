@@ -263,6 +263,7 @@ describe('recreation_list_reference', () => {
       expect(data.coverage?.build_state).toBe('ready');
       expect(data.notice).toBe('filter does not apply to coverage, so it was ignored.');
       expect(text).toContain('- **Build state:** ready');
+      expect(text).not.toContain('Shown');
       expect(text).toContain('- **Campgrounds without coordinates:** 1');
     });
 

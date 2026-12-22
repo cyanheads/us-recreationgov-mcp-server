@@ -78,7 +78,11 @@ export function parseCentralDirectory(
       localHeaderOffset: tail.readUInt32LE(cursor + 42),
     };
     if (entry.compressedSize === ZIP64_MARKER || entry.localHeaderOffset === ZIP64_MARKER) {
-      throw buildFailure('export_corrupt', `${name} needs ZIP64, which is unsupported.`);
+      // By its place: failures are recorded and shown, and this name is whatever the archive says.
+      throw buildFailure(
+        'export_corrupt',
+        `Directory record ${index + 1} needs ZIP64, which is unsupported.`,
+      );
     }
     entries.push(entry);
     cursor +=
@@ -140,8 +144,10 @@ function readHead(headers: Headers): ExportHead {
   const etag = headers.get('etag');
   const sizeBytes = Number(headers.get('content-length'));
   const modified = Date.parse(headers.get('last-modified') ?? '');
+  // Up to the last day with a four-digit year, which is all a pointer's date can say.
+  const isDated = modified >= 0 && modified < Date.UTC(10_000, 0);
   // `If-Match` compares strongly, so a weak validator can't protect the ranges.
-  if (!etag || etag.startsWith('W/') || !(sizeBytes > 0) || Number.isNaN(modified)) {
+  if (!etag || etag.startsWith('W/') || !(sizeBytes > 0) || !isDated) {
     throw buildFailure(
       'export_corrupt',
       'The export is missing a strong ETag, a length, or a modification date.',
@@ -196,6 +202,24 @@ export class RemoteExport {
   }
 
   /**
+   * Bytes that reading a member may take: what it declares, or its range when
+   * that is longer, as with a gap after it or two records for one member.
+   */
+  bytesToRead(entry: ZipEntry): number {
+    return Math.max(entry.size, this.#endOf(entry) - entry.localHeaderOffset);
+  }
+
+  /** Where the range of a member ends. Its header's length isn't known, so that is where the next one starts. */
+  #endOf(entry: ZipEntry): number {
+    return Math.min(
+      this.#directoryOffset,
+      ...this.entries
+        .map(({ localHeaderOffset }) => localHeaderOffset)
+        .filter((offset) => offset > entry.localHeaderOffset),
+    );
+  }
+
+  /**
    * Streams one member's content in order, resuming after a dropped connection,
    * and checks its CRC32 at the end.
    *
@@ -211,13 +235,6 @@ export class RemoteExport {
         `${entry.name} is ${entry.encrypted ? 'encrypted' : 'compressed'}; only stored members can be read by range.`,
       );
     }
-    // The local header's length isn't known yet, so the range runs to whatever follows the member.
-    const end = Math.min(
-      this.#directoryOffset,
-      ...this.entries
-        .map(({ localHeaderOffset }) => localHeaderOffset)
-        .filter((offset) => offset > entry.localHeaderOffset),
-    );
     let header: Buffer | undefined = Buffer.alloc(0);
     let remaining = entry.size;
     let checksum = 0;
@@ -226,7 +243,7 @@ export class RemoteExport {
       this.#url,
       this.#etag,
       entry.localHeaderOffset,
-      end,
+      this.#endOf(entry),
       signal,
     );
     for await (let chunk of range) {

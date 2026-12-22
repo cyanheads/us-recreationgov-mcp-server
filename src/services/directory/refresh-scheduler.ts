@@ -14,6 +14,7 @@ import { getServerConfig } from '@/config/server-config.js';
 import { ControlDb, type JobName, nextDueAt } from './control-db.js';
 import { versionDir } from './current-files.js';
 import { findGeneration } from './generation.js';
+import { SCHEDULED_DEADLINE_MS } from './job-runner.js';
 import { type DirectoryLog, describeFailure, frameworkLog } from './log.js';
 
 /** Longest time between two looks at what is due. */
@@ -22,6 +23,11 @@ const CHECK_EVERY_MS = 15 * 60 * 1000;
 const MIN_DELAY_MS = 60 * 1000;
 /** How long a child gets to finish its current step after SIGTERM. */
 const STOP_GRACE_MS = 5_000;
+/**
+ * How long after its deadline a child is still given to end by itself. One whose
+ * thread is stuck runs no timer and hears no signal it could handle.
+ */
+const OVERDUE_GRACE_MS = 60 * 1000;
 
 /** The transports, by the framework's names. */
 export type Transport = 'http' | 'stdio';
@@ -40,6 +46,8 @@ export interface SchedulerOptions {
 interface RunningJob {
   child: ChildProcess;
   isDetached: boolean;
+  /** Ends the child when it outlives its deadline. */
+  overdue: NodeJS.Timeout;
 }
 
 class RefreshScheduler {
@@ -79,6 +87,7 @@ class RefreshScheduler {
     this.#isStopped = true;
     clearTimeout(this.#timer);
     await this.#queue;
+    for (const { overdue } of this.#running.values()) clearTimeout(overdue);
     // A detached build is left to finish; ending it here would throw the download away.
     const attached = [...this.#running.values()].filter(({ isDetached }) => !isDetached);
     await Promise.all(attached.map(({ child }) => terminate(child)));
@@ -152,10 +161,20 @@ class RefreshScheduler {
         windowsHide: true,
       },
     );
-    this.#running.set(job, { child, isDetached });
-    child.once('error', (error) => this.#ended(job, startedAt, describeFailure(error)));
+    let stopped: string | undefined;
+    const overdue = setTimeout(() => {
+      stopped = 'stopped a minute after its deadline';
+      child.kill('SIGKILL');
+    }, SCHEDULED_DEADLINE_MS[job] + OVERDUE_GRACE_MS);
+    overdue.unref();
+    this.#running.set(job, { child, isDetached, overdue });
+    const ended = (failure: string | undefined) => {
+      clearTimeout(overdue);
+      this.#ended(job, startedAt, failure);
+    };
+    child.once('error', (error) => ended(describeFailure(error)));
     child.once('exit', (code, signal) =>
-      this.#ended(job, startedAt, code === 0 ? undefined : (signal ?? `exit code ${code}`)),
+      ended(code === 0 ? undefined : (stopped ?? signal ?? `exit code ${code}`)),
     );
     child.unref();
     // Bun's channel has no `unref`, and doesn't hold the process open.

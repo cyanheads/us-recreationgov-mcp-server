@@ -9,6 +9,7 @@ import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { getDirectory, getStatus } from '@/services/directory/directory-store.js';
 import type { BuildStatus } from '@/services/directory/types.js';
 import { historyPeriod } from '@/services/history/booking-history.js';
+import { slicePage } from '@/services/query/finder-page.js';
 import {
   filterEntries,
   type ReferenceEntry,
@@ -175,8 +176,7 @@ export const listReferenceTool = tool('recreation_list_reference', {
     // Without a letter or digit there is no word to look for, so the filter counts as unset.
     const hasWords = filter !== undefined && /[\p{L}\p{N}]/u.test(filter);
     const matches = hasWords ? filterEntries(all, filter) : all;
-    const entries = matches.slice(offset, offset + limit);
-    const nextOffset = offset + entries.length;
+    const { page: entries, nextOffset } = slicePage(matches, offset, limit);
     enrichDirectory(ctx, dates, [
       ...(filter !== undefined && !hasWords
         ? ['The filter holds no letters or digits, so it was left out.']
@@ -193,7 +193,7 @@ export const listReferenceTool = tool('recreation_list_reference', {
       topic,
       entries,
       total: matches.length,
-      ...(entries.length > 0 && nextOffset < matches.length && { next_offset: nextOffset }),
+      ...(nextOffset !== undefined && { next_offset: nextOffset }),
     };
   },
 
@@ -213,7 +213,10 @@ export const listReferenceTool = tool('recreation_list_reference', {
     const text = [
       `## Reference: ${result.topic}`,
       coverage.join('\n'),
-      pageLine(result.entries.length, result.total, result.next_offset),
+      // Coverage has none, and `Shown: 0` below its counts would read as no data.
+      result.topic === 'coverage'
+        ? facts(['Reference entries', result.total])
+        : pageLine(result.entries.length, result.total, result.next_offset),
       entries.join('\n'),
     ];
     return [{ type: 'text', text: text.filter((part) => part !== '').join('\n\n') }];

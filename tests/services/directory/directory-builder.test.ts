@@ -12,6 +12,7 @@ import {
   existsSync,
   mkdirSync,
   readdirSync,
+  rmdirSync,
   rmSync,
   truncateSync,
   utimesSync,
@@ -237,6 +238,35 @@ describe('a later build', () => {
   });
 });
 
+describe('a generation’s name', () => {
+  it.each([
+    ['is the start of the ETag', '"d41d8cd98f00b204e9800998ecf8427e-12"', 'directory-d41d8cd9.db'],
+    ['leaves out what a file name can’t hold', '"a/../b:c d\u00e9_-"', 'directory-abcd_-.db'],
+  ])('%s', async (_what, etag, file) => {
+    const bench = await BuildBench.openBuilt();
+    bench.publish(etag);
+    expect((await bench.build()).generation).toMatchObject({ etag, file });
+    expect((await bench.build()).outcome).toBe('unchanged');
+  });
+
+  it('is made up for an ETag without a letter or digit, and stays the same', async () => {
+    const bench = await BuildBench.openBuilt();
+    const files: (string | undefined)[] = [];
+    for (const etag of ['"+/="', '""', '"+/="']) {
+      bench.publish(etag);
+      expect((await bench.build()).outcome).toBe('published');
+      const current = await bench.current();
+      expect(current?.etag).toBe(etag);
+      expect(current?.file).toMatch(/^directory-[\da-f]{8}\.db$/);
+      expect(await countFacilities(bench)).toBe(10);
+      expect((await bench.build()).outcome).toBe('unchanged');
+      files.push(current?.file);
+    }
+    expect(files[2]).toBe(files[0]);
+    expect(files[1]).not.toBe(files[0]);
+  });
+});
+
 describe('an export replaced while it is read', () => {
   it('is started over from its new version', async () => {
     const bench = await BuildBench.open({
@@ -321,6 +351,7 @@ describe('an export that is refused', () => {
       'orphan_campsites',
       () => edited('Campsites', (csv) => csv.replace('s1,f0', 's1,gone')),
     ],
+    ['declares 800 MB', 'too_large', () => repacked('Links', { unpackedBytes: 800_000_000 })],
     ['has a compressed member', 'unsupported_member', () => repacked('Links', { method: 8 })],
     ['has an encrypted member', 'unsupported_member', () => repacked('Links', { flags: 9 })],
   ])('because it %s', async (_what, check, archive) => {
@@ -347,8 +378,21 @@ describe('an export that is refused', () => {
     expect(bench.downloads()).toBe(downloads);
   });
 
+  it('for its size before a member is asked for, whatever an operator accepts', async () => {
+    const archive = repacked('OrgEntities', { unpackedBytes: 3_999_900_000 });
+    const bench = await BuildBench.open({ archive });
+    await expect(bench.build({ acceptShrink: true })).rejects.toMatchObject({
+      message:
+        'The tables to read come to 4000 MB, and this server reads at most 700. The export of 2026-12-21 held 171.',
+      data: { check: 'too_large' },
+    });
+    expect(bench.host.requests.map(({ method }) => method)).toEqual(['HEAD', 'GET']);
+    expect(bench.files()).toEqual([]);
+  });
+
   it.each([
     ['a member fails its checksum', () => repacked('Links', { crc32: 1 })],
+    ['a member is 600 MB shorter than declared', () => repacked('Links', { unpackedBytes: 6e8 })],
     ['a quote never closes', () => edited('Links', (csv) => `${csv}"open`)],
   ])('because %s, and is downloaded again next time', async (_what, archive) => {
     const bench = await BuildBench.openBuilt();
@@ -595,6 +639,7 @@ describe('an export that shrank', () => {
       const bench = await openUnpublishable();
       bench.publish('"small-7"', { Links: 1 });
       await expect(bench.build()).rejects.toThrow();
+      rmdirSync(`${currentFile(bench.dir)}.${process.pid}.tmp`);
       expect((await bench.build()).generation.etag).toBe('"small-7"');
     });
   });
@@ -706,7 +751,13 @@ describe('what stays in the folder', () => {
     const bench = await BuildBench.openBuilt();
     const partial = `${FIRST_FILE}.partial-11111111-1111-4111-8111-111111111111`;
     const leftovers = [partial, `${partial}-journal`, `${partial}-wal`, 'current.json.4242.tmp'];
-    const others = ['directory-notes.txt', 'listed.json', 'listed.json.4242.tmp'];
+    const others = [
+      'directory-notes.txt',
+      'directory-my notes.db',
+      'directory-a.db.partial-copy',
+      'listed.json',
+      'listed.json.4242.tmp',
+    ];
     for (const name of [...leftovers, ...others]) writeFileSync(join(bench.dir, name), 'x');
     expect((await bench.build()).outcome).toBe('unchanged');
     expect(bench.files()).toEqual(['current.json', FIRST_FILE, ...others].sort());
@@ -733,26 +784,93 @@ describe('what stays in the folder', () => {
     expect(bench.files()).toEqual(['current.json', 'directory-day-2.db']);
   });
 
-  it('is another version’s folder too, until 30 days after its last publish', async () => {
-    const bench = await BuildBench.openBuilt();
-    const makeVersion = (name: string, publishedAt?: number) => {
+  describe('beside this version’s', () => {
+    /** Everything another version may leave: its generations, both pointers, and the control file. */
+    const OWN = [
+      'control.db',
+      'control.db-shm',
+      'control.db-wal',
+      'current.json',
+      'directory-older123.db',
+      'directory-theirs01.db',
+      'directory-theirs01.db.partial-11111111-1111-4111-8111-111111111111-journal',
+      'listed.json',
+      'listed.json.4242.tmp',
+    ];
+
+    /** Makes a folder with those files, whose pointer was last replaced at `publishedAt`. */
+    const makeVersion = (
+      bench: BuildBench,
+      name: string,
+      publishedAt: number,
+      pointer: unknown = {
+        schemaVersion: Number.parseInt(name.slice(1), 10),
+        file: 'directory-theirs01.db',
+      },
+    ): string => {
       const folder = join(bench.mirrorDir, name);
       mkdirSync(folder);
-      writeFileSync(join(folder, 'directory-theirs.db'), 'x');
-      if (publishedAt === undefined) return;
-      writeFileSync(currentFile(folder), '{}');
+      for (const file of OWN) writeFileSync(join(folder, file), 'x');
+      writeFileSync(currentFile(folder), JSON.stringify(pointer));
       utimesSync(currentFile(folder), new Date(publishedAt), new Date(publishedAt));
+      return folder;
     };
-    makeVersion('v0', START - 30 * DAY - 1000);
-    makeVersion('v2', START - 30 * DAY);
-    makeVersion('v3', START);
-    makeVersion('v4'); // still in its first build
-    makeVersion('v0-backup', START - 90 * DAY);
-    await bench.build();
-    expect(readdirSync(bench.mirrorDir).sort()).toEqual(['v0-backup', 'v1', 'v2', 'v3', 'v4']);
-    bench.now += 1000;
-    await bench.build();
-    expect(readdirSync(bench.mirrorDir).sort()).toEqual(['v0-backup', 'v1', 'v3', 'v4']);
+
+    it('is another version’s folder, until 30 days after its last publish', async () => {
+      const bench = await BuildBench.openBuilt();
+      makeVersion(bench, 'v0', START - 30 * DAY - 1000);
+      makeVersion(bench, 'v2', START - 30 * DAY);
+      makeVersion(bench, 'v3', START);
+      rmSync(currentFile(makeVersion(bench, 'v4', START))); // still in its first build
+      makeVersion(bench, 'v0-backup', START - 90 * DAY);
+      await bench.build();
+      expect(readdirSync(bench.mirrorDir).sort()).toEqual(['v0-backup', 'v1', 'v2', 'v3', 'v4']);
+      bench.now += 1000;
+      await bench.build();
+      expect(readdirSync(bench.mirrorDir).sort()).toEqual(['v0-backup', 'v1', 'v3', 'v4']);
+    });
+
+    it('is whatever this server did not write, and the folder with it', async () => {
+      const bench = await BuildBench.openBuilt();
+      const folder = makeVersion(bench, 'v2', START - 31 * DAY);
+      mkdirSync(join(folder, 'photos'));
+      const others = ['directory-notes.txt', 'notes.db', 'photos/directory-theirs01.db'];
+      for (const name of others) writeFileSync(join(folder, name), 'mine');
+      expect((await bench.build()).outcome).toBe('unchanged');
+      expect(readdirSync(folder, { recursive: true }).sort()).toEqual([
+        'directory-notes.txt',
+        'notes.db',
+        'photos',
+        'photos/directory-theirs01.db',
+      ]);
+    });
+
+    it.each([
+      ['an empty pointer', {}],
+      ['a pointer to a file of another kind', { schemaVersion: 2, file: 'photos.zip' }],
+      ['a pointer for another version', { schemaVersion: 3, file: 'directory-theirs01.db' }],
+      ['another program’s pointer', { version: '2.0.0', path: '/srv/app' }],
+    ])('is a folder with %s, untouched', async (_what, pointer) => {
+      const bench = await BuildBench.openBuilt();
+      const folder = makeVersion(bench, 'v2', START - 90 * DAY, pointer);
+      expect((await bench.build()).outcome).toBe('unchanged');
+      expect(readdirSync(folder).sort()).toEqual(OWN);
+    });
+
+    it('is a folder that can’t be read or emptied, which stops nothing', async () => {
+      const bench = await BuildBench.openBuilt();
+      const odd = join(bench.mirrorDir, 'v2');
+      mkdirSync(currentFile(odd), { recursive: true });
+      utimesSync(currentFile(odd), new Date(0), new Date(0));
+      const kept = makeVersion(bench, 'v3', START - 90 * DAY);
+      rmSync(join(kept, 'control.db'));
+      mkdirSync(join(kept, 'control.db'));
+      expect((await bench.build()).outcome).toBe('unchanged');
+      expect(existsSync(currentFile(odd))).toBe(true);
+      // Its pointer goes last, so a later build knows the folder and tries again.
+      expect(existsSync(currentFile(kept))).toBe(true);
+      expect(existsSync(join(kept, 'control.db'))).toBe(true);
+    });
   });
 
   it('may be a stray file named like a version, which stops nothing', async () => {
@@ -964,7 +1082,7 @@ describe('a build that does not get to the end', () => {
     expect(await bench.current()).toEqual(before);
     expect(await countFacilities(bench)).toBe(10);
     expect(bench.control.job('export').failures).toBe(1);
-    // The next build deletes the obstacle with the other leftovers.
+    rmdirSync(temporary);
     expect((await bench.build()).outcome).toBe('published');
     expect((await bench.current())?.etag).toBe('"day-2"');
   });

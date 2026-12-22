@@ -7,13 +7,13 @@
  */
 
 import {
-  SITE_TYPES,
   type SiteColumns,
   type SiteType,
   type SiteUsage,
+  siteTypeBits,
 } from '@/services/directory/types.js';
 import type { AppliedFilters } from './filters.js';
-import { equipmentFor, evaluateFit, type Fit, fitOf, RIG_NAMES, type Rig } from './fit.js';
+import { equipmentFor, evaluateFit, type Fit, fitOf, isOfType, type Rig } from './fit.js';
 import { joinNames, plural } from './phrasing.js';
 import type { Noun } from './zero-hit.js';
 
@@ -120,6 +120,15 @@ export class SiteFilters {
     return this.#filters[bit]?.isStated?.(index) ?? true;
   }
 
+  /**
+   * For a site that failed only the filter `failed` names: counts it under that
+   * filter in `counts` when the site doesn't publish the value the filter reads.
+   */
+  countUnstated(counts: number[], failed: number, index: number): void {
+    const bit = 31 - Math.clz32(failed);
+    if (!this.isStated(bit, index)) counts[bit] = (counts[bit] ?? 0) + 1;
+  }
+
   #add(name: string, applied: AppliedFilters[string], filter: Omit<SiteFilter, 'name'>): void {
     this.applied[name] = applied;
     this.#filters.push({ name, ...filter });
@@ -154,11 +163,9 @@ export class SiteFilters {
 
   #addTypes(siteTypes: readonly SiteType[]): void {
     if (siteTypes.length === 0) return;
-    const { alsoTypes, siteType } = this.#sites;
-    const wanted = siteTypes.reduce((bits, type) => bits | (1 << SITE_TYPES.indexOf(type)), 0);
+    const wanted = siteTypeBits(siteTypes);
     this.#add('site_types', [...siteTypes], {
-      passes: (index) =>
-        (((1 << (siteType[index] as number)) | (alsoTypes[index] as number)) & wanted) !== 0,
+      passes: (index) => isOfType(this.#sites, index, wanted),
     });
   }
 
@@ -199,10 +206,6 @@ export function limitFt(sites: SiteColumns, index: number, rig: Rig | undefined)
   return Number.isNaN(own) ? (sites.maxVehicleFt[index] as number) : own;
 }
 
-/** `30 ft trailer`. */
-export const nameRig = ({ lengthFt, type }: Rig) =>
-  [...(lengthFt === undefined ? [] : [`${lengthFt} ft`]), RIG_NAMES[type].one].join(' ');
-
 /** `SiteColumns.accessibleBasis` for a site marked only by RIDB's flag. */
 export const FLAG_ONLY = 2;
 
@@ -213,6 +216,18 @@ export const USAGE_NAMES = {
   day: 'day-use sites',
   any: 'sites',
 } as const;
+
+/** That `count` more would match if sites of the other usage were searched too. */
+export const describeOtherUsage = (
+  usage: SiteCriteria['usage'],
+  count: number,
+  { many, one }: Noun,
+): string[] =>
+  count === 0
+    ? []
+    : [
+        `Only ${USAGE_NAMES[usage]} were searched; with usage: any, ${plural(count, `${one} matches`, `${many} match`)}.`,
+      ];
 
 /**
  * How many sites, or other records, each filter left out for a value RIDB

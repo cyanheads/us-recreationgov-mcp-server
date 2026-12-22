@@ -35,8 +35,8 @@
   "mcpServers": "./.codex-plugin/mcp.json",
   "interface": {
     "displayName": "us-recreationgov-mcp-server",
-    "shortDescription": "Find US federal campsites by rig fit, permits, tours, and last year's booking history. Keyless.",
-    "longDescription": "Find US federal campsites your rig fits, plus permits, tours, timed entry, and day passes, and see how early people booked last year, from Recreation.gov's RIDB via MCP. STDIO or Streamable HTTP.",
+    "shortDescription": "Find US federal campsites your rig fits, plus permits, tours, timed entry, and day passes, and see how early people booked last year, from Recreation.gov's RIDB via MCP. STDIO or Streamable HTTP.",
+    "longDescription": "A local, keyless copy of the Recreation.gov directory, built from the daily RIDB export. Find campgrounds and individual sites by rig type and length, hookups, amps, and group size; look up permits and their entry points, tours by effort and steps, timed entry, day passes, and the forests, parks, and lakes they belong to; and read one past fiscal year of booking lead times and lottery applications. It has no live availability, current prices, closures, or alerts, and it cannot book. Data Source: Recreation.gov. Not affiliated with Recreation.gov or RIDB.",
     "developerName": "cyanheads",
     "category": "government data",
     "capabilities": [

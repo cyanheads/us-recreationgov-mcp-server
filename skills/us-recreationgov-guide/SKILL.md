@@ -25,7 +25,7 @@ Fees and seasons do appear inside descriptions. They are the agency's text and c
 
 - Campgrounds, permits, ticket desks, and day passes share one facility ID space, so an ID alone doesn't say what it is. Read `kind`.
 - One place often has several permits. A lottery run in advance, a daily lottery, and each season can be separate facilities with separate history. Read every match before picking one.
-- Some permits are filed as campgrounds, mostly at parks that permit individual backcountry sites. If a park's permit is missing under kind `permit`, search again without `kinds`.
+- Some permits are filed under another kind: individual backcountry sites as `campground`, and some day-use and vehicle permits as `ticket` or `timed_entry`, with their trailheads as tours. If a permit is missing under kind `permit`, search again without `kinds`.
 
 ## Gates
 
@@ -54,15 +54,15 @@ Fees and seasons do appear inside descriptions. They are the agency's text and c
 
 ### Hike or river to permit to demand
 
-1. Find the permit by the trail, peak, or river name with kind `permit`. Include the lottery and non-lottery versions.
-2. List its entry points. Most permits publish none; the permit's own page has them.
+1. Find the permit by the trail, peak, or river name with kind `permit`, then once more without `kinds`: overnight and day use can be separate permits filed under different kinds. Include the lottery and non-lottery versions.
+2. List its entry points. Most permits publish none; the permit's own page has them. For a permit filed as a ticket, `recreation_find_tours` lists its trailheads.
 3. Read booking history for each permit. Compare months by applications against permits issued, then order the lottery dates by fewest applications to find quieter ones inside the chosen month.
 4. If it has `early_access_lotteries`, plan for two dates: applying in the draw's window, then booking from `booking_from` on, at the time a winner is given. Anyone else books once booking opens to everyone.
 5. With neither kind of lottery on record, the lead days say how early to be ready. The booking page has the current rules.
 
 ### Tour for someone who can't manage many steps
 
-1. Search tours by place with a step limit. Tours marked accessible come back even without a step count, and the notice names them.
+1. Search tours by place with a step limit. Tours marked accessible come back even without a step count. A row without `steps` has none on record; it didn't pass the limit.
 2. Read `accessibility_text`, `important_information`, and `description` for each before recommending it. A recorded count can leave out optional stairs, and an accessible tour can require a companion or a vehicle to reach the entrance.
 3. If the step limit leaves little, search once more without it and read the texts of the easy tours, since many record no count.
 4. Read booking history for the tour's `facility_id`. It covers the whole desk, not the single tour.

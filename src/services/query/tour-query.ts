@@ -9,9 +9,10 @@ import type { Directory } from '@/services/directory/directory-store.js';
 import type { ReadHandle } from '@/services/directory/read-only-handle.js';
 import type { FacilityKind, StateSource, TourEffort, TourRow } from '@/services/directory/types.js';
 import { type FacilityListRow, readFacilityRows } from './facility-fields.js';
-import { describeUnknownFacilities, labelFacility } from './facility-query.js';
+import { describeUnknownFacilities, labelFacility } from './facility-ids.js';
 import {
   addFilter,
+  addListFilter,
   type Candidate,
   type Finder,
   fold,
@@ -24,7 +25,7 @@ import {
 } from './filters.js';
 import { type FinderPage, readFinderPage } from './finder-page.js';
 import { tourPage } from './page-url.js';
-import { joinNames, plural, roundMiles } from './phrasing.js';
+import { joinNames, plural, quoteName, roundMiles } from './phrasing.js';
 import { present } from './present.js';
 import { describeUnstated } from './site-filters.js';
 import type { Noun } from './zero-hit.js';
@@ -36,7 +37,7 @@ const TOUR_FINDER: Finder = {
   place: 'facility',
   from: 'tour JOIN facility ON facility.id = tour.facility_id',
   scope: 'TRUE',
-  search: { table: 'tour_fts', weights: '10, 4, 1' },
+  search: 'tour_fts',
   page: { kind: 'tour', id: 'tour.id' },
 };
 
@@ -101,13 +102,7 @@ export function findTours(directory: Directory, search: TourSearch): TourPage {
   const { area_id, near, query, state } = search;
   const filters = placeFilters(handle, { area_id, near, query, state }, 'facility');
   if (facilityIds.length > 0) {
-    addFilter(
-      filters,
-      'facility_ids',
-      [...facilityIds],
-      'tour.facility_id IN (SELECT value FROM json_each(?))',
-      JSON.stringify(facilityIds),
-    );
+    addListFilter(filters, 'facility_ids', 'tour.facility_id', facilityIds);
   }
   addTourType(handle, filters, search.tourType);
   if (search.accessible !== undefined) {
@@ -164,7 +159,9 @@ function addTourType(handle: ReadHandle, filters: PlaceFilters, text: string | u
     types.find((type) => fold(type) === target) ??
     types.find((type) => fold(type) === `${target} tour`);
   if (!match) {
-    filters.notices.push(`No tour has the type "${text}"; the types are ${joinNames(types)}.`);
+    filters.notices.push(
+      `No tour has the type "${text}"; the types are ${joinNames(types.map(quoteName))}.`,
+    );
   }
   addFilter(filters, 'tour_type', match ?? text, 'tour.type = ?', match ?? text);
 }
@@ -178,15 +175,7 @@ function addTourType(handle: ReadHandle, filters: PlaceFilters, text: string | u
 function addTraits(filters: PlaceFilters, search: TourSearch): string[] {
   const { effort, maxDistanceMiles, maxMinutes, maxSteps } = search;
   const start = filters.sql.length;
-  if (effort.length > 0) {
-    addFilter(
-      filters,
-      'effort',
-      [...effort],
-      'tour.effort IN (SELECT value FROM json_each(?))',
-      JSON.stringify(effort),
-    );
-  }
+  if (effort.length > 0) addListFilter(filters, 'effort', 'tour.effort', effort);
   if (maxMinutes !== undefined) {
     addFilter(filters, 'max_minutes', maxMinutes, 'tour.duration_minutes <= ?', maxMinutes);
   }
@@ -305,7 +294,7 @@ function describeFacilities(
   return {
     isFruitless: ids.length > 0 && unknown.length + bare.length === ids.length,
     notices: [
-      ...describeUnknownFacilities(unknown),
+      ...describeUnknownFacilities(directory, unknown),
       ...(bare.length > 0
         ? [
             `RIDB publishes no tours for ${joinNames(bare.map(({ id, name }) => labelFacility({ facility_id: id, name })))}.`,

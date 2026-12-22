@@ -1,9 +1,12 @@
 /**
- * @fileoverview Domain types for the local Recreation.gov directory: one row
- * type per SQLite table, the in-memory site columns, and the build and page-list
+ * @fileoverview Domain types for the local Recreation.gov directory: the rows
+ * read back from SQLite, the in-memory site columns, and the build and page-list
  * states. IDs are strings everywhere; 804 facility IDs aren't numeric.
  * @module services/directory/types
  */
+
+/** The site the sitemaps and every page path belong to. */
+export const SITE_URL = 'https://www.recreation.gov';
 
 /** SQLite has no boolean. */
 export type SqlBoolean = 0 | 1;
@@ -45,6 +48,10 @@ export const SITE_TYPES = [
   'other',
 ] as const;
 export type SiteType = (typeof SITE_TYPES)[number];
+
+/** A set of site types as bits: bit `n` stands for `SITE_TYPES[n]`. */
+export const siteTypeBits = (types: readonly SiteType[]): number =>
+  types.reduce((bits, type) => bits | (1 << SITE_TYPES.indexOf(type)), 0);
 
 export type SiteUsage = 'overnight' | 'day';
 
@@ -293,33 +300,6 @@ export interface AgencyRow {
 export interface AttributeRow {
   name: string;
   site_count: number;
-}
-
-/** An `entity_activity` row. `entity_id` is a facility or an area. */
-export interface EntityActivityRow {
-  activity_id: string;
-  entity_id: string;
-}
-
-export interface FacilityStateRow {
-  facility_id: string;
-  state: string;
-}
-
-export interface AreaStateRow {
-  area_id: string;
-  state: string;
-}
-
-/** Membership: the facility's parent area plus every `RecAreaFacilities` link whose two ends exist. */
-export interface FacilityAreaRow {
-  area_id: string;
-  facility_id: string;
-}
-
-export interface MetaRow {
-  key: string;
-  value: string;
 }
 
 /** What one generation holds and what the loader left out, for `coverage`. */

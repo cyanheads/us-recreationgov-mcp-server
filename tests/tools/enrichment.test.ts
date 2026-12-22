@@ -52,18 +52,18 @@ describe('enrichDirectory', () => {
 describe('in the text', () => {
   useDirectory();
 
-  it('prints the credit and the date, and a notice as a quotation', async () => {
+  it('prints the credit and the date, and labels the notice', async () => {
     const { data, text } = await call(listReferenceTool, { topic: 'agencies', offset: 900 });
     expect(data.attribution).toBe(CREDIT);
     expect(plain(text)).toContain(CREDIT);
     expect(text).toMatch(/Directory as of\W+2026-12-21/);
-    expect(text).toMatch(/^> Offset 900 is past the end/m);
+    expect(text).toMatch(/^\*\*Notice:\*\* Offset 900 is past the end/m);
   });
 
   it('keeps a name that looks like markup inside the notice', () => {
     const line = directoryTrailer.notice.render('No loop is named "*A*"; <b>\nthe loops are B.');
-    expect(line).toMatch(/^> /);
+    expect(line).toMatch(/^\*\*Notice:\*\* /);
     expect(line).not.toMatch(/(?<!\\)(?:\*A|<b)/);
-    expect(plain(line)).toBe('> No loop is named "*A*"; <b>\nthe loops are B.');
+    expect(plain(line)).toBe('**Notice:** No loop is named "*A*"; <b>\nthe loops are B.');
   });
 });

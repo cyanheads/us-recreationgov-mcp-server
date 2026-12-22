@@ -509,7 +509,7 @@ describe('recreation_find_campsites', () => {
 
     it('names the loops there are when none has that name', async () => {
       expect(await noticeOf({ facility_ids: [MICHIGAN_VALLEY], loop: 'Z' })).toBe(
-        'No site matched. Without loop, 5 match. No loop is named "Z"; the loops are A, C, F, and MVAL.',
+        'No site matched. Without loop, 5 match. No loop is named "Z"; the loops are "A", "C", "F", and "MVAL".',
       );
       expect(await noticeOf({ facility_ids: [LOOK_ROCK], loop: 'Z' })).toContain(
         'None of these sites names a loop.',
@@ -530,7 +530,7 @@ describe('recreation_find_campsites', () => {
       // Its one day-use site is in MVAL.
       expect(
         await noticeOf({ facility_ids: [MICHIGAN_VALLEY], loop: 'Z', usage: 'day' }),
-      ).toContain('No loop is named "Z"; the loops are A, C, F, and MVAL.');
+      ).toContain('No loop is named "Z"; the loops are "A", "C", "F", and "MVAL".');
     });
   });
 
@@ -595,6 +595,13 @@ describe('recreation_find_campsites', () => {
       );
     });
 
+    it('says that an ID is an area’s', async () => {
+      const { data } = await find({ facility_ids: ['2739'] });
+      expect(data.notice).toBe(
+        'No facility has the ID 2739; recreation_find_campgrounds returns the IDs to pass. 2739 is an area_id.',
+      );
+    });
+
     it('says which publish no sites and where a person can look', async () => {
       const { data } = await find({ facility_ids: ['238992'] });
       expect(data.per_facility).toEqual([
@@ -608,11 +615,11 @@ describe('recreation_find_campsites', () => {
         },
       ]);
       expect(data.notice).toBe(
-        'RIDB publishes no individual sites for Big Creek Group Campground (238992); use its booking_url, https://www.recreation.gov/camping/poi/238992.',
+        'RIDB publishes no individual sites for "Big Creek Group Campground" (238992); use its booking_url, https://www.recreation.gov/camping/poi/238992.',
       );
       const both = await noticeOf({ facility_ids: ['238992', '239049', LONG_MEADOW] });
-      expect(both).toContain('no individual sites for Big Creek Group Campground (238992)');
-      expect(both).toContain('no individual sites for McCoy Creek Campground (239049)');
+      expect(both).toContain('no individual sites for "Big Creek Group Campground" (238992)');
+      expect(both).toContain('no individual sites for "McCoy Creek Campground" (239049)');
       expect(both).not.toContain('Long Meadow');
     });
   });
@@ -790,7 +797,7 @@ describe('recreation_find_campsites', () => {
       expect(await urls(ELIZABETH_FURNACE)).toEqual([undefined]);
       // Its page answers 404 when it has none, so the notice offers no link.
       expect(await noticeOf({ facility_ids: ['238992'] })).toBe(
-        'RIDB publishes no individual sites for Big Creek Group Campground (238992).',
+        'RIDB publishes no individual sites for "Big Creek Group Campground" (238992).',
       );
     });
 

@@ -37,11 +37,11 @@ export const findFacilitiesTool = tool('recreation_find_facilities', {
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   input: z.object({
     query: optionalText(
-      'Words from the name, keywords, area, city, or description. Every word must appear.',
+      'Words from the name, keywords, area, city, description, or the names of its tours and permit entries. Every word must appear.',
     ),
     kinds: choiceList(
       FACILITY_KINDS,
-      "Kinds of facility. Any one listed is enough. Some backcountry permits are filed as campground, so if a park's permit doesn't turn up under permit, search again without kinds. Trailheads, picnic areas, and boat ramps are other; find them by name.",
+      "Kinds of facility. Any one listed is enough. Some permits are filed as campground, ticket, or timed_entry, so if one doesn't turn up under permit, search again without kinds. Trailheads, picnic areas, and boat ramps are other; find them by name.",
     ),
     near: nearSchema,
     state: stateSchema,

@@ -16,7 +16,7 @@ import {
   readLinks,
 } from './entity-details.js';
 import {
-  addFilter,
+  addListFilter,
   type Candidate,
   type Finder,
   isUnlisted,
@@ -36,7 +36,7 @@ const AREA_FINDER: Finder = {
   place: 'area',
   from: 'area',
   scope: 'TRUE',
-  search: { table: 'area_fts', weights: '10, 5, 1' },
+  search: 'area_fts',
 };
 
 export const AREA_SECTIONS = ['description', 'contact', 'activities', 'links'] as const;
@@ -90,15 +90,7 @@ export function findAreas(directory: Directory, search: AreaSearch): AreaPage {
   const { activity, agency, areaIds, include, limit, near, offset, query, state } = search;
   const { handle } = directory;
   const filters = placeFilters(handle, { activity, agency, near, query, state }, 'area');
-  if (areaIds.length > 0) {
-    addFilter(
-      filters,
-      'area_ids',
-      [...areaIds],
-      'area.id IN (SELECT value FROM json_each(?))',
-      JSON.stringify(areaIds),
-    );
-  }
+  if (areaIds.length > 0) addListFilter(filters, 'area_ids', 'area.id', areaIds);
   const known = new Set(
     handle
       .prepare<{ id: string }>('SELECT id FROM area WHERE id IN (SELECT value FROM json_each(?))')

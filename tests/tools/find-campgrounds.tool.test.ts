@@ -469,7 +469,7 @@ describe('recreation_find_campgrounds', () => {
     expect(data).toMatchObject({ campgrounds: [], total: 0 });
     expect(data.notice).toContain('it has no site recorded with 50-amp service.');
     expect(data.notice).toContain(
-      'Without min_amps, 1 matches; the nearest is PINEGROVE at 15.8 miles.',
+      'Without min_amps, 1 matches; the nearest is "PINEGROVE" at 15.8 miles.',
     );
     expect(data.notice).toContain('near.radius_miles: 920 reaches it.');
     const { min_amps: _, ...without } = input;
@@ -515,13 +515,8 @@ describe('recreation_find_campgrounds', () => {
 
   it.each([
     ['a column filter', 'name:pinegrove'],
-    ['one word 2,000 times', 'zebra '.repeat(2_000)],
-    [
-      '10,000 characters',
-      Array.from({ length: 2_000 }, (_, i) => `w${i}`)
-        .join(' ')
-        .slice(0, 10_000),
-    ],
+    ['one word 33 times', 'zebra '.repeat(33)],
+    ['one word of 200 letters', 'z'.repeat(200)],
   ])('answers %s with no match', async (_what, query) => {
     expect((await find({ query })).data.total).toBe(0);
   });
@@ -539,8 +534,8 @@ describe('recreation_find_campgrounds', () => {
       '(29) is shorter than rig.length_ft (30)',
     ],
     ['unknown_state', { state: 'Utha' }, 'Close matches: Utah (UT).'],
-    ['unknown_agency', { agency: 'Forrest Service' }, 'USDA Forest Service (FS)'],
-    ['unknown_activity', { activity: 'kayakking' }, 'KAYAKING (100007)'],
+    ['unknown_agency', { agency: 'Forrest Service' }, '"USDA Forest Service" (FS)'],
+    ['unknown_activity', { activity: 'kayakking' }, '"KAYAKING" (100007)'],
   ])('fails with %s and its recovery', async (reason, input, message) => {
     const failure = await fail(findCampgroundsTool, input);
     const recovery = recoveryOf(findCampgroundsTool, reason);
@@ -587,7 +582,7 @@ describe('recreation_find_campgrounds', () => {
       const { data } = await find();
       expect(data).toMatchObject({ total: 10, hidden_unlisted: 1 });
       expect(data.notice).toContain(
-        '1 unlisted campground matches: PINEGROVE. It has no page today',
+        '1 unlisted campground matches: "PINEGROVE". It has no page today',
       );
       // Not reservable, so it stays although no list has it.
       const bigCreek = data.campgrounds.find(({ facility_id }) => facility_id === '238992');
@@ -614,13 +609,13 @@ describe('recreation_find_campgrounds', () => {
       };
       expect(await noticeWithout()).not.toContain('unlisted');
       expect(await noticeWithout('232147')).toContain(
-        '1 unlisted campground matches: PINEGROVE. It has no page today; repeat with include_unlisted: true.',
+        '1 unlisted campground matches: "PINEGROVE". It has no page today; repeat with include_unlisted: true.',
       );
       expect(await noticeWithout('232147', '10314707')).toContain(
-        '2 unlisted campgrounds match: Long Meadow and PINEGROVE. They have no page today;',
+        '2 unlisted campgrounds match: "Long Meadow" and "PINEGROVE". They have no page today;',
       );
       expect(await noticeWithout('232147', '10314707', '258617', '10158475')).toContain(
-        '4 unlisted campgrounds match, including Elizabeth Furnace, Long Meadow, and PINEGROVE. They have no page today;',
+        '4 unlisted campgrounds match, including "Elizabeth Furnace", "Long Meadow", and "PINEGROVE". They have no page today;',
       );
     });
 

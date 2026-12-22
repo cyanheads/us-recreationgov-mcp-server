@@ -19,9 +19,9 @@ import {
   historyPeriod,
   type LeadDays,
 } from '@/services/history/booking-history.js';
-import { describeUnknownFacilities, labelFacility } from './facility-query.js';
+import { describeUnknownFacilities, labelFacility } from './facility-ids.js';
 import { facilityPage, listedFacilityUrl } from './page-url.js';
-import { joinNames, plural } from './phrasing.js';
+import { joinNames, plural, quoteName } from './phrasing.js';
 import { present } from './present.js';
 
 export const LOTTERY_ORDERS = ['date', 'most', 'fewest'] as const;
@@ -123,13 +123,17 @@ export function readBookings(
     facilities,
     ...(hasMore && { nextOffset: offset + limit }),
     notices: [
-      ...describeUnknownFacilities(
-        facilities.filter(({ found }) => !found).map(({ facility_id: id }) => id),
-      ),
+      ...(directory
+        ? describeUnknownFacilities(
+            directory,
+            facilities.filter(({ found }) => !found).map(({ facility_id: id }) => id),
+          )
+        : []),
       ...describeUnbooked(
         idsWithoutHistory(search.facilityIds).flatMap((id) => rows.get(id) ?? []),
       ),
       ...describeOtherMonths(facilities),
+      ...describeSmallCounts(facilities),
       ...describePastDates(facilities, search.offset),
       ...describeTreePermits(facilities),
       ...describeLotteries(facilities, directory !== undefined),
@@ -161,8 +165,7 @@ function bookingUrl(
   id: string,
   row: DirectoryFacility | undefined,
 ): string | undefined {
-  if (!row) return listedFacilityUrl(directory, id);
-  return facilityPage(directory, { id, kind: row.kind, reservable: row.reservable === 1 }).url;
+  return row ? facilityPage(directory, row).url : listedFacilityUrl(directory, id);
 }
 
 const toMonth = (row: BookingMonth): ReservationMonth =>
@@ -233,11 +236,14 @@ function describeUnbooked(facilities: readonly DirectoryFacility[]): string[] {
     `No bookings or applications are on record at ${joinNames(labels, 'or')} for arrivals from ${arrivalsFrom} to ${arrivalsTo}.`,
     ...facilities.flatMap(({ first_site_created: created, name }) =>
       created !== null && created > arrivalsTo
-        ? [`The first site at ${name} was added on ${created}, after that.`]
+        ? [`The first site at ${quoteName(name)} was added on ${created}, after that.`]
         : [],
     ),
   ];
 }
+
+/** Below this, the packaged history keeps a month's count and drops the rest. */
+const MIN_DETAILED_BOOKINGS = 10;
 
 const monthsOf = ({ lottery, reservations }: FacilityHistory) => [
   ...new Set([...reservations, ...(lottery?.byMonth ?? [])].map(({ month }) => month).sort()),
@@ -260,12 +266,29 @@ const describeOtherMonths = (facilities: readonly FacilityBookings[]): string[] 
       : [];
   });
 
+/** Why some months have a count and nothing else. */
+function describeSmallCounts(facilities: readonly FacilityBookings[]): string[] {
+  const rows = facilities.flatMap(({ reservations }) => reservations);
+  const notes = [
+    ...(rows.some(({ bookings }) => bookings < MIN_DETAILED_BOOKINGS)
+      ? [`A month with under ${MIN_DETAILED_BOOKINGS} bookings gives only its count.`]
+      : []),
+    ...(rows.some(
+      ({ bookings, busiest_booking_dates: dates }) =>
+        bookings >= MIN_DETAILED_BOOKINGS && dates === undefined,
+    )
+      ? ['A month without busiest_booking_dates had no day with more than one booking.']
+      : []),
+  ];
+  return notes;
+}
+
 const describePastDates = (facilities: readonly FacilityBookings[], offset: number): string[] =>
   facilities.flatMap((facility) => {
     const { lottery } = facility;
     if (!lottery || lottery.by_date.length > 0 || lottery.by_date_total === 0) return [];
     return [
-      `Offset ${offset} is past the end at ${labelOf(facility)}: it has ${plural(lottery.by_date_total, 'lottery date', 'lottery dates')}.`,
+      `${labelOf(facility)} has ${plural(lottery.by_date_total, 'lottery date,', 'lottery dates, all')} before offset ${offset}.`,
     ];
   });
 

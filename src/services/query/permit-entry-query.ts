@@ -9,8 +9,8 @@ import type { Directory } from '@/services/directory/directory-store.js';
 import type { FacilityKind, PermitEntryRow, SqlBoolean } from '@/services/directory/types.js';
 import { getHistory } from '@/services/history/booking-history.js';
 import { type FacilityListRow, readFacilityRows } from './facility-fields.js';
-import { describeUnknownFacilities, labelFacility } from './facility-query.js';
-import { addFilter, type Finder, type PlaceInput, placeFilters } from './filters.js';
+import { describeUnknownFacilities, labelFacility } from './facility-ids.js';
+import { addListFilter, type Finder, type PlaceInput, placeFilters } from './filters.js';
 import { type FinderPage, readFinderPage } from './finder-page.js';
 import { facilityPage } from './page-url.js';
 import { joinNames } from './phrasing.js';
@@ -25,7 +25,7 @@ const ENTRY_FINDER: Finder = {
   place: 'facility',
   from: 'permit_entry JOIN facility ON facility.id = permit_entry.facility_id',
   scope: 'TRUE',
-  search: { table: 'entry_fts', weights: '10, 3, 2, 2, 1' },
+  search: 'entry_fts',
   page: { kind: 'facility', id: 'facility.id' },
 };
 
@@ -78,13 +78,7 @@ export function findPermitEntries(
   const { facilityIds, includeUnlisted, limit, offset, query, state } = search;
   const filters = placeFilters(directory.handle, { query, state }, 'facility');
   if (facilityIds.length > 0) {
-    addFilter(
-      filters,
-      'facility_ids',
-      [...facilityIds],
-      'permit_entry.facility_id IN (SELECT value FROM json_each(?))',
-      JSON.stringify(facilityIds),
-    );
+    addListFilter(filters, 'facility_ids', 'permit_entry.facility_id', facilityIds);
   }
   const facilities = readPermitFacilities(directory, facilityIds);
   const page = readFinderPage(directory, {
@@ -106,9 +100,10 @@ export function findPermitEntries(
     facilities,
     notices: [
       ...describeUnknownFacilities(
+        directory,
         facilities.filter(({ found }) => !found).map(({ facility_id: id }) => id),
       ),
-      ...describeEmptyPermits(facilities),
+      ...describeEmptyPermits(directory, facilities),
       ...page.notices,
     ],
   };
@@ -121,11 +116,7 @@ function readPermitFacilities(directory: Directory, ids: readonly string[]): Per
   return ids.map((id) => {
     const row = rows.get(id);
     if (!row) return { facility_id: id, found: false, entries_published: 0 };
-    const { url } = facilityPage(directory, {
-      id,
-      kind: row.kind,
-      reservable: row.reservable === 1,
-    });
+    const { url } = facilityPage(directory, row);
     return present({
       facility_id: id,
       found: true,
@@ -154,11 +145,7 @@ function readEntries(directory: Directory, ids: readonly string[]): PermitEntryR
   return ids.flatMap((id) => {
     const row = rowById.get(id);
     if (!row) return [];
-    const { url } = facilityPage(directory, {
-      id: row.facility_id,
-      kind: row.kind,
-      reservable: row.reservable === 1,
-    });
+    const { url } = facilityPage(directory, { ...row, id: row.facility_id });
     return [
       present({
         entry_id: row.id,
@@ -182,7 +169,10 @@ function readEntries(directory: Directory, ids: readonly string[]): PermitEntryR
 }
 
 /** Permits without entries, and where to look instead. */
-function describeEmptyPermits(facilities: readonly PermitFacility[]): string[] {
+function describeEmptyPermits(
+  { handle }: Directory,
+  facilities: readonly PermitFacility[],
+): string[] {
   const empty = facilities.flatMap(({ booking_url, entries_published, facility_id, name }) =>
     name !== undefined && entries_published === 0 ? [{ booking_url, facility_id, name }] : [],
   );
@@ -193,7 +183,20 @@ function describeEmptyPermits(facilities: readonly PermitFacility[]): string[] {
     ...(hasPage ? ['use the booking_url in per_facility'] : []),
     ...(hasHistory ? [`${hasPage ? '' : 'use '}recreation_get_booking_history for demand`] : []),
   ];
+  // Some day-use permits are filed as ticket desks, with their trailheads as tours.
+  const desks = new Set(
+    handle
+      .prepare<{ id: string }>(
+        'SELECT DISTINCT facility_id AS id FROM tour WHERE facility_id IN (SELECT value FROM json_each(?))',
+      )
+      .all(JSON.stringify(empty.map(({ facility_id: id }) => id)))
+      .map(({ id }) => id),
+  );
+  const ticketed = empty.filter(({ facility_id: id }) => desks.has(id));
   return [
     `RIDB publishes no entries for ${joinNames(empty.map(labelFacility))}${next.length > 0 ? `; ${next.join(', and ')}` : ''}.`,
+    ...(ticketed.length > 0
+      ? [`recreation_find_tours lists the tickets of ${joinNames(ticketed.map(labelFacility))}.`]
+      : []),
   ];
 }

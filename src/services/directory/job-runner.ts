@@ -10,6 +10,19 @@ import { buildFailure } from './build-errors.js';
 import { type ControlDb, type JobName, LEASE_RENEWAL_MS } from './control-db.js';
 import { describeFailure } from './log.js';
 
+const MINUTE_MS = 60_000;
+
+/**
+ * How long a job the server starts may take. It ends by itself then, even when
+ * the server is gone. The export's download fits at 0.8 Mbit/s, and one that
+ * stalls fails long before; a full sitemap pass is about four minutes of waiting
+ * between requests.
+ */
+export const SCHEDULED_DEADLINE_MS: Readonly<Record<JobName, number>> = {
+  export: 30 * MINUTE_MS,
+  sitemaps: 20 * MINUTE_MS,
+};
+
 /** What a running job gets from its lease. */
 export interface HeldLease {
   /** Runs a synchronous publishing step while no other process can take the lease. */

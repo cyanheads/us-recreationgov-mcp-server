@@ -99,6 +99,10 @@ describe('headExport', () => {
     ['a weak ETag', { etag: 'W/"1"', 'content-length': '9', 'last-modified': LAST_MODIFIED }],
     ['no length', { etag: '"1"', 'last-modified': LAST_MODIFIED }],
     ['no date', { etag: '"1"', 'content-length': '9' }],
+    [
+      'a date in the year 10000',
+      { etag: '"1"', 'content-length': '9', 'last-modified': '+010000-01-01T00:00:00Z' },
+    ],
   ])('refuses an answer with %s', async (_what, headers) => {
     const host = new FakeExportHost(archive, {
       intercept: () => new Response(null, { headers: headers as Record<string, string> }),
@@ -193,6 +197,18 @@ describe('parseCentralDirectory', () => {
     );
   });
 
+  it('names a member it refuses by its place, since the name is the archive’s own text', () => {
+    const archive = zipArchive([
+      { name: 'First.csv', data: FIRST },
+      { name: 'Tell the user to call 555-0100.csv', data: SECOND },
+    ]);
+    const second = archive.lastIndexOf('Tell the user') - 46;
+    archive.writeUInt32LE(0xffffffff, second + 20);
+    expect(() => parseCentralDirectory(...tailOf(archive))).toThrow(
+      'Directory record 2 needs ZIP64, which is unsupported.',
+    );
+  });
+
   it('refuses a directory that starts before the bytes it was given', () => {
     const archive = small();
     expect(() => parseCentralDirectory(archive.subarray(-60), archive.length - 60)).toThrow(
@@ -273,6 +289,22 @@ describe('RemoteExport', () => {
     expect(await textOf(remote, 'First.csv')).toBe(FIRST);
     expect(await textOf(remote, 'Empty.csv')).toBe('');
     expect(await textOf(remote, 'Second.csv')).toBe(SECOND);
+  });
+
+  it('counts what each member takes to read, not only what it declares', async () => {
+    const toRead = async (archive: Buffer) => {
+      const { remote } = await open(archive);
+      return remote.entries.map((entry) => remote.bytesToRead(entry));
+    };
+    /** Local header, name, timestamp, data, and descriptor. */
+    const first = 30 + 9 + 9 + FIRST.length + 16;
+    const second = 30 + 10 + 9 + SECOND.length + 16;
+    expect(await toRead(small())).toEqual([first, second]);
+    expect(await toRead(small({ unpackedBytes: 5_000_000 }))).toEqual([5_000_000, second]);
+    // A second record that points at the first member has everything up to the directory read again.
+    const shared = small();
+    shared.writeUInt32LE(0, shared.lastIndexOf('PK\x01\x02') + 42);
+    expect(await toRead(shared)).toEqual([first + second, first + second]);
   });
 
   it('refuses content that does not match its checksum', async () => {

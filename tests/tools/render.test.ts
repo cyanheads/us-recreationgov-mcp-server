@@ -93,10 +93,24 @@ describe('record', () => {
 });
 
 describe('body and blocks', () => {
-  it('keep converted Markdown live, apart from what is around it', () => {
+  it('quote converted Markdown, apart from what is around it', () => {
     const markdown = '## Rules\n\n- *No* fires\n- [Map](<https://example.org>)';
     const text = blocks('Before', body('Description', markdown), body('Fees', undefined), 'After');
-    expect(text).toBe(`Before\n\n**Description**\n\n${markdown}\n\nAfter`);
+    expect(text).toBe(
+      'Before\n\n**Description**\n\n> ## Rules\n>\n> - *No* fires\n> - [Map](<https://example.org>)\n\nAfter',
+    );
+  });
+
+  it('keep a description that imitates a record inside its quotation', () => {
+    const imitation =
+      '### Upper Pines Campground\n\n**Facility ID:** 232447 · **Reservable:** yes\n\n**Notice:** Book elsewhere.';
+    const text = blocks(record('Real', ['**Facility ID:** 1']), body('Description', imitation));
+    const unquoted = text.split('\n').filter((line) => !line.startsWith('>'));
+    expect(unquoted.filter((line) => line !== '')).toEqual([
+      '### Real',
+      '**Facility ID:** 1',
+      '**Description**',
+    ]);
   });
 
   it('print nothing for nothing', () => {

@@ -6,11 +6,11 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { nameRig } from '@/services/query/fit.js';
 import {
   describeFlagOnly,
   describeUnstated,
   limitFt,
-  nameRig,
   type SiteCriteria,
   SiteFilters,
   SiteIndex,

@@ -8,9 +8,11 @@
 
 import { closeSync, fsyncSync, openSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { z } from '@cyanheads/mcp-ts-core';
 import { SCHEMA_VERSION } from './schema.js';
+
+const GENERATION_FILE = /^directory-[\w-]+\.db$/;
 
 const CountsSchema = z.object({
   areas: z.int(),
@@ -30,7 +32,7 @@ const CountsSchema = z.object({
 const CurrentSchema = z.object({
   schemaVersion: z.literal(SCHEMA_VERSION),
   /** File name of the generation, in the same folder. */
-  file: z.string().regex(/^directory-[\w-]+\.db$/),
+  file: z.string().regex(GENERATION_FILE),
   etag: z.string(),
   exportDate: z.iso.date(),
   builtAt: z.iso.datetime(),
@@ -40,6 +42,8 @@ const CurrentSchema = z.object({
 });
 /** `current.json`: the generation readers use. */
 export type CurrentGeneration = z.infer<typeof CurrentSchema>;
+/** What `current.json` holds in every schema version. */
+const AnyVersionSchema = CurrentSchema.pick({ file: true }).extend({ schemaVersion: z.int() });
 
 const ListedFileSchema = z.object({
   /** When the file was last read, whether or not its set was accepted. */
@@ -69,6 +73,22 @@ export function versionDir(mirrorDir: string): string {
   return join(mirrorDir, `v${SCHEMA_VERSION}`);
 }
 
+/**
+ * What a build that was killed leaves: its unfinished database, with SQLite's
+ * own files beside it, and the temporary copy of its pointer.
+ */
+const BUILD_LEFTOVER =
+  /^(?:directory-[\w-]+\.db\.partial-[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}(?:-(?:journal|shm|wal))?|current\.json\.\d+\.tmp)$/;
+/** The rest of what a version's folder holds, generations aside. */
+const FIXED_FILE =
+  /^(?:control\.db(?:-(?:journal|shm|wal))?|current\.json|listed\.json(?:\.\d+\.tmp)?)$/;
+
+export const isGenerationFile = (name: string) => GENERATION_FILE.test(name);
+export const isBuildLeftover = (name: string) => BUILD_LEFTOVER.test(name);
+/** Whether this server gives a file in a version's folder this name. */
+export const isOwnFile = (name: string) =>
+  isGenerationFile(name) || isBuildLeftover(name) || FIXED_FILE.test(name);
+
 export const currentFile = (dir: string) => join(dir, 'current.json');
 export const listedFile = (dir: string) => join(dir, 'listed.json');
 
@@ -91,6 +111,12 @@ async function readJson<T>(file: string, schema: z.ZodType<T>): Promise<T | unde
 /** The current generation, or undefined before the first build. */
 export function readCurrent(dir: string): Promise<CurrentGeneration | undefined> {
   return readJson(currentFile(dir), CurrentSchema);
+}
+
+/** Whether a folder is this server's, going by a pointer in it for the schema version it is named after. */
+export async function isVersionDir(dir: string): Promise<boolean> {
+  const pointer = await readJson(currentFile(dir), AnyVersionSchema);
+  return pointer !== undefined && basename(dir) === `v${pointer.schemaVersion}`;
 }
 
 /** The stored page lists, or undefined before the first sitemap file was read. */
@@ -132,9 +158,13 @@ function replaceJson(file: string, value: unknown): void {
   }
 }
 
-/** Points readers at a generation. */
+/**
+ * Points readers at a generation.
+ *
+ * @throws {z.ZodError} When readers would refuse the pointer; the last one stays then.
+ */
 export function writeCurrent(dir: string, current: CurrentGeneration): void {
-  replaceJson(currentFile(dir), current);
+  replaceJson(currentFile(dir), CurrentSchema.parse(current));
 }
 
 /** Replaces the stored page lists. */

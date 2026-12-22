@@ -29,7 +29,7 @@ import {
   SITE_USAGES,
   siteFilterInputs,
   stateSchema,
-  toRig,
+  toSiteCriteria,
 } from './_shared-schemas.js';
 
 export const findCampgroundsTool = tool('recreation_find_campgrounds', {
@@ -193,7 +193,7 @@ export const findCampgroundsTool = tool('recreation_find_campgrounds', {
   ],
 
   async handler(input, ctx) {
-    const rig = toRig(input.rig);
+    const sites = toSiteCriteria(input);
     const { limit, notices } = applyLimit(ctx, input.limit);
     using directory = await getDirectory(ctx.signal);
     const page = findCampgrounds(directory, {
@@ -208,16 +208,7 @@ export const findCampgroundsTool = tool('recreation_find_campgrounds', {
       includeUnlisted: input.include_unlisted,
       limit,
       offset: input.offset,
-      sites: {
-        rig,
-        hookups: input.hookups,
-        minAmps: input.min_amps,
-        siteTypes: input.site_types,
-        minPeople: input.min_people,
-        accessible: input.accessible,
-        petsAllowed: input.pets_allowed,
-        usage: input.usage,
-      },
+      sites,
     });
     enrichBookings(ctx);
     enrichFinder(ctx, directory, { ...page, notices: [...page.notices, ...notices] });

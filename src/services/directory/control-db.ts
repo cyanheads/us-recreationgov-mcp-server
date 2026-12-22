@@ -15,7 +15,7 @@ import type { BuildPhase } from './types.js';
 export type JobName = 'export' | 'sitemaps';
 
 /** How long a lease lasts without renewal; a killed holder blocks the others this long. */
-export const LEASE_TTL_MS = 120_000;
+const LEASE_TTL_MS = 120_000;
 export const LEASE_RENEWAL_MS = 15_000;
 
 /** A job is due again this long after a check that succeeded. */

@@ -11,11 +11,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { findCampgroundsTool } from '@/mcp-server/tools/definitions/find-campgrounds.tool.js';
 import { findCampsitesTool } from '@/mcp-server/tools/definitions/find-campsites.tool.js';
 import { listReferenceTool } from '@/mcp-server/tools/definitions/list-reference.tool.js';
-import { ControlDb } from '@/services/directory/control-db.js';
-import { versionDir } from '@/services/directory/current-files.js';
 import { closeStore } from '@/services/directory/directory-store.js';
 import { tempDir } from '../fixtures/temp-dir.js';
-import { call, fail, freezeClock, NOW, openStoreOn, recoveryOf, useDirectory } from './harness.js';
+import {
+  call,
+  fail,
+  freezeClock,
+  NOW,
+  openStoreOn,
+  recoveryOf,
+  useDirectory,
+  withControl,
+} from './harness.js';
 
 /** A call to each tool that needs the directory. */
 const CALLS = [
@@ -34,14 +41,9 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-async function withControl(act: (control: ControlDb) => void): Promise<void> {
-  const control = await ControlDb.open(versionDir(mirrorDir));
-  act(control);
-  control.close();
-}
 /** A build that has 62 of 171 MB after 10 seconds. */
 const startBuild = () =>
-  withControl((control) => {
+  withControl(mirrorDir, (control) => {
     control.claimLease('export', 'builder');
     control.recordProgress('export', {
       phase: 'downloading',
@@ -51,7 +53,9 @@ const startBuild = () =>
     });
   });
 const failBuild = () =>
-  withControl((control) => control.recordFailure('export', 'The export host answered 503.'));
+  withControl(mirrorDir, (control) =>
+    control.recordFailure('export', 'The export host answered 503.'),
+  );
 
 const coverage = async () => (await call(listReferenceTool, { topic: 'coverage' })).data.coverage;
 
@@ -133,7 +137,7 @@ describe('recreation_list_reference without a directory', () => {
       bytes_total: 171e6,
     });
 
-    await withControl((control) => control.releaseLease('export', 'builder'));
+    await withControl(mirrorDir, (control) => control.releaseLease('export', 'builder'));
     await failBuild();
     expect(await coverage()).toEqual({
       build_state: 'failed',

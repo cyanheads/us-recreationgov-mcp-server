@@ -36,6 +36,7 @@ export type BuildFailureReason = keyof typeof BUILD_FAILURES;
 export type RejectionCheck =
   | 'missing_member'
   | 'missing_column'
+  | 'too_large'
   | 'unsupported_member'
   | 'field_count'
   | 'repeated_key'

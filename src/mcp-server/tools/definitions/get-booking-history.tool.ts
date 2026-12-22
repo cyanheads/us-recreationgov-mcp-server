@@ -13,7 +13,7 @@ import { historyPeriod } from '@/services/history/booking-history.js';
 import { idsWithoutHistory, LOTTERY_ORDERS, readBookings } from '@/services/query/history-query.js';
 import { directoryEnrichment, directoryTrailer, enrichDirectory } from './_enrichment.js';
 import { applyLimit, limitSchema, nextOffsetSchema, offsetSchema } from './_page-limit.js';
-import { blocks, facts, link, record, table } from './_render.js';
+import { blocks, facts, pageLink, record, table } from './_render.js';
 import { choice, idList, monthList } from './_shared-schemas.js';
 
 const reservationSchema = z
@@ -255,10 +255,7 @@ export const getBookingHistoryTool = tool('recreation_get_booking_history', {
             ['Facility ID', facility.facility_id],
             ['Found', facility.found],
             ['Months with bookings', facility.reservations.length],
-            [
-              'Booking page',
-              facility.booking_url && link(facility.booking_url, facility.booking_url),
-            ],
+            ['Booking page', pageLink(facility.booking_url)],
           ),
         ]),
         reservationTable(facility.reservations),

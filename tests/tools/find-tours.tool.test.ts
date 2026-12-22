@@ -60,7 +60,7 @@ describe('recreation_find_tours', () => {
     expect(data.tours[0]?.hours_text).toBe('Daily');
     expect(data.tours[0]).not.toHaveProperty('days');
     expect(JSON.stringify(data)).not.toContain('Sunday');
-    expect(text).toContain('**Hours**\n\nDaily');
+    expect(text).toContain('**Hours**\n\n> Daily');
     expect(text).not.toMatch(/Sunday|\*\*Days/);
   });
 
@@ -278,22 +278,22 @@ describe('recreation_find_tours', () => {
       [
         'one',
         { facility_ids: [MAMMOTH_CAVE], max_steps: 50 },
-        'Mammoth Cave Accessible Tour records no step count; it is included because RIDB marks it accessible. Read what it says about access before recommending it.',
+        '"Mammoth Cave Accessible Tour" records no step count; it is included because RIDB marks it accessible. Read what it says about access before recommending it.',
       ],
       [
         'two',
         { facility_ids: [CHIMNEY_ROCK], effort: ['easy'], max_steps: 50 },
-        'Audio Kiva Trail  Tour and Life at Chimney Rock record no step count; they are included because RIDB marks them accessible. Read what they say about access before recommending them.',
+        '"Audio Kiva Trail Tour" and "Life at Chimney Rock" record no step count; they are included because RIDB marks them accessible. Read what they say about access before recommending them.',
       ],
       [
         'three',
         { facility_ids: [CHIMNEY_ROCK], max_steps: 50 },
-        'Audio Kiva Trail  Tour, Life at Chimney Rock, and Sunrise Photo Tour record no step count; they are included',
+        '"Audio Kiva Trail Tour", "Life at Chimney Rock", and "Sunrise Photo Tour" record no step count; they are included',
       ],
       [
         'more than three',
         { max_steps: 50 },
-        '5 matches, including Audio Kiva Trail  Tour, Life at Chimney Rock, and Mammoth Cave Accessible Tour, record no step count; they are included',
+        '5 matches, including "Audio Kiva Trail Tour", "Life at Chimney Rock", and "Mammoth Cave Accessible Tour", record no step count; they are included',
       ],
     ])('names %s', async (_count, input, notice) => {
       expect(await noticeOf(input)).toContain(notice);
@@ -303,7 +303,7 @@ describe('recreation_find_tours', () => {
       const input: Input = { facility_ids: [MAMMOTH_CAVE], max_steps: 50 };
       const { data } = await find({ ...input, limit: 1 });
       expect(data.tours[0]?.tour_id).toBe('97');
-      expect(data.notice).toContain('Mammoth Cave Accessible Tour records no step count');
+      expect(data.notice).toContain('"Mammoth Cave Accessible Tour" records no step count');
       const accessible = (await find(input)).data.tours.find(({ tour_id }) => tour_id === '219');
       expect(accessible?.accessibility_text).toMatch(/^Wheelchairs, scooters/);
       expect(accessible?.description).toContain('Using the elevator entrance');
@@ -314,7 +314,7 @@ describe('recreation_find_tours', () => {
       const { data } = await find(SUNRISE);
       expect(data.tours.map(({ tour_id }) => tour_id)).toEqual(['1008']);
       expect(data.tours[0]).not.toHaveProperty('accessibility_text');
-      expect(data.notice).toContain('Sunrise Photo Tour records no step count');
+      expect(data.notice).toContain('"Sunrise Photo Tour" records no step count');
     });
 
     // 164 of the export's 193 such tours have no accessibility_text.
@@ -348,7 +348,7 @@ describe('recreation_find_tours', () => {
       const { data } = await find({ tour_type: 'Boat Tour' });
       expect(data).toMatchObject({ tours: [], total: 0 });
       expect(data.notice).toContain(
-        'No tour has the type "Boat Tour"; the types are Cave Tour, Historic Tour, and Pass.',
+        'No tour has the type "Boat Tour"; the types are "Cave Tour", "Historic Tour", and "Pass".',
       );
       expect(data.notice).toContain('No tour matched. Without tour_type, 29 match.');
       for (const type of ['Cave Tour', 'Historic Tour', 'Pass']) {
@@ -418,7 +418,7 @@ describe('recreation_find_tours', () => {
         tour_type: 'Pass',
       });
       const notice = await noticeOf(search(50));
-      expect(notice).toContain('nearest tour is Adult Annual Pass at 347.6 miles');
+      expect(notice).toContain('nearest tour is "Adult Annual Pass" at 347.6 miles');
       const radius = Number(/near\.radius_miles: (\d+) reaches it/.exec(notice)?.[1]);
       expect(await ids(search(radius))).toEqual(['101']);
       expect(await ids(search(radius - 1))).toEqual([]);
@@ -486,10 +486,10 @@ describe('recreation_find_tours', () => {
       const { data } = await find({ facility_ids: [LOOK_ROCK], max_minutes: 60 });
       expect(data).toMatchObject({ tours: [], total: 0 });
       expect(data.notice).toBe(
-        `RIDB publishes no tours for Look Rock Campground (${LOOK_ROCK}). Recreation.gov's page list is incomplete (not read yet), so retired records may appear.`,
+        `RIDB publishes no tours for "Look Rock Campground" (${LOOK_ROCK}). Recreation.gov's page list is incomplete (not read yet), so retired records may appear.`,
       );
       expect(await noticeOf({ facility_ids: [LOOK_ROCK, PINEGROVE] })).toContain(
-        `RIDB publishes no tours for Look Rock Campground (${LOOK_ROCK}) and PINEGROVE (${PINEGROVE}).`,
+        `RIDB publishes no tours for "Look Rock Campground" (${LOOK_ROCK}) and "PINEGROVE" (${PINEGROVE}).`,
       );
     });
 
@@ -497,7 +497,7 @@ describe('recreation_find_tours', () => {
       const { data } = await find({ facility_ids: ['nope', LOOK_ROCK, BLANCHARD_SPRINGS] });
       expect(data.total).toBe(3);
       expect(data.notice).toContain('No facility has the ID nope;');
-      expect(data.notice).toContain('RIDB publishes no tours for Look Rock Campground');
+      expect(data.notice).toContain('RIDB publishes no tours for "Look Rock Campground"');
     });
 
     it('may be ten, and no more', async () => {
@@ -603,7 +603,7 @@ describe('recreation_find_tours', () => {
       expect(shown.filter((id) => HIDDEN.includes(id))).toEqual([]);
       for (const { listed } of data.tours) expect(listed).toBe(true);
       expect(data.notice).toBe(
-        '10 unlisted tours match, including Adult Annual Pass, Audio Kiva Trail  Tour, and Discovery in the Dark Headlamp Tour. They have no page today; repeat with include_unlisted: true.',
+        '10 unlisted tours match, including "Adult Annual Pass", "Audio Kiva Trail Tour", and "Discovery in the Dark Headlamp Tour". They have no page today; repeat with include_unlisted: true.',
       );
     });
 
@@ -620,7 +620,7 @@ describe('recreation_find_tours', () => {
       const { data } = await find(input);
       expect(data).toMatchObject({ tours: [], total: 0, hidden_unlisted: 1 });
       expect(data.notice).toMatch(
-        /^1 unlisted tour matches: Discovery in the Dark Headlamp Tour\. It has no page today; repeat with include_unlisted: true\. No tour matched\./,
+        /^1 unlisted tour matches: "Discovery in the Dark Headlamp Tour"\. It has no page today; repeat with include_unlisted: true\. No tour matched\./,
       );
       expect(await ids({ ...input, include_unlisted: true })).toEqual(['122']);
     });
@@ -645,7 +645,7 @@ describe('recreation_find_tours', () => {
         ]),
       );
       expect(data.hidden_unlisted).toBe(1);
-      expect(data.notice).toContain('Mammoth Cave Accessible Tour records no step count; it is');
+      expect(data.notice).toContain('"Mammoth Cave Accessible Tour" records no step count; it is');
     });
 
     it('leave a hidden tour out of what isn’t recorded', async () => {
@@ -723,7 +723,7 @@ describe('recreation_find_tours over made-up tours', () => {
     expect(text).toContain(String.raw`### Boat \| \*Dusk\* \\ \[x\](https://example.org) \<b>`);
     expect(text).toContain('**Facility:** Two\\\nDocks \\*old\\*');
     expect(text).toContain('**States:** unknown');
-    expect(text).toContain('**Description**\n\nSee **loons**.');
+    expect(text).toContain('**Description**\n\n> See **loons**.');
   });
 
   it('read a placeholder of 1 minute as no length', async () => {

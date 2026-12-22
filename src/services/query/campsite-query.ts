@@ -19,7 +19,9 @@ import type {
   SiteUsage,
   SqlBoolean,
 } from '@/services/directory/types.js';
+import { describeUnknownFacilities, labelFacility } from './facility-ids.js';
 import type { AppliedFilters } from './filters.js';
+import { slicePage } from './finder-page.js';
 import {
   describeFit,
   equipmentFor,
@@ -28,21 +30,21 @@ import {
   type Fit,
   fitOf,
   isTowed,
+  nameRig,
   type Rig,
 } from './fit.js';
 import { campsiteUrl, facilityPage, type RecordPage } from './page-url.js';
-import { joinNames, plural } from './phrasing.js';
+import { joinNames, plural, quoteName } from './phrasing.js';
 import { present } from './present.js';
 import {
   describeFlagOnly,
+  describeOtherUsage,
   describeUnstated,
   FLAG_ONLY,
   limitFt,
-  nameRig,
   type SiteCriteria,
   SiteFilters,
   siteIndexOf,
-  USAGE_NAMES,
 } from './site-filters.js';
 import { describePastEnd, type Noun } from './zero-hit.js';
 
@@ -194,8 +196,7 @@ export function findCampsites(directory: Directory, search: CampsiteSearch): Cam
         naturally.compare(a.label.name, b.label.name) ||
         naturally.compare(a.label.id, b.label.id),
     );
-  const page = matches.slice(offset, offset + limit);
-  const nextOffset = offset + page.length;
+  const { page, nextOffset } = slicePage(matches, offset, limit);
   const context: NoticeContext = {
     columns,
     directory,
@@ -218,7 +219,7 @@ export function findCampsites(directory: Directory, search: CampsiteSearch): Cam
     campsites: readSites(directory, columns, page, { include, rig, rows }),
     facilities,
     total: matches.length,
-    ...(page.length > 0 && nextOffset < matches.length && { nextOffset }),
+    ...(nextOffset !== undefined && { nextOffset }),
     notices: [
       ...describeFacilities(context),
       ...(matches.length === 0 ? explainNoSites(context) : []),
@@ -276,10 +277,7 @@ function readSites(
 ): CampsiteResult[] {
   const { include, rig, rows } = options;
   const pages = new Map(
-    [...rows.values()].map((row): [string, RecordPage] => [
-      row.id,
-      facilityPage(directory, { id: row.id, kind: row.kind, reservable: row.reservable === 1 }),
-    ]),
+    [...rows.values()].map((row): [string, RecordPage] => [row.id, facilityPage(directory, row)]),
   );
   const sites = directory.handle
     .prepare<CampsiteRow>(
@@ -355,23 +353,17 @@ interface NoticeContext {
 
 /** IDs that name no facility, and facilities without site records. */
 function describeFacilities({ directory, entries, facilities, rows }: NoticeContext): string[] {
-  const notices: string[] = [];
-  const unknown = facilities.filter(({ found }) => !found).map(({ facility_id: id }) => id);
-  if (unknown.length > 0) {
-    notices.push(
-      `No facility has the ID ${joinNames(unknown, 'or')}; recreation_find_campgrounds returns the IDs to pass.`,
-    );
-  }
+  const notices = describeUnknownFacilities(
+    directory,
+    facilities.filter(({ found }) => !found).map(({ facility_id: id }) => id),
+    'recreation_find_campgrounds',
+  );
   const withSites = new Set(entries.map(({ facility }) => facility.facility_id));
   for (const row of rows.values()) {
     if (withSites.has(row.id)) continue;
-    const { url } = facilityPage(directory, {
-      id: row.id,
-      kind: row.kind,
-      reservable: row.reservable === 1,
-    });
+    const { url } = facilityPage(directory, row);
     notices.push(
-      `RIDB publishes no individual sites for ${row.name} (${row.id})${url ? `; use its booking_url, ${url}` : ''}.`,
+      `RIDB publishes no individual sites for ${labelFacility({ facility_id: row.id, name: row.name })}${url ? `; use its booking_url, ${url}` : ''}.`,
     );
   }
   return notices;
@@ -399,8 +391,7 @@ function countUnstated({ entries, filters, isFitWanted }: NoticeContext): number
   for (const entry of entries) {
     const { failed, index } = entry;
     if (!isSingle(failed) || !filters.hasUsage(index) || !isFitWanted(entry)) continue;
-    const bit = 31 - Math.clz32(failed);
-    if (!filters.isStated(bit, index)) counts[bit] = (counts[bit] ?? 0) + 1;
+    filters.countUnstated(counts, failed, index);
   }
   return counts;
 }
@@ -410,17 +401,17 @@ function describeVerdicts({ columns, entries, filters, search }: NoticeContext):
   const { rig } = filters;
   const judged = entries.filter(({ failed, index }) => failed === 0 && filters.hasUsage(index));
   if (!rig || judged.length === 0) return [];
-  const present = FITS.map((fit) => ({
+  const verdicts = FITS.map((fit) => ({
     fit,
     count: judged.filter((entry) => entry.fit === fit).length,
   })).filter(({ count }) => count > 0);
-  const counts = present.map(({ count, fit }) => `${plural(count, 'is', 'are')} ${fit}`);
+  const counts = verdicts.map(({ count, fit }) => `${plural(count, 'is', 'are')} ${fit}`);
   const longest = judged.reduce(
     (top, { index }) => Math.max(top, limitFt(columns, index, rig) || 0),
     0,
   );
-  const isAnyYes = present[0]?.fit === 'yes';
-  const unseen = present
+  const isAnyYes = verdicts[0]?.fit === 'yes';
+  const unseen = verdicts
     .map(({ fit }) => fit)
     .filter((fit) => !(search.fits ?? DEFAULT_FITS).includes(fit));
   return [
@@ -445,12 +436,7 @@ function explainNoSites({ entries, filters, isFitWanted, names, search }: Notice
   const others = entries.filter(
     (entry) => !filters.hasUsage(entry.index) && entry.failed === 0 && isFitWanted(entry),
   ).length;
-  if (others > 0) {
-    notices.push(
-      `Only ${USAGE_NAMES[search.sites.usage]} were searched; with usage: any, ${plural(others, 'site matches', 'sites match')}.`,
-    );
-  }
-  return notices;
+  return [...notices, ...describeOtherUsage(search.sites.usage, others, SITES)];
 }
 
 /** The one filter whose removal brings back the most sites. */
@@ -469,7 +455,7 @@ function describeLoops(entries: readonly Entry[], loop: string): string[] {
   if (entries.some(({ label }) => foldLoop(label.loop) === foldLoop(loop))) return [];
   const loops = [...new Set(entries.flatMap(({ label }) => (label.loop ? [label.loop] : [])))];
   if (loops.length === 0) return ['None of these sites names a loop.'];
-  const names = joinNames(loops.sort(naturally.compare));
+  const names = joinNames(loops.sort(naturally.compare).map(quoteName));
   return [
     `No loop is named "${loop}"; ${loops.length === 1 ? 'the only loop is' : 'the loops are'} ${names}.`,
   ];
