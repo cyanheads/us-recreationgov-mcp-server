@@ -1,0 +1,48 @@
+{
+  "name": "us-recreationgov-mcp-server",
+  "version": "0.1.0",
+  "description": "Find US federal campsites your rig fits, plus permits, tours, timed entry, and day passes, and see how early people booked last year, from Recreation.gov's RIDB via MCP. STDIO or Streamable HTTP.",
+  "author": {
+    "name": "cyanheads",
+    "email": "casey@caseyjhand.com",
+    "url": "https://caseyjhand.com"
+  },
+  "homepage": "https://github.com/cyanheads/us-recreationgov-mcp-server#readme",
+  "repository": "https://github.com/cyanheads/us-recreationgov-mcp-server",
+  "license": "Apache-2.0",
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "typescript",
+    "bun",
+    "stdio",
+    "streamable-http",
+    "ai-agent",
+    "recreation-gov",
+    "ridb",
+    "camping",
+    "campgrounds",
+    "campsites",
+    "rv",
+    "permits",
+    "public-lands",
+    "national-forests",
+    "national-parks",
+    "sqlite",
+    "fts5"
+  ],
+  "mcpServers": "./.codex-plugin/mcp.json",
+  "interface": {
+    "displayName": "us-recreationgov-mcp-server",
+    "shortDescription": "Find US federal campsites by rig fit, permits, tours, and last year's booking history. Keyless.",
+    "longDescription": "Find US federal campsites your rig fits, plus permits, tours, timed entry, and day passes, and see how early people booked last year, from Recreation.gov's RIDB via MCP. STDIO or Streamable HTTP.",
+    "developerName": "cyanheads",
+    "category": "government data",
+    "capabilities": [
+      "Read"
+    ],
+    "websiteURL": "https://github.com/cyanheads/us-recreationgov-mcp-server",
+    "defaultPrompt": []
+  }
+}

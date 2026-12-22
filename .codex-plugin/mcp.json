@@ -1,0 +1,12 @@
+{
+  "us-recreationgov-mcp-server": {
+    "command": "npx",
+    "args": [
+      "-y",
+      "@cyanheads/us-recreationgov-mcp-server"
+    ],
+    "env": {
+      "MCP_TRANSPORT_TYPE": "stdio"
+    }
+  }
+}

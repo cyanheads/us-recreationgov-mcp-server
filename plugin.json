@@ -1,0 +1,36 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "us-recreationgov-mcp-server",
+  "version": "0.1.0",
+  "description": "Find US federal campsites your rig fits, plus permits, tours, timed entry, and day passes, and see how early people booked last year, from Recreation.gov's RIDB via MCP. STDIO or Streamable HTTP.",
+  "author": {
+    "name": "Casey Hand",
+    "email": "casey@caseyjhand.com",
+    "url": "https://caseyjhand.com"
+  },
+  "homepage": "https://github.com/cyanheads/us-recreationgov-mcp-server#readme",
+  "repository": "https://github.com/cyanheads/us-recreationgov-mcp-server",
+  "license": "Apache-2.0",
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "typescript",
+    "bun",
+    "stdio",
+    "streamable-http",
+    "ai-agent",
+    "recreation-gov",
+    "ridb",
+    "camping",
+    "campgrounds",
+    "campsites",
+    "rv",
+    "permits",
+    "public-lands",
+    "national-forests",
+    "national-parks",
+    "sqlite",
+    "fts5"
+  ]
+}
