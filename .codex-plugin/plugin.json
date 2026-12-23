@@ -1,7 +1,7 @@
 {
   "name": "us-recreationgov-mcp-server",
   "version": "0.1.1",
-  "description": "Find US federal campsites your rig fits, plus permits, tours, timed entry, and day passes, and see how early people booked last year, from Recreation.gov's RIDB via MCP. STDIO or Streamable HTTP.",
+  "description": "Find US federal campsites that fit your tent or RV, look up permits, tours, and timed entry, and check past booking lead times and lottery demand, using Recreation.gov data via MCP. STDIO or Streamable HTTP.",
   "author": {
     "name": "cyanheads",
     "email": "casey@caseyjhand.com",
@@ -29,14 +29,14 @@
     "public-lands",
     "national-forests",
     "national-parks",
-    "sqlite",
-    "fts5"
+    "outdoors",
+    "open-data"
   ],
   "mcpServers": "./.codex-plugin/mcp.json",
   "interface": {
     "displayName": "us-recreationgov-mcp-server",
-    "shortDescription": "Find US federal campsites your rig fits, plus permits, tours, timed entry, and day passes, and see how early people booked last year, from Recreation.gov's RIDB via MCP. STDIO or Streamable HTTP.",
-    "longDescription": "A local, keyless copy of the Recreation.gov directory, built from the daily RIDB export. Find campgrounds and individual sites by rig type and length, hookups, amps, and group size; look up permits and their entry points, tours by effort and steps, timed entry, day passes, and the forests, parks, and lakes they belong to; and read one past fiscal year of booking lead times and lottery applications. It has no live availability, current prices, closures, or alerts, and it cannot book. Data Source: Recreation.gov. Not affiliated with Recreation.gov or RIDB.",
+    "shortDescription": "Find US federal campsites that fit your tent or RV, look up permits, tours, and timed entry, and check past booking lead times and lottery demand, using Recreation.gov data via MCP. STDIO or Streamable HTTP.",
+    "longDescription": "Answers from a local copy of the Recreation.gov directory, built from the site's daily data export, with no API key. Find campgrounds and individual sites by rig type and length, hookups, amps, and group size; look up permits and their entry points, tours by effort and steps, timed entry, day passes, and the forests, parks, and lakes they belong to; and read one past fiscal year of booking lead times and lottery applications. It has no live availability, current prices, closures, or alerts, and it cannot book. Data Source: Recreation.gov. Not affiliated with Recreation.gov or RIDB.",
     "developerName": "cyanheads",
     "category": "government data",
     "capabilities": [

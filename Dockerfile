@@ -5,14 +5,11 @@
 # source code into JavaScript, and prepares the production assets.
 #
 # Pinned to $BUILDPLATFORM rather than the target platform: `bun run build` emits
-# JavaScript, and only `dist/` crosses into the production stage. Built for the
-# target instead, the non-native leg of a `--platform linux/amd64,linux/arm64`
-# build runs under QEMU, where bun >= 1.4 aborts with a JavaScriptCore allocator
-# assertion and fails the multi-arch push.
-#
-# The constraint this assumes: the build stage produces platform-independent
-# output. A stage that compiles a native addon needs the target-arch toolchain
-# and cannot cross-compile this way — drop the flag there.
+# JavaScript, and only platform-independent files (`dist/`, `skills/`, `assets/`)
+# cross into the production stage. Built for the target instead, the non-native
+# leg of a `--platform linux/amd64,linux/arm64` build runs under QEMU, where
+# bun >= 1.4 aborts with a JavaScriptCore allocator assertion and fails the
+# multi-arch push.
 # ==============================================================================
 FROM --platform=$BUILDPLATFORM oven/bun:1.4.4 AS build
 
@@ -29,9 +26,8 @@ RUN --mount=type=cache,target=/root/.bun/install/cache \
 # Copy the rest of the source code
 COPY . .
 
-# The skills a server publishes (`createApp({ skills: 'skills' })`) are read at
-# runtime from the application root. Created when the project has none, so the
-# production stage's copy below holds with or without one.
+# The published skill (`createApp({ skills: 'skills' })`) is read at runtime from
+# the application root; the production stage copies it below.
 RUN mkdir -p skills
 
 # Build the application
@@ -45,8 +41,8 @@ RUN bun run build
 # here can run JavaScript — bunfig.toml's security scanner runs as a Bun
 # program, and so do the OTel and musl-prune scripts — so the stage runs on
 # $BUILDPLATFORM and cross-installs with `--os`/`--cpu`, which pick each
-# platform-specific optional dependency (native bindings such as DuckDB's) for
-# the target. Only `node_modules` leaves this stage.
+# platform-specific optional dependency for the target. Only `node_modules`
+# leaves this stage.
 #
 # A clean image rather than `FROM build`: the build stage's node_modules holds
 # devDependencies.
@@ -99,11 +95,10 @@ RUN --mount=type=cache,target=/root/.bun/install/cache \
     fi
 
 # `--os`/`--cpu` have no libc counterpart, so a native dependency published in
-# glibc and musl variants (DuckDB's bindings, for one) installs both. The
-# runtime image is Debian (glibc) and never loads the musl copy; the script
-# deletes every package whose own `libc` admits only musl. It follows every
-# install, since a later `bun install` restores what it removes. A server on a
-# musl (Alpine) runtime image drops these two lines.
+# glibc and musl variants installs both. The runtime image is Debian (glibc) and
+# never loads the musl copy; the script deletes every package whose own `libc`
+# admits only musl. It follows every install, since a later `bun install`
+# restores what it removes.
 COPY scripts/prune-musl-packages.ts ./scripts/
 RUN bun scripts/prune-musl-packages.ts
 
@@ -129,7 +124,7 @@ ENV NODE_ENV=production
 # OCI image metadata (https://github.com/opencontainers/image-spec/blob/main/annotations.md)
 ARG APP_VERSION
 LABEL org.opencontainers.image.title="us-recreationgov-mcp-server"
-LABEL org.opencontainers.image.description="Find US federal campsites your rig fits, plus permits, tours, timed entry, and day passes, and see how early people booked last year, from Recreation.gov's RIDB via MCP. STDIO or Streamable HTTP."
+LABEL org.opencontainers.image.description="Find US federal campsites that fit your tent or RV, look up permits, tours, and timed entry, and check past booking lead times and lottery demand, using Recreation.gov data via MCP. STDIO or Streamable HTTP."
 LABEL org.opencontainers.image.licenses="Apache-2.0"
 LABEL org.opencontainers.image.version="${APP_VERSION}"
 LABEL org.opencontainers.image.source="https://github.com/cyanheads/us-recreationgov-mcp-server"

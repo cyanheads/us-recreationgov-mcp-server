@@ -2,7 +2,7 @@
   "name": "@cyanheads/us-recreationgov-mcp-server",
   "version": "0.1.1",
   "mcpName": "io.github.cyanheads/us-recreationgov-mcp-server",
-  "description": "Find US federal campsites your rig fits, plus permits, tours, timed entry, and day passes, and see how early people booked last year, from Recreation.gov's RIDB via MCP. STDIO or Streamable HTTP.",
+  "description": "Find US federal campsites that fit your tent or RV, look up permits, tours, and timed entry, and check past booking lead times and lottery demand, using Recreation.gov data via MCP. STDIO or Streamable HTTP.",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -66,8 +66,8 @@
     "public-lands",
     "national-forests",
     "national-parks",
-    "sqlite",
-    "fts5"
+    "outdoors",
+    "open-data"
   ],
   "repository": {
     "type": "git",
