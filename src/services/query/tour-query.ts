@@ -26,7 +26,7 @@ import {
 import { type FinderPage, readFinderPage } from './finder-page.js';
 import { tourPage } from './page-url.js';
 import { joinNames, plural, quoteName, roundMiles } from './phrasing.js';
-import { present } from './present.js';
+import { present, sectionPicker } from './present.js';
 import { describeUnstated } from './site-filters.js';
 import type { Noun } from './zero-hit.js';
 
@@ -41,6 +41,18 @@ const TOUR_FINDER: Finder = {
   page: { kind: 'tour', id: 'tour.id' },
 };
 
+/** `basics` is every field but the six texts, and is always returned. */
+export const TOUR_SECTIONS = [
+  'basics',
+  'description',
+  'important_information',
+  'accessibility',
+  'amenities',
+  'directions',
+  'hours',
+] as const;
+export type TourSection = (typeof TOUR_SECTIONS)[number];
+
 export interface TourSearch extends Pick<PlaceInput, 'area_id' | 'near' | 'query' | 'state'> {
   accessible?: boolean | undefined;
   /** Any one is enough. */
@@ -53,9 +65,12 @@ export interface TourSearch extends Pick<PlaceInput, 'area_id' | 'near' | 'query
   maxMinutes?: number | undefined;
   maxSteps?: number | undefined;
   offset: number;
+  /** Empty for all of them. */
+  sections: readonly TourSection[];
   tourType?: string | undefined;
 }
 
+/** A tour. A text whose section wasn't asked for is absent. */
 export interface TourResult {
   accessibility_text?: string;
   accessible: boolean;
@@ -73,7 +88,10 @@ export interface TourResult {
   facility_name: string;
   hours_text?: string;
   important_information?: string;
+  /** Of the facility, as RIDB gives a tour no point of its own. */
+  latitude?: number;
   listed?: boolean;
+  longitude?: number;
   name: string;
   state_source?: StateSource;
   states: string[];
@@ -98,7 +116,7 @@ export interface TourPage extends FinderPage {
  */
 export function findTours(directory: Directory, search: TourSearch): TourPage {
   const { handle } = directory;
-  const { facilityIds, includeUnlisted, limit, maxSteps, offset } = search;
+  const { facilityIds, includeUnlisted, limit, maxSteps, offset, sections } = search;
   const { area_id, near, query, state } = search;
   const filters = placeFilters(handle, { area_id, near, query, state }, 'facility');
   if (facilityIds.length > 0) {
@@ -135,11 +153,11 @@ export function findTours(directory: Directory, search: TourSearch): TourPage {
   return {
     ...page,
     leftOutUnrecorded: Object.fromEntries(traits.map((name, bit) => [name, leftOut[bit] ?? 0])),
-    tours: readTours(directory, page.records),
+    tours: readTours(directory, page.records, sections),
     notices: [
       ...asked.notices,
       ...page.notices,
-      ...(maxSteps === undefined ? [] : describeStepless(directory, page.shown)),
+      ...(maxSteps === undefined ? [] : describeStepless(directory, page.shown, sections)),
       ...describeUnstated(traits, leftOut, TOURS),
     ],
   };
@@ -233,14 +251,22 @@ function readUnrecorded(
 type TourListRow = TourRow & {
   facility_name: string;
   kind: FacilityKind;
+  lat: number | null;
+  lon: number | null;
   state_source: StateSource | null;
   states: string;
 };
 
-function readTours(directory: Directory, records: readonly Candidate[]): TourResult[] {
+function readTours(
+  directory: Directory,
+  records: readonly Candidate[],
+  sections: readonly TourSection[],
+): TourResult[] {
+  const wants = sectionPicker(sections);
   const rows = directory.handle
     .prepare<TourListRow>(
-      `SELECT tour.*, facility.name AS facility_name, facility.kind, facility.states, facility.state_source
+      `SELECT tour.*, facility.name AS facility_name, facility.kind, facility.states, facility.state_source,
+              facility.lat, facility.lon
        FROM tour JOIN facility ON facility.id = tour.facility_id
        WHERE tour.id IN (SELECT value FROM json_each(?))`,
     )
@@ -259,18 +285,20 @@ function readTours(directory: Directory, records: readonly Candidate[]): TourRes
         type: row.type,
         states: JSON.parse(row.states) as string[],
         state_source: row.state_source,
+        latitude: row.lat,
+        longitude: row.lon,
         duration_minutes: row.duration_minutes,
         effort: row.effort,
         effort_text: row.effort_text,
         distance_miles: row.distance_miles,
         steps: row.steps,
         accessible: row.accessible === 1,
-        hours_text: row.hours_text,
-        accessibility_text: row.accessibility_text,
-        description: row.description,
-        important_information: row.important_information,
-        amenities: row.amenities,
-        directions: row.directions,
+        hours_text: wants('hours') ? row.hours_text : null,
+        accessibility_text: wants('accessibility') ? row.accessibility_text : null,
+        description: wants('description') ? row.description : null,
+        important_information: wants('important_information') ? row.important_information : null,
+        amenities: wants('amenities') ? row.amenities : null,
+        directions: wants('directions') ? row.directions : null,
         listed: page.listed,
         booking_url: page.url,
         distance_from_near_miles: distanceMiles === undefined ? null : roundMiles(distanceMiles),
@@ -304,8 +332,15 @@ function describeFacilities(
   };
 }
 
+/** The texts that speak of stairs and wheelchairs. Most tours have no notes in the first. */
+const ACCESS_SECTIONS = ['accessibility', 'description', 'important_information'] as const;
+
 /** Matches that pass `max_steps` without a step count. Up to three are named. */
-function describeStepless(directory: Directory, shown: readonly Candidate[]): string[] {
+function describeStepless(
+  directory: Directory,
+  shown: readonly Candidate[],
+  sections: readonly TourSection[],
+): string[] {
   const stepless = new Set(
     directory.handle
       .prepare<{ rowid: number }>('SELECT rowid FROM tour WHERE steps IS NULL')
@@ -316,14 +351,17 @@ function describeStepless(directory: Directory, shown: readonly Candidate[]): st
   if (ids.length === 0) return [];
   const names = readNames(directory, 'tour', ids.slice(0, 3));
   const named = joinNames(ids.slice(0, 3).map((id) => names.get(id) ?? id));
+  const read = ACCESS_SECTIONS.every(sectionPicker(sections))
+    ? 'Read'
+    : `Repeat with sections ${joinNames(ACCESS_SECTIONS)} to read`;
   if (ids.length === 1) {
     return [
-      `${named} records no step count; it is included because RIDB marks it accessible. Read what it says about access before recommending it.`,
+      `${named} records no step count; it is included because RIDB marks it accessible. ${read} what it says about access before recommending it.`,
     ];
   }
   const subject =
     ids.length > 3 ? `${plural(ids.length, 'match', 'matches')}, including ${named},` : named;
   return [
-    `${subject} record no step count; they are included because RIDB marks them accessible. Read what they say about access before recommending them.`,
+    `${subject} record no step count; they are included because RIDB marks them accessible. ${read} what they say about access before recommending them.`,
   ];
 }

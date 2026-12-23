@@ -29,6 +29,7 @@ const SILENT = {
   accessible: 0,
   access_ok: 1,
   list_kind: 'none',
+  water_proximity: '[]',
   attributes: '{}',
   equipment: '[]',
 } as const satisfies Partial<CampsiteRow>;
@@ -102,6 +103,8 @@ describe('a site’s columns', () => {
         pets: 1,
         access_ok: 0,
         list_kind: 'detailed',
+        entry: 'parallel',
+        water_proximity: '["lakefront","springs"]',
         eq_tent: -1,
         eq_rv: 40.5,
         eq_hammock: 12,
@@ -127,6 +130,8 @@ describe('a site’s columns', () => {
       pets: 1,
       accessOk: 0,
       listKind: 2,
+      drivewayEntry: 0b100, // third in `DRIVEWAY_ENTRIES`
+      waterProximity: 0b1_0001, // first and fifth in `WATER_PROXIMITIES`
       equipment: { eq_tent: -1, eq_rv: 40.5, eq_hammock: 12 },
     });
   });
@@ -165,6 +170,8 @@ describe('a site’s columns', () => {
       pets: -1,
       accessOk: 1,
       listKind: 0,
+      drivewayEntry: 0,
+      waterProximity: 0,
       equipment: {},
     };
     expect(siteAt(columns, 0)).toEqual(silent);
@@ -204,7 +211,7 @@ describe('the columns of a directory', () => {
     const { equipment, length, ...columns } = await pack((db) => addFacility(db, 1, 'camp'));
     expect(length).toBe(0);
     const arrays = [...Object.values(columns), ...Object.values(equipment)];
-    expect(arrays).toHaveLength(18 + 15);
+    expect(arrays).toHaveLength(20 + 15);
     expect(arrays.every((data) => data.length === 0)).toBe(true);
   });
 
@@ -230,15 +237,30 @@ describe('the columns of a directory', () => {
     expect(columns.maxVehicleFt).toEqual(Float64Array.from(numbers, (n) => n + 0.5));
   });
 
-  it('can’t be read from a file that lacks one', async () => {
-    const reading = pack((db) => {
+  /** Packs one site, with `statement` run on the blob of `column` as soon as it is written. */
+  const packAltered = (column: string, statement: string) =>
+    pack((db) => {
       addFacility(db, 1, 'camp');
-      // Stands in for a column that this version reads and the file's builder didn't write.
+      addSite(db, { rowid: 1, facility_id: 'camp' });
       db.exec(
-        "CREATE TRIGGER forget AFTER INSERT ON site_column WHEN new.name = 'pets' BEGIN DELETE FROM site_column WHERE name = 'pets'; END",
+        `CREATE TRIGGER alter_blob AFTER INSERT ON site_column WHEN new.name = '${column}' BEGIN ${statement} WHERE name = new.name; END`,
       );
     });
-    await expect(reading).rejects.toThrow('pets');
+
+  // Stands in for a column that this version reads and the file's builder didn't write.
+  it.each(['pets', 'drivewayEntry', 'waterProximity'])(
+    'can’t be read from a file that lacks %s',
+    async (column) => {
+      await expect(packAltered(column, 'DELETE FROM site_column')).rejects.toThrow(column);
+    },
+  );
+
+  it('can’t be read when one was packed for another number of sites, or in another width', async () => {
+    const doubled = 'UPDATE site_column SET data = zeroblob(2 * length(data))';
+    await expect(packAltered('waterProximity', doubled)).rejects.toThrow(
+      /waterProximity .*2 .*1 site/,
+    );
+    await expect(packAltered('rowid', doubled)).rejects.toThrow('sites');
   });
 });
 

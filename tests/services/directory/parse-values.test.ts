@@ -30,6 +30,7 @@ import {
   parseSteps,
   parseVehicleAccess,
   parseVehicles,
+  parseWaterProximity,
   parseYesNo,
 } from '@/services/directory/parse-values.js';
 import { LISTED_WITHOUT_LENGTH } from '@/services/directory/types.js';
@@ -324,11 +325,37 @@ describe('parseVehicles', () => {
   });
 });
 
+describe('water beside the site', () => {
+  it.each<[raw: string | undefined, kinds: string[]]>([
+    ['Lakefront', ['lakefront']],
+    ['Riverfront', ['riverfront']],
+    ['Oceanfront', ['oceanfront']],
+    ['Island', ['island']],
+    ['Springs', ['springs']],
+    ['Island,', ['island']],
+    ['Lakefront,Riverfront', ['lakefront', 'riverfront']],
+    ['Riverfront,Springs', ['riverfront', 'springs']],
+    // Not published today: other orders, spacing, and a kind the server doesn't know.
+    [' SPRINGS , riverfront,Riverfront', ['riverfront', 'springs']],
+    ['Lakefront,Bayfront', ['lakefront']],
+    ['Bayfront', []],
+    ['N/A', []],
+    ['', []],
+    [undefined, []],
+  ])('reads %j as %j', (raw, kinds) => {
+    expect(parseWaterProximity(raw)).toEqual(kinds);
+  });
+});
+
 describe('driveway and shade', () => {
   it.each([
     ['Back-In', 'back_in'],
+    ['Back-in', 'back_in'],
     ['Back In', 'back_in'],
     ['BACK-IN', 'back_in'],
+    ['Pull-Through', 'pull_through'],
+    ['Pull-through', 'pull_through'],
+    ['pull-through', 'pull_through'],
     ['Pull-Through ', 'pull_through'],
     ['Pull-Thru', 'pull_through'],
     ['Parallel', 'parallel'],

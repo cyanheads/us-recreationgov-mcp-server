@@ -10,6 +10,7 @@ import { getDirectory, getStatus } from '@/services/directory/directory-store.js
 import type { BuildStatus } from '@/services/directory/types.js';
 import { historyPeriod } from '@/services/history/booking-history.js';
 import { slicePage } from '@/services/query/finder-page.js';
+import { joinNames } from '@/services/query/phrasing.js';
 import {
   filterEntries,
   type ReferenceEntry,
@@ -25,7 +26,7 @@ import {
 } from './_enrichment.js';
 import { applyLimit, limitSchema, nextOffsetSchema, offsetSchema } from './_page-limit.js';
 import { facts, pageLine, renderText } from './_render.js';
-import { optionalText } from './_shared-schemas.js';
+import { optionalText, requiredChoice } from './_shared-schemas.js';
 
 const TOPICS = [
   'activities',
@@ -38,6 +39,33 @@ const TOPICS = [
 ] as const;
 
 const ENTRIES: Noun = { one: 'entry', many: 'entries' };
+
+/** The campsite attributes a site filter reads, each with the inputs that do. */
+const ATTRIBUTE_FILTERS: ReadonlyMap<string, readonly string[]> = new Map([
+  ['Accessibility', ['accessible']],
+  ['Accessible Occupant Message', ['accessible']],
+  ['Driveway Entry', ['driveway_entry']],
+  ['Driveway Length', ['rig']],
+  ['Electricity Hookup', ['hookups', 'min_amps']],
+  ['Full Hookup', ['hookups', 'min_amps']],
+  ['Max Num of People', ['min_people']],
+  ['Max Num of Vehicles', ['rig']],
+  ['Max Vehicle Length', ['rig']],
+  ['Pets Allowed', ['pets_allowed']],
+  ['Proximity to Water', ['water_proximity']],
+  ['Sewer Hookup', ['hookups']],
+  ['Site Access', ['rig']],
+  ['Site Length', ['rig']],
+  ['Water Hookup', ['hookups']],
+]);
+
+/** An attribute's entry with the filters that read it. One without a filter says nothing. */
+function describeAttribute(entry: ReferenceEntry): ReferenceEntry {
+  const filters = ATTRIBUTE_FILTERS.get(entry.value);
+  if (!filters) return entry;
+  const noun = filters.length === 1 ? 'filter' : 'filters';
+  return { ...entry, description: `Read by the ${joinNames(filters)} ${noun}.` };
+}
 
 const optionalCount = (description: string) => z.number().optional().describe(description);
 
@@ -75,14 +103,14 @@ type Coverage = z.output<typeof coverageSchema>;
 
 export const listReferenceTool = tool('recreation_list_reference', {
   title: 'List reference values',
-  description: 'Decode the values other tools accept and report what the directory covers.',
+  description:
+    'Decode the values other tools accept, list the attributes RIDB records about campsites, and report what the directory covers.',
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   input: z.object({
-    topic: z
-      .enum(TOPICS)
-      .describe(
-        'What to list. coverage reports the data dates, counts, gaps, and build progress, and answers during the first build.',
-      ),
+    topic: requiredChoice(
+      TOPICS,
+      'What to list. attributes lists what RIDB records about campsites and says which site filter reads each; one without a filter is read with include: ["attributes"] on recreation_find_campsites. coverage reports the data dates, counts, gaps, and build progress, and answers during the first build.',
+    ),
     filter: optionalText('Only entries whose name holds every one of these words.'),
     get limit() {
       return limitSchema(100);
@@ -97,7 +125,10 @@ export const listReferenceTool = tool('recreation_list_reference', {
           .object({
             value: z.string().describe('What to pass to other tools, or the published name.'),
             label: z.string().optional().describe('Its name, also accepted where value is.'),
-            description: z.string().optional().describe('What it means.'),
+            description: z
+              .string()
+              .optional()
+              .describe('What it means, or for an attribute, the site filters that read it.'),
             aliases: z.array(z.string()).optional().describe('Other spellings accepted.'),
             count: z
               .number()
@@ -169,6 +200,7 @@ export const listReferenceTool = tool('recreation_list_reference', {
     if (topic === 'activities' || topic === 'agencies' || topic === 'attributes') {
       using directory = await getDirectory(ctx.signal);
       all = readStoredTopic(directory.handle, topic);
+      if (topic === 'attributes') all = all.map(describeAttribute);
       dates = { dataAsOf: directory.dataAsOf, sitemapDate: directory.sitemapDate };
     } else {
       all = readStaticTopic(topic);

@@ -6,7 +6,7 @@
 
 import type { Directory } from '@/services/directory/directory-store.js';
 import type { FacilityKind, FacilityRow, SiteType } from '@/services/directory/types.js';
-import { naturally } from './campsite-query.js';
+import { type LoopCount, mergeLoops } from './campsite-query.js';
 import {
   contactFields,
   type EntityActivity,
@@ -23,10 +23,16 @@ import {
   readFacilityRows,
 } from './facility-fields.js';
 import { describeUnknownFacilities, labelFacility } from './facility-ids.js';
-import { addListFilter, type Finder, type PlaceInput, placeFilters } from './filters.js';
+import {
+  addListFilter,
+  type Finder,
+  type PlaceInput,
+  placeFilters,
+  type RecordOrder,
+} from './filters.js';
 import { type FinderPage, readFinderPage } from './finder-page.js';
 import { joinNames } from './phrasing.js';
-import { present } from './present.js';
+import { present, sectionPicker } from './present.js';
 import type { Noun } from './zero-hit.js';
 
 const RECORDS: Noun = { one: 'record', many: 'records' };
@@ -71,6 +77,8 @@ export interface FacilitySearch extends PlaceInput {
   kinds: readonly FacilityKind[];
   limit: number;
   offset: number;
+  /** Absent for the finder's own order. */
+  order?: RecordOrder | undefined;
 }
 
 /**
@@ -82,7 +90,7 @@ export function findFacilities(
   directory: Directory,
   search: FacilitySearch,
 ): FinderPage & { facilities: TypedFacilityFields[] } {
-  const { includeUnlisted, kinds, limit, offset } = search;
+  const { includeUnlisted, kinds, limit, offset, order } = search;
   const filters = placeFilters(directory.handle, search, 'facility');
   if (kinds.length > 0) addListFilter(filters, 'kinds', 'facility.kind', kinds);
   const page = readFinderPage(directory, {
@@ -92,6 +100,7 @@ export function findFacilities(
     limit,
     noun: RECORDS,
     offset,
+    order,
   });
   const rows = readFacilityRows<TypedFacilityRow>(
     directory,
@@ -124,8 +133,8 @@ export type FacilitySection = (typeof FACILITY_SECTIONS)[number];
 /** A facility's public sites, counted. */
 export interface SiteSummary {
   by_type: Partial<Record<SiteType, number>>;
-  /** In natural order. Sites that name no loop are in no entry. */
-  loops: { count: number; name: string }[];
+  /** One entry per loop, as `mergeLoops` orders and names them. Sites that name no loop are in no entry. */
+  loops: LoopCount[];
   site_count: number;
 }
 
@@ -168,7 +177,7 @@ export function getFacilities(
     sections,
   }: { facilityIds: readonly string[]; sections: readonly FacilitySection[] },
 ): { facilities: FacilityRecord[]; notFound: string[]; notices: string[] } {
-  const wants = (section: FacilitySection) => sections.length === 0 || sections.includes(section);
+  const wants = sectionPicker(sections);
   const rows = readFacilityRows<FacilityRecordRow>(directory, facilityIds, RECORD_COLUMNS);
   const addresses = wants('contact') && readAddresses(directory, facilityIds);
   const activities = wants('activities') && readActivities(directory, facilityIds);
@@ -229,22 +238,21 @@ function readSiteSummaries(
     else summary.loops.push({ name: loop, count: n });
   }
   for (const summary of summaries.values()) {
-    summary.loops.sort((a, b) => naturally.compare(a.name, b.name));
+    summary.loops = mergeLoops(summary.loops);
   }
   return summaries;
 }
 
 // ── Notices ─────────────────────────────────────────────────────────────
 
-/** Most permits list their entry points only on their own page. */
+/** If such a permit has entry points at all, only its own page names them. */
 function describeBarePermits(facilities: readonly FacilityRecord[]): string[] {
   const bare = facilities.filter(
     ({ booking_url, entry_count, kind }) =>
       kind === 'permit' && entry_count === 0 && booking_url !== undefined,
   );
   if (bare.length === 0) return [];
-  const isOne = bare.length === 1;
   return [
-    `RIDB publishes no entry points for ${joinNames(bare.map(labelFacility))}; ${isOne ? 'its booking_url lists' : 'their booking_url pages list'} them.`,
+    `RIDB publishes no entry points for ${joinNames(bare.map(labelFacility))}; look for them at ${bare.length === 1 ? 'its booking_url' : 'their booking_url pages'}.`,
   ];
 }

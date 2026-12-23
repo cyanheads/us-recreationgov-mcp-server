@@ -29,6 +29,7 @@ import { MINIMUM_ROWS } from '@/services/directory/directory-builder.js';
 import type { ExportTable } from '@/services/directory/export-tables.js';
 import { EXPORT_URL } from '@/services/directory/export-zip.js';
 import { openReadOnly } from '@/services/directory/read-only-handle.js';
+import { SCHEMA_VERSION } from '@/services/directory/schema.js';
 import { BuildBench, DAY, HOUR, MINUTE, START } from '../../fixtures/build-bench.js';
 import {
   type FixtureTable,
@@ -80,7 +81,7 @@ describe('a first build', () => {
     const { generation, outcome } = await bench.build();
     expect(outcome).toBe('published');
     expect(generation).toMatchObject({
-      schemaVersion: 1,
+      schemaVersion: SCHEMA_VERSION,
       file: FIRST_FILE,
       etag: EXPORT_ETAG,
       exportDate: '2026-12-21',
@@ -104,7 +105,11 @@ describe('a first build', () => {
       rows.all().map(({ key, value }) => [key, value]),
     );
     handle.close();
-    expect(rest).toEqual({ schema_version: '1', etag: EXPORT_ETAG, export_date: '2026-12-21' });
+    expect(rest).toEqual({
+      schema_version: String(SCHEMA_VERSION),
+      etag: EXPORT_ETAG,
+      export_date: '2026-12-21',
+    });
     expect(JSON.parse(counts)).toEqual((await bench.current())?.counts);
   });
 
@@ -225,7 +230,7 @@ describe('a later build', () => {
   });
 
   it.each([
-    ['is damaged', () => '{"schemaVersion":1,'],
+    ['is damaged', () => `{"schemaVersion":${SCHEMA_VERSION},`],
     [
       'names a file that is not there',
       (current: CurrentGeneration) => JSON.stringify({ ...current, file: 'directory-gone.db' }),
@@ -798,6 +803,9 @@ describe('what stays in the folder', () => {
       'listed.json.4242.tmp',
     ];
 
+    /** The folder of the version that many after this one. */
+    const version = (after: number) => `v${SCHEMA_VERSION + after}`;
+
     /** Makes a folder with those files, whose pointer was last replaced at `publishedAt`. */
     const makeVersion = (
       bench: BuildBench,
@@ -818,21 +826,24 @@ describe('what stays in the folder', () => {
 
     it('is another version’s folder, until 30 days after its last publish', async () => {
       const bench = await BuildBench.openBuilt();
-      makeVersion(bench, 'v0', START - 30 * DAY - 1000);
-      makeVersion(bench, 'v2', START - 30 * DAY);
-      makeVersion(bench, 'v3', START);
-      rmSync(currentFile(makeVersion(bench, 'v4', START))); // still in its first build
+      makeVersion(bench, version(-1), START - 30 * DAY - 1000);
+      makeVersion(bench, version(1), START - 30 * DAY);
+      makeVersion(bench, version(2), START);
+      rmSync(currentFile(makeVersion(bench, version(3), START))); // still in its first build
       makeVersion(bench, 'v0-backup', START - 90 * DAY);
       await bench.build();
-      expect(readdirSync(bench.mirrorDir).sort()).toEqual(['v0-backup', 'v1', 'v2', 'v3', 'v4']);
+      expect(readdirSync(bench.mirrorDir).sort()).toEqual([
+        'v0-backup',
+        ...[0, 1, 2, 3].map(version),
+      ]);
       bench.now += 1000;
       await bench.build();
-      expect(readdirSync(bench.mirrorDir).sort()).toEqual(['v0-backup', 'v1', 'v3', 'v4']);
+      expect(readdirSync(bench.mirrorDir).sort()).toEqual(['v0-backup', ...[0, 2, 3].map(version)]);
     });
 
     it('is whatever this server did not write, and the folder with it', async () => {
       const bench = await BuildBench.openBuilt();
-      const folder = makeVersion(bench, 'v2', START - 31 * DAY);
+      const folder = makeVersion(bench, version(1), START - 31 * DAY);
       mkdirSync(join(folder, 'photos'));
       const others = ['directory-notes.txt', 'notes.db', 'photos/directory-theirs01.db'];
       for (const name of others) writeFileSync(join(folder, name), 'mine');
@@ -847,22 +858,28 @@ describe('what stays in the folder', () => {
 
     it.each([
       ['an empty pointer', {}],
-      ['a pointer to a file of another kind', { schemaVersion: 2, file: 'photos.zip' }],
-      ['a pointer for another version', { schemaVersion: 3, file: 'directory-theirs01.db' }],
+      [
+        'a pointer to a file of another kind',
+        { schemaVersion: SCHEMA_VERSION + 1, file: 'photos.zip' },
+      ],
+      [
+        'a pointer for another version',
+        { schemaVersion: SCHEMA_VERSION + 2, file: 'directory-theirs01.db' },
+      ],
       ['another program’s pointer', { version: '2.0.0', path: '/srv/app' }],
     ])('is a folder with %s, untouched', async (_what, pointer) => {
       const bench = await BuildBench.openBuilt();
-      const folder = makeVersion(bench, 'v2', START - 90 * DAY, pointer);
+      const folder = makeVersion(bench, version(1), START - 90 * DAY, pointer);
       expect((await bench.build()).outcome).toBe('unchanged');
       expect(readdirSync(folder).sort()).toEqual(OWN);
     });
 
     it('is a folder that can’t be read or emptied, which stops nothing', async () => {
       const bench = await BuildBench.openBuilt();
-      const odd = join(bench.mirrorDir, 'v2');
+      const odd = join(bench.mirrorDir, version(1));
       mkdirSync(currentFile(odd), { recursive: true });
       utimesSync(currentFile(odd), new Date(0), new Date(0));
-      const kept = makeVersion(bench, 'v3', START - 90 * DAY);
+      const kept = makeVersion(bench, version(2), START - 90 * DAY);
       rmSync(join(kept, 'control.db'));
       mkdirSync(join(kept, 'control.db'));
       expect((await bench.build()).outcome).toBe('unchanged');

@@ -114,6 +114,8 @@ describe('recreation_find_tours', () => {
       type: 'Cave Tour',
       states: ['KY'],
       state_source: 'coordinates',
+      latitude: 37.188333,
+      longitude: -86.101111,
       duration_minutes: 75,
       effort: 'easy',
       effort_text: 'Easy',
@@ -138,6 +140,8 @@ describe('recreation_find_tours', () => {
       Type: 'Cave Tour',
       Facility: 'MAMMOTH CAVE NATIONAL PARK TOURS',
       'Facility ID': MAMMOTH_CAVE,
+      Latitude: '37.188333',
+      Longitude: '-86.101111',
       States: 'KY',
       'State source': 'coordinates',
       Minutes: '75',
@@ -187,6 +191,115 @@ describe('recreation_find_tours', () => {
     // Published as 0 minutes.
     expect(byId.get('142')).toMatchObject({ effort: 'easy', distance_miles: 0.33 });
     expect(byId.get('142')).not.toHaveProperty('duration_minutes');
+  });
+
+  describe('sections', () => {
+    /** Everything the tour Frozen Niagara publishes but its six texts. */
+    const NIAGARA = {
+      tour_id: '106',
+      facility_id: MAMMOTH_CAVE,
+      facility_name: 'MAMMOTH CAVE NATIONAL PARK TOURS',
+      name: 'Frozen Niagara',
+      type: 'Cave Tour',
+      states: ['KY'],
+      state_source: 'coordinates',
+      latitude: 37.188333,
+      longitude: -86.101111,
+      duration_minutes: 75,
+      effort: 'easy',
+      effort_text: 'Easy',
+      distance_miles: 0.25,
+      steps: 18,
+      accessible: false,
+      booking_url: 'https://www.recreation.gov/ticket/234640/ticket/106',
+    };
+    const TEXTS = [
+      ['description', 'description', 'Description', /^Focus on formation of cave/],
+      ['accessibility', 'accessibility_text', 'Accessibility', /^Easy walking with limited stairs/],
+      [
+        'important_information',
+        'important_information',
+        'Important information',
+        /There are 49 optional steps/,
+      ],
+      ['hours', 'hours_text', 'Hours', /^Daily \(except for Christmas Day\)$/],
+      ['amenities', 'amenities', 'Amenities', /^No restrooms are available\.$/],
+      ['directions', 'directions', 'Directions', /^All tours begin at the Visitor Center\.$/],
+    ] as const;
+    const labelsIn = (text: string) =>
+      TEXTS.map(([, , label]) => label).filter((label) => text.includes(`**${label}**`));
+    /** The one tour that matches. */
+    const IT: Input = { facility_ids: [MAMMOTH_CAVE], query: 'frozen niagara', max_steps: 18 };
+    const niagara = async (sections: unknown) => {
+      const { data, text } = await find({ ...IT, sections: sections as never });
+      const at = data.tours.findIndex(({ tour_id }) => tour_id === '106');
+      return { data, record: `### ${records(text)[at]}`, tour: data.tours[at] };
+    };
+
+    it('basics alone lists tours by their traits, without their texts, on both surfaces', async () => {
+      const { record, tour } = await niagara(['basics']);
+      expect(tour).toEqual(NIAGARA);
+      expect(labelsIn(record)).toEqual([]);
+      expect(factsOf(record)).toMatchObject({ Minutes: '75', Steps: '18', 'RIDB effort': 'Easy' });
+      const { data, text } = await find({ sections: ['basics'] });
+      expect(data.total).toBe(29);
+      expect(labelsIn(text)).toEqual([]);
+      expect(text).not.toMatch(/^>/m);
+    });
+
+    it.each(TEXTS)('%s brings %s alone, beside the basics', async (section, field, label, text) => {
+      const { record, tour } = await niagara([section]);
+      expect(tour).toEqual({ ...NIAGARA, [field]: expect.stringMatching(text) });
+      expect(labelsIn(record)).toEqual([label]);
+    });
+
+    it('combine in any spelling, and left blank return every text', async () => {
+      const { record } = await niagara(['Basics', 'HOURS', 'important-information']);
+      expect(labelsIn(record)).toEqual(['Important information', 'Hours']);
+      for (const blank of [undefined, [], [''], ' ']) {
+        expect(labelsIn((await niagara(blank)).record)).toHaveLength(6);
+      }
+    });
+
+    it('change neither what a query searches nor what a trait filter judges', async () => {
+      // 122 says headlamp in its description, and 101, 142, and others record no length.
+      const { data } = await find({ query: 'headlamp', sections: ['basics'] });
+      expect(data.tours.map(({ tour_id }) => tour_id)).toEqual(['122']);
+      expect(data.applied_filters).toEqual({ query: 'headlamp' });
+      const short = (await find({ max_minutes: 60, sections: ['hours'] })).data;
+      expect(short.tours.map(({ tour_id }) => tour_id).sort()).toEqual(['1008', '108', '122']);
+      expect(short.left_out_unrecorded).toEqual({ max_minutes: 2 });
+    });
+
+    it('are refused when unknown', async () => {
+      const { data, message } = await fail(findToursTool, { sections: ['fees'] });
+      expect(data.reason).toBe('invalid_arguments');
+      expect(message).toContain('sections');
+    });
+
+    const READ = 'Read what it says about access before recommending it.';
+    const REPEAT =
+      'Repeat with sections accessibility, description, and important_information to read what it says about access before recommending it.';
+    it.each<[sections: string[], advice: string]>([
+      [['basics'], REPEAT],
+      [['accessibility'], REPEAT],
+      [['description', 'accessibility', 'hours'], REPEAT],
+      [['description', 'accessibility', 'important_information'], READ],
+      [[], READ],
+    ])('with %j, send a caller only to texts it can read', async (sections, advice) => {
+      const notice = await noticeOf({
+        facility_ids: [MAMMOTH_CAVE],
+        max_steps: 50,
+        sections: sections as never,
+      });
+      expect(notice).toContain(`because RIDB marks it accessible. ${advice}`);
+    });
+
+    it('say the same of several tours', async () => {
+      expect(await noticeOf({ max_steps: 50, sections: ['basics'] })).toContain(
+        'because RIDB marks them accessible. Repeat with sections accessibility, description, and important_information to read what they say about access before recommending them.',
+      );
+    });
   });
 
   describe('trait filters', () => {

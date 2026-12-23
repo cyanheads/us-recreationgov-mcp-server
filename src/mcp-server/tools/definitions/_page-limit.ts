@@ -1,5 +1,6 @@
 /**
- * @fileoverview The `limit` and `offset` inputs of every paged tool. The limit's
+ * @fileoverview The `limit` and `offset` inputs of every paged tool, and the
+ * readers of numbers and switches that other inputs share with them. The limit's
  * schema follows RECREATION_CLAMP_LIMITS, read on first use rather than at
  * import, so a malformed value fails in `setup()` behind the startup banner.
  * @module mcp-server/tools/definitions/_page-limit
@@ -12,13 +13,28 @@ import { getServerConfig } from '@/config/server-config.js';
 const MAX_LIMIT = 500;
 const DEFAULT_LIMIT = 25;
 
+/** Said instead of Zod's "expected number, received string", which names no value to send. */
+const NOT_WHOLE = 'Must be a whole number.';
+
 /** Zod's own integer check would advertise a safe-integer maximum. */
 export const wholeNumber = (minimum: number) =>
-  z
-    .number()
-    .min(minimum)
-    .refine(Number.isInteger, 'Must be a whole number.')
-    .meta({ type: 'integer' });
+  z.number(NOT_WHOLE).min(minimum).refine(Number.isInteger, NOT_WHOLE).meta({ type: 'integer' });
+
+/** A number, true, or false written as text as that value, and blank text as undefined. */
+const readScalar = (value: unknown) => {
+  if (typeof value !== 'string') return value;
+  const text = value.trim();
+  if (text === '') return;
+  if (text === 'true' || text === 'false') return text === 'true';
+  return /^-?\d+(?:\.\d+)?$/.test(text) ? Number(text) : value;
+};
+
+/**
+ * Reads blank text as unset, which is how form clients send a number or a switch
+ * nobody touched. `schema` must accept undefined. The framework leaves a value
+ * under a preprocess alone, so this also reads `"30"` and `"true"`, as it would.
+ */
+export const blankAsUnset = <T extends z.ZodType>(schema: T) => z.preprocess(readScalar, schema);
 
 /**
  * The page size. Tools return it from a getter on their input shape, which Zod
@@ -32,24 +48,17 @@ export const wholeNumber = (minimum: number) =>
  */
 export function limitSchema(defaultLimit = DEFAULT_LIMIT, rows = 'Rows') {
   return getServerConfig().clampLimits
-    ? wholeNumber(1)
-        .default(defaultLimit)
-        .describe(
-          `${rows} to return. Default ${defaultLimit}; a larger value returns at most ${MAX_LIMIT} and says so.`,
-        )
-    : z
-        .int()
-        .min(1)
-        .max(MAX_LIMIT)
-        .default(defaultLimit)
-        .describe(`${rows} to return, 1 to ${MAX_LIMIT}. Default ${defaultLimit}.`);
+    ? blankAsUnset(wholeNumber(1).default(defaultLimit)).describe(
+        `${rows} to return. Default ${defaultLimit}; a larger value returns at most ${MAX_LIMIT} and says so.`,
+      )
+    : blankAsUnset(z.int(NOT_WHOLE).min(1).max(MAX_LIMIT).default(defaultLimit)).describe(
+        `${rows} to return, 1 to ${MAX_LIMIT}. Default ${defaultLimit}.`,
+      );
 }
 
-export const offsetSchema = wholeNumber(0)
-  .default(0)
-  .describe(
-    'Rows to skip. Pass next_offset from the last response, with every other input unchanged.',
-  );
+export const offsetSchema = blankAsUnset(wholeNumber(0).default(0)).describe(
+  'Rows to skip. Pass next_offset from the last response, with every other input unchanged.',
+);
 
 /** The limit to run with, and what to say when the caller asked for more. */
 export function applyLimit(ctx: Context, requested: number): { limit: number; notices: string[] } {

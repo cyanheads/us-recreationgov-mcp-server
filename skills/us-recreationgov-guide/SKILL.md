@@ -4,12 +4,12 @@ description: Gates and identifier chains for the recreation_* tools over the Rec
 license: Apache-2.0
 metadata:
   author: "cyanheads"
-  version: "1.0"
+  version: "1.1"
 ---
 
 ## Scope
 
-The tools answer what exists and how last fiscal year was booked. They can't say whether a date is open, what a night costs now, or whether a road, trail, or campground is closed. Before someone travels, check elsewhere for closures and alerts, fire restrictions, river flow, and weather, and send them to `booking_url` for dates and fees.
+The tools answer what exists and how it was booked in one past fiscal year, which can be more than a year back. They can't say whether a date is open, what a night costs now, or whether a road, trail, or campground is closed. Before someone travels, check elsewhere for closures and alerts, fire restrictions, river flow, and weather, and send them to `booking_url` for dates and fees.
 
 Fees and seasons do appear inside descriptions. They are the agency's text and can be years old, so quote them as published, never as current.
 
@@ -18,7 +18,7 @@ Fees and seasons do appear inside descriptions. They are the agency's text and c
 | ID | Comes from | Goes to |
 |:---|:-----------|:--------|
 | `facility_id` | `recreation_find_campgrounds`, `recreation_find_facilities` | every tool that takes `facility_ids` |
-| `campsite_id` | `recreation_find_campsites` | nothing further; it names one site |
+| `campsite_id` | `recreation_find_campsites` | `campsite_ids` of `recreation_find_campsites`, to check one site again |
 | `area_id` | `recreation_find_areas`, or `area` on a facility row | the campground, facility, and tour finders |
 | `tour_id` | `recreation_find_tours` | nothing further; a tour's bookings are under its `facility_id` |
 | `entry_id` | `recreation_find_permit_entries` | nothing further; demand is under the permit's `facility_id` |
@@ -33,9 +33,9 @@ Fees and seasons do appear inside descriptions. They are the agency's text and c
 
 **Never report `unknown` as fitting.** It means the published numbers don't settle it. Say which number is missing, from `fit_basis`, and what to ask the campground: the longest trailer the site takes, and whether the limit counts the truck. A `yes` for a towed rig without a combined length covers the trailer alone.
 
-**An empty amp or hookup search can mean silent data.** Many electric sites publish no amperage, and many don't say whether they have water. Read the notice, which counts the sites left out for that reason, before saying a campground has none.
+**An empty amp, hookup, driveway, or water search can mean silent data.** Many electric sites publish no amperage, many don't say whether they have water, and few say they are on a lake, river, or ocean. Read the notice, which counts the sites left out for that reason, before saying a campground has none.
 
-**Before saying a place has no permit, timed entry, or tour,** read `hidden_unlisted`. Seasonal timed entry loses its page out of season and is hidden until asked for. Search the place by name and by area too: every word of a query must appear in the record.
+**Before saying a place has no permit, timed entry, or tour,** read `hidden_unlisted`. Seasonal timed entry loses its page out of season and is hidden until asked for. Search the place by name and by area too: every word of a query must appear in the record or name its kind.
 
 **Never turn applications per permit into odds.** Permits issued include walk-ups and rebooked cancellations, and one application can name several dates. The ratio compares months or permits with each other, and that is all.
 
@@ -48,14 +48,14 @@ Fees and seasons do appear inside descriptions. They are the agency's text and c
 ### Rig to site to how early it fills
 
 1. Get coordinates for the place, then search campgrounds with the rig and hookups. If nothing matches, the notice names the one filter that costs the most; tell the person what giving it up would bring.
-2. List the sites at the best one or two with the same filters. Compare `driveway_ft` with the hitched length, and give the loop and site names.
-3. Read booking history for those campgrounds and the arrival month. `lead_days.p50` is how far ahead half had booked. When `busiest_booking_dates` cluster on one or two days about the same distance before the month, bookings opened then, and the site went to people who were ready that day.
+2. List the sites at the best one or two with the same filters, and `usage: overnight`, since `recreation_find_campsites` lists day-use sites too. Compare `driveway_ft` with the hitched length, and give the loop and site names.
+3. Read booking history for those campgrounds and the arrival month. `lead_days.p50` is how far ahead half had booked. When `busiest_booking_dates` cluster on one or two days about the same distance before the month, bookings probably opened then, and the sites went to people who were ready that day.
 4. Read the campground's description for limits no site record carries: road length limits, low bridges, grades.
 
 ### Hike or river to permit to demand
 
 1. Find the permit by the trail, peak, or river name with kind `permit`, then once more without `kinds`: overnight and day use can be separate permits filed under different kinds. Include the lottery and non-lottery versions.
-2. List its entry points. Most permits publish none; the permit's own page has them. For a permit filed as a ticket, `recreation_find_tours` lists its trailheads.
+2. List its entry points. Most permits publish none, so look for them on the permit's own page; some have none there either. For a permit filed as a ticket, `recreation_find_tours` lists its trailheads.
 3. Read booking history for each permit. Compare months by applications against permits issued, then order the lottery dates by fewest applications to find quieter ones inside the chosen month.
 4. If it has `early_access_lotteries`, plan for two dates: applying in the draw's window, then booking from `booking_from` on, at the time a winner is given. Anyone else books once booking opens to everyone.
 5. With neither kind of lottery on record, the lead days say how early to be ready. The booking page has the current rules.
@@ -63,6 +63,6 @@ Fees and seasons do appear inside descriptions. They are the agency's text and c
 ### Tour for someone who can't manage many steps
 
 1. Search tours by place with a step limit. Tours marked accessible come back even without a step count. A row without `steps` has none on record; it didn't pass the limit.
-2. Read `accessibility_text`, `important_information`, and `description` for each before recommending it. A recorded count can leave out optional stairs, and an accessible tour can require a companion or a vehicle to reach the entrance.
+2. Read `accessibility_text`, `important_information`, and `description` for each before recommending it; a search narrowed to the basics leaves all three out. A recorded count can leave out optional stairs, and an accessible tour can require a companion or a vehicle to reach the entrance.
 3. If the step limit leaves little, search once more without it and read the texts of the easy tours, since many record no count.
 4. Read booking history for the tour's `facility_id`. It covers the whole desk, not the single tour.

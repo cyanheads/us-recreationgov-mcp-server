@@ -9,13 +9,13 @@ import { getDirectory } from '@/services/directory/directory-store.js';
 import { FACILITY_KINDS } from '@/services/directory/types.js';
 import { findFacilities } from '@/services/query/facility-query.js';
 import {
-  bookingsEnrichment,
+  bookedFinderEnrichment,
   bookingsTrailer,
   enrichBookings,
   enrichFinder,
-  finderEnrichment,
   finderTrailer,
 } from './_enrichment.js';
+import { nearBesideOrderSchema, orderSchema } from './_order.js';
 import { applyLimit, limitSchema, nextOffsetSchema, offsetSchema } from './_page-limit.js';
 import { facts, pageLine, record, typedFacilityLines } from './_render.js';
 import {
@@ -24,7 +24,6 @@ import {
   areaIdSchema,
   choiceList,
   includeUnlistedSchema,
-  nearSchema,
   optionalText,
   stateSchema,
   typedFacilityOutput,
@@ -37,18 +36,19 @@ export const findFacilitiesTool = tool('recreation_find_facilities', {
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   input: z.object({
     query: optionalText(
-      'Words from the name, keywords, area, city, description, or the names of its tours and permit entries. Every word must appear.',
+      'Words from the name, keywords, area, city, kind, description, or the names of its tours and permit entries. Every word must appear.',
     ),
     kinds: choiceList(
       FACILITY_KINDS,
       "Kinds of facility. Any one listed is enough. Some permits are filed as campground, ticket, or timed_entry, so if one doesn't turn up under permit, search again without kinds. Trailheads, picnic areas, and boat ramps are other; find them by name.",
     ),
-    near: nearSchema,
+    near: nearBesideOrderSchema,
     state: stateSchema,
     agency: agencySchema,
     area_id: areaIdSchema,
     activity: activitySchema,
     include_unlisted: includeUnlistedSchema,
+    order: orderSchema,
     get limit() {
       return limitSchema();
     },
@@ -64,7 +64,7 @@ export const findFacilitiesTool = tool('recreation_find_facilities', {
       .number()
       .describe('Matches left out because they are reservable and have no page today.'),
   }),
-  enrichment: { ...finderEnrichment, ...bookingsEnrichment },
+  enrichment: bookedFinderEnrichment,
   enrichmentTrailer: { ...finderTrailer, ...bookingsTrailer },
   errors: [
     {
@@ -138,6 +138,7 @@ export const findFacilitiesTool = tool('recreation_find_facilities', {
       area_id: input.area_id,
       activity: input.activity,
       includeUnlisted: input.include_unlisted,
+      order: input.order,
       limit,
       offset: input.offset,
     });

@@ -110,6 +110,13 @@ describe('each step on its own', () => {
       'unknown',
       'The driveway is 29 ft long, shorter than the 30 ft trailer, though no published limit rules it out.',
     ],
+    [
+      '9, hitched, over a maximum that may be the trailer’s own',
+      { driveway: 38, maximum: 38, list: { Trailer: 38 } },
+      trailer(30, 50),
+      'unknown',
+      "The driveway is 38 ft long, shorter than the 50 ft combination, and the site's 38 ft maximum vehicle length is too, though that may be for the trailer alone.",
+    ],
   ])('step %s changes the answer', (_step, change, rig, fit, basis) => {
     expect(judge({ ...ROOMY, ...change }, rig)).toEqual({ fit, basis });
   });

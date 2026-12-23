@@ -5,7 +5,13 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { joinNames, plural, quoteName, roundMiles } from '@/services/query/phrasing.js';
+import {
+  joinNames,
+  plural,
+  printedName,
+  quoteName,
+  roundMiles,
+} from '@/services/query/phrasing.js';
 import { present } from '@/services/query/present.js';
 
 describe('plural', () => {
@@ -42,6 +48,19 @@ describe('quoteName', () => {
     expect(quoteName('a'.repeat(81))).toBe(`"${'a'.repeat(79)}…"`);
     // Cut between characters, never inside one.
     expect(quoteName('🏕'.repeat(81))).toBe(`"${'🏕'.repeat(79)}…"`);
+  });
+});
+
+describe('printedName', () => {
+  it('is what stands between the quotation marks, and prints as itself', () => {
+    const long = `The  "${'Long '.repeat(20)}" Loop`;
+    for (const name of ['PINE', 'POINT  PARK', 'The "Upper"\tLoop', long, '🏕'.repeat(81)]) {
+      const printed = printedName(name);
+      expect(quoteName(name)).toBe(`"${printed}"`);
+      expect(printedName(printed)).toBe(printed);
+    }
+    expect(printedName('The "Upper"\t Loop')).toBe("The 'Upper' Loop");
+    expect(Array.from(printedName(long))).toHaveLength(80);
   });
 });
 

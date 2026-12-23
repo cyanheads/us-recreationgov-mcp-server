@@ -75,6 +75,7 @@ const FIELDS: Record<string, { input?: string[]; output?: string[] }> = {
   area: { output: [CAMPGROUNDS, FACILITIES] },
   facility_id: { output: [CAMPGROUNDS, FACILITIES, TOURS, ENTRIES] },
   campsite_id: { output: [CAMPSITES] },
+  campsite_ids: { input: [CAMPSITES] },
   area_id: { output: [AREAS, CAMPGROUNDS, FACILITIES], input: [CAMPGROUNDS, FACILITIES, TOURS] },
   tour_id: { output: [TOURS] },
   entry_id: { output: [ENTRIES] },
@@ -115,8 +116,11 @@ describe('the published skill', () => {
   it('names nothing these tests don’t place', () => {
     expect(spans.length).toBeGreaterThan(25);
     const placed = [...TOOLS.keys(), ...Object.keys(FIELDS), ...Object.keys(VALUES)];
-    // `accessible: false` is a field with its value.
-    expect(spans.filter((span) => !placed.includes(span))).toEqual(['accessible: false']);
+    // Fields with their values.
+    expect(spans.filter((span) => !placed.includes(span))).toEqual([
+      'accessible: false',
+      'usage: overnight',
+    ]);
   });
 
   it('names tools that exist', () => {
@@ -145,6 +149,9 @@ describe('the published skill', () => {
     const { fields, values } = toolNamed(TOURS).output;
     expect(fields).toContain('tours.accessible');
     expect(values).toContain(false);
+    const { input: sites } = toolNamed(CAMPSITES);
+    expect(sites.fields).toContain('usage');
+    expect(sites.values).toContain('overnight');
     // Ordering a lottery's dates by the fewest applications, as its second workflow asks.
     expect(toolNamed(HISTORY).input.values).toContain('fewest');
   });
@@ -187,8 +194,15 @@ describe('its table of identifiers', () => {
     expect(takersOf('area_id').sort()).toEqual([CAMPGROUNDS, FACILITIES, TOURS].sort());
   });
 
-  it('sends the other three nowhere, and no tool takes one', () => {
-    for (const id of ['campsite_id', 'tour_id', 'entry_id']) {
+  it('sends campsite_id back to the tool that looks sites up, and only it takes them', () => {
+    const { to } = rows.get('campsite_id') ?? {};
+    expect(to).toContain('`campsite_ids`');
+    expect(toolsIn(to)).toEqual([CAMPSITES]);
+    expect([takersOf('campsite_id'), takersOf('campsite_ids')]).toEqual([[], [CAMPSITES]]);
+  });
+
+  it('sends the other two nowhere, and no tool takes one', () => {
+    for (const id of ['tour_id', 'entry_id']) {
       expect(rows.get(id)?.to).toMatch(/^nothing further;/);
       expect([id, takersOf(id), takersOf(`${id}s`)]).toEqual([id, [], []]);
     }

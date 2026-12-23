@@ -22,8 +22,9 @@ import {
   useDirectory,
 } from './harness.js';
 
-type Input = z.input<typeof findCampsitesTool.input>;
-type Filters = Omit<Input, 'facility_ids'>;
+/** Its ID lists have defaults, which their preprocess step hides from the type. */
+type Input = Partial<z.input<typeof findCampsitesTool.input>>;
+type Filters = Omit<Input, 'campsite_ids' | 'facility_ids'>;
 
 const LOOK_ROCK = '10207636';
 const WILDERNESS_ROAD = '258617';
@@ -50,7 +51,7 @@ const ALL = [
 ];
 const TRAILER_30 = { type: 'trailer', length_ft: 30 } as const;
 
-const find = (input: Input) => call(findCampsitesTool, input);
+const find = (input: Input) => call(findCampsitesTool, input as Required<Input>);
 const inLookRock = (input: Filters = {}) =>
   find({ limit: 100, ...input, facility_ids: [LOOK_ROCK] });
 const names = async (input: Input) =>
@@ -328,6 +329,33 @@ describe('recreation_find_campsites', () => {
         [EARL_COOK]: 2,
       },
     ],
+    [
+      'driveway_entry',
+      { driveway_entry: ['pull_through'] },
+      {
+        [LOOK_ROCK]: 8,
+        [WILDERNESS_ROAD]: 1,
+        [PINEGROVE]: 23,
+        [MICHIGAN_VALLEY]: 1,
+        [NEEDLES]: 1,
+      },
+    ],
+    [
+      'driveway_entry, any of them',
+      { driveway_entry: ['parallel', 'pull_through'] },
+      {
+        [LOOK_ROCK]: 24,
+        [WILDERNESS_ROAD]: 1,
+        [PINEGROVE]: 23,
+        [MICHIGAN_VALLEY]: 1,
+        [NEEDLES]: 1,
+      },
+    ],
+    [
+      'water_proximity',
+      { water_proximity: ['lakefront', 'island'] },
+      { [COURT_SHERIFF]: 1, [EARL_COOK]: 2 },
+    ],
     ['usage', { usage: 'day' }, { [MICHIGAN_VALLEY]: 1, [EARL_COOK]: 2 }],
     ['loop', { loop: 'b' }, { [WILDERNESS_ROAD]: 19, [EARL_COOK]: 1 }],
     [
@@ -361,6 +389,29 @@ describe('recreation_find_campsites', () => {
       { site_types: ['tent_only'], min_people: 9 },
       { [WILDERNESS_ROAD]: 1, [NEEDLES]: 1 },
     ],
+    [
+      'driveway_entry and water_proximity',
+      { driveway_entry: ['back_in'], water_proximity: ['lakefront'] },
+      { [COURT_SHERIFF]: 1 },
+    ],
+    [
+      'driveway_entry, water_proximity, and rig',
+      {
+        driveway_entry: ['back_in'],
+        water_proximity: ['lakefront'],
+        rig: { type: 'motorhome', length_ft: 30 },
+      },
+      { [COURT_SHERIFF]: 1 },
+    ],
+    [
+      'driveway_entry, water_proximity, and a rig too long for it',
+      {
+        driveway_entry: ['back_in'],
+        water_proximity: ['lakefront'],
+        rig: { type: 'motorhome', length_ft: 41 },
+      },
+      {},
+    ],
     ['usage and min_people', { usage: 'day', min_people: 100 }, { [MICHIGAN_VALLEY]: 1 }],
     ['loop and hookups', { loop: 'A', hookups: ['water'] }, { [MICHIGAN_VALLEY]: 1 }],
   ])('filters by %s', async (_filter, input, expected) => {
@@ -383,6 +434,192 @@ describe('recreation_find_campsites', () => {
       loop: 'c',
     });
     expect(text).toContain('; fits = yes, unknown; loop = c');
+  });
+
+  it('returns the driveway entry and the water a site is on as the filters name them', async () => {
+    const lake = await siteOf({ facility_ids: [COURT_SHERIFF] }, '92675');
+    expect(lake.row).toMatchObject({ driveway_entry: 'back_in', water_proximity: ['lakefront'] });
+    expect(lake.facts).toMatchObject({ Entry: 'back_in', 'Proximity to water': 'lakefront' });
+    const dry = await siteOf({ facility_ids: [COURT_SHERIFF] }, '92023');
+    expect(dry.row).not.toHaveProperty('water_proximity');
+    expect(dry.facts).not.toHaveProperty('Proximity to water');
+  });
+
+  describe('campsite_ids', () => {
+    // Site n of Look Rock. For a 30 ft trailer, 45 is a yes, 1 is unknown, and 41 is a no.
+    const lookRock = (site: number) => String(10_207_636 + site);
+    const YES = lookRock(45);
+    const UNKNOWN = lookRock(1);
+    const NO = lookRock(41);
+    const C_02 = '10158221';
+    const ids = async (input: Input) =>
+      (await find(input)).data.campsites.map(({ campsite_id }) => campsite_id);
+
+    it('looks a site up without its campground', async () => {
+      const rig = { type: 'trailer', length_ft: 28 } as const;
+      const { data, text } = await find({ campsite_ids: [C_02], rig });
+      expect(data.total).toBe(1);
+      expect(data.campsites[0]).toMatchObject({
+        campsite_id: C_02,
+        facility_id: WILDERNESS_ROAD,
+        fit: 'yes',
+      });
+      const { row } = await siteOf({ facility_ids: [WILDERNESS_ROAD], rig }, C_02);
+      expect(data.campsites).toEqual([row]);
+      // The campground is the one the answer is about, and its other sites are only counted.
+      expect(data.per_facility).toEqual([
+        {
+          facility_id: WILDERNESS_ROAD,
+          found: true,
+          name: 'Wilderness Road Campground',
+          site_count: 45,
+          matching: 1,
+          unknown_fit: 0,
+        },
+      ]);
+      expect(data.applied_filters).toEqual({
+        campsite_ids: [C_02],
+        usage: 'any',
+        rig: { type: 'trailer', length_ft: 28 },
+        fits: ['yes', 'unknown', 'no'],
+      });
+      expect(text).toContain(`campsite_ids = ${C_02}`);
+      expect((await find({ campsite_ids: [C_02] })).data).not.toHaveProperty('notice');
+    });
+
+    it('returns every verdict unless fits says which', async () => {
+      const input = { campsite_ids: [NO, UNKNOWN, YES], rig: TRAILER_30 } satisfies Input;
+      const { data } = await find(input);
+      expect(data.campsites.map(({ campsite_id, fit }) => [campsite_id, fit])).toEqual([
+        [YES, 'yes'],
+        [UNKNOWN, 'unknown'],
+        [NO, 'no'],
+      ]);
+      expect(data.notice).not.toContain('left out');
+      const only = (await find({ ...input, fits: ['yes'] })).data;
+      expect(only.campsites.map(({ campsite_id }) => campsite_id)).toEqual([YES]);
+      expect(only.applied_filters?.fits).toEqual(['yes']);
+      expect(only.notice).toContain(`Sites asked for but left out: ${NO} and ${UNKNOWN} by fits.`);
+      // Nothing is hidden here, so no other verdict is offered.
+      const no = await noticeOf({ campsite_ids: [NO], rig: TRAILER_30 });
+      expect(no).toContain('No site is confirmed for a 30 ft trailer: 1 is no.');
+      expect(no).not.toContain('Repeat with fits');
+    });
+
+    it('reads a repeated, padded, or numeric ID as one', async () => {
+      const { data } = await find({
+        campsite_ids: [` ${C_02}`, C_02, Number(C_02), ''] as string[],
+      });
+      expect(data.total).toBe(1);
+      expect(data.applied_filters?.campsite_ids).toEqual([C_02]);
+    });
+
+    it('keeps the campgrounds in the order their sites were named, and pages through them', async () => {
+      const campsite_ids = [C_02, NO, '53617', '10158220', YES];
+      const { data } = await find({ campsite_ids });
+      expect(data.per_facility.map(({ facility_id, matching }) => [facility_id, matching])).toEqual(
+        [
+          [WILDERNESS_ROAD, 2],
+          [LOOK_ROCK, 2],
+          [PINEGROVE, 1],
+        ],
+      );
+      const all = data.campsites.map(({ campsite_id }) => campsite_id);
+      expect(all).toEqual(['10158220', C_02, NO, YES, '53617']);
+      const first = (await find({ campsite_ids, limit: 2 })).data;
+      expect(first).toMatchObject({ total: 5, next_offset: 2 });
+      expect(await ids({ campsite_ids, limit: 2, offset: 4 })).toEqual(['53617']);
+      expect(await noticeOf({ campsite_ids, offset: 5 })).toBe(
+        'Offset 5 is past the end: 5 sites match.',
+      );
+    });
+
+    it('with facility_ids, keeps the sites that are at one of them', async () => {
+      const both = (await find({ facility_ids: [LOOK_ROCK], campsite_ids: [YES, C_02] })).data;
+      expect(both.campsites.map(({ campsite_id }) => campsite_id)).toEqual([YES]);
+      expect(both.per_facility.map(({ facility_id }) => facility_id)).toEqual([LOOK_ROCK]);
+      expect(both.applied_filters).toMatchObject({
+        facility_ids: [LOOK_ROCK],
+        campsite_ids: [YES, C_02],
+      });
+      expect(both.notice).toBe(
+        `Sites asked for that are not at a facility in facility_ids: ${C_02} (facility ${WILDERNESS_ROAD}).`,
+      );
+
+      const none = (await find({ facility_ids: [PINEGROVE, 'nope'], campsite_ids: [YES, C_02] }))
+        .data;
+      expect(none).toMatchObject({ campsites: [], total: 0 });
+      expect(none.per_facility).toMatchObject([
+        { facility_id: PINEGROVE, found: true, site_count: 46, matching: 0 },
+        { facility_id: 'nope', found: false, site_count: 0 },
+      ]);
+      // Pinegrove has sites, just not these.
+      expect(none.notice).toBe(
+        `No facility has the ID nope; recreation_find_campgrounds returns the IDs to pass. Sites asked for that are not at a facility in facility_ids: ${YES} (facility ${LOOK_ROCK}) and ${C_02} (facility ${WILDERNESS_ROAD}).`,
+      );
+    });
+
+    it('names an unknown ID, and what else it stands for', async () => {
+      // A site held for management, Look Rock itself, a tour, and a vehicle permit only the history has.
+      const { data } = await find({
+        campsite_ids: ['nope', '10207638', C_02, LOOK_ROCK, '106', '250848'],
+      });
+      expect(data.campsites.map(({ campsite_id }) => campsite_id)).toEqual([C_02]);
+      expect(data.notice).toBe(
+        'The directory has no public campsite with the ID nope, 10207638, 10207636, 106, or 250848. 10207636 is a facility_id. 106 is a tour_id (facility 234640). 250848 is a facility_id. Pass a facility_id in facility_ids.',
+      );
+      const none = (await find({ campsite_ids: ['nope'], rig: TRAILER_30 })).data;
+      expect(none).toMatchObject({ campsites: [], per_facility: [], total: 0 });
+      expect(none.notice).toBe('The directory has no public campsite with the ID nope.');
+    });
+
+    it('says which filter leaves a known site out, and whether RIDB states the value', async () => {
+      // C-02 has power and no water, site 1 publishes next to nothing, and 28071 is a day-use shelter with both.
+      const { data } = await find({
+        campsite_ids: [C_02, UNKNOWN, '28071', NO],
+        hookups: ['electric', 'water'],
+        pets_allowed: true,
+        usage: 'overnight',
+      });
+      expect(data.total).toBe(1);
+      expect(data.campsites[0]?.campsite_id).toBe(NO);
+      expect(data.notice).toBe(
+        `Sites asked for but left out: ${C_02} by hookups; ${UNKNOWN} by hookups and pets_allowed (not stated); 28071 by usage.`,
+      );
+      expect(await noticeOf({ campsite_ids: [C_02], water_proximity: ['lakefront'] })).toBe(
+        `No site matched. Sites asked for but left out: ${C_02} by water_proximity (not stated).`,
+      );
+    });
+
+    it('checks the loop against all of the campground’s', async () => {
+      expect(await ids({ campsite_ids: [C_02, '10158220'], loop: 'c' })).toEqual([
+        '10158220',
+        C_02,
+      ]);
+      // Wilderness Road has a loop B; this site isn't in it.
+      expect(await noticeOf({ campsite_ids: [C_02], loop: 'B' })).toBe(
+        `No site matched. Sites asked for but left out: ${C_02} by loop.`,
+      );
+      expect(await noticeOf({ campsite_ids: [C_02], loop: 'Z' })).toMatch(
+        /^No site matched\. No loop is named "Z"; the loops are .*"B".*"C"/,
+      );
+    });
+
+    it.each<[what: string, input: unknown]>([
+      ['neither', {}],
+      ['an empty list', { facility_ids: [] }],
+      ['blanks', { facility_ids: [' '], campsite_ids: '' }],
+      ['only filters', { rig: TRAILER_30, driveway_entry: ['pull_through'] }],
+      ['a rig that would fail too', { rig: { type: 'trailer' } }],
+    ])('fails with scope_missing on %s, and its recovery works', async (_what, input) => {
+      const failure = await fail(findCampsitesTool, input);
+      const recovery = recoveryOf(findCampsitesTool, 'scope_missing');
+      expect(failure.data).toMatchObject({ reason: 'scope_missing', recovery: { hint: recovery } });
+      expect(failure.message).toBe('Neither facility_ids nor campsite_ids was given.');
+      expect(failure.text).toContain(recovery);
+      expect(recovery).toContain('facility_ids');
+      expect(recovery).toContain('campsite_ids');
+    });
   });
 
   describe('the Look Rock example', () => {
@@ -410,7 +647,7 @@ describe('recreation_find_campsites', () => {
       ]);
       expect(text).toContain('**Sites:** 68 · **Matching:** 0 · **Unknown fit:** 8');
       expect(data.notice).toContain(
-        'No site is confirmed for a 30 ft trailer: 8 are unknown and 2 are no. The longest limit these sites publish is 48 ft. Repeat with fits: [no] for the reason at each.',
+        'No site is confirmed for a 30 ft trailer: 8 are unknown and 2 are no. The longest limit these sites publish for the rig alone is 26 ft. Where only a maximum vehicle length is published, which counts the tow vehicle too, the longest is 48 ft. Repeat with fits: [no] for the reason at each.',
       );
     });
 
@@ -639,14 +876,12 @@ describe('recreation_find_campsites', () => {
     expect(failure.text).toContain(recovery);
   });
 
-  it('takes 1 to 10 distinct IDs', async () => {
+  it('takes up to 10 distinct facility IDs', async () => {
     const { data } = await find({ facility_ids: [...ALL, LOOK_ROCK, ' '] });
     expect(data.per_facility).toHaveLength(10);
-    for (const facility_ids of [[...ALL, '238992'], [], [' '], undefined]) {
-      const { code, message } = await fail(findCampsitesTool, { facility_ids });
-      expect(code).toBe(-32602);
-      expect(message).toContain('facility_ids');
-    }
+    const { code, message } = await fail(findCampsitesTool, { facility_ids: [...ALL, '238992'] });
+    expect(code).toBe(-32602);
+    expect(message).toContain('facility_ids');
   });
 
   describe('notices', () => {
@@ -692,6 +927,8 @@ describe('recreation_find_campsites', () => {
       },
       { facility_ids: [WILDERNESS_ROAD], rig: TRAILER_30, fits: ['yes'], hookups: ['sewer'] },
       { facility_ids: ALL, site_types: ['cabin'], usage: 'day' },
+      { facility_ids: [LOOK_ROCK], driveway_entry: ['pull_through'], hookups: ['sewer'] },
+      { facility_ids: ALL, driveway_entry: ['parallel'], water_proximity: ['springs'] },
     ])('promise as many as come back without the filter they name: %j', async (input) => {
       const [, filter = '', count] = /Without (\w+), (\d+) match/.exec(await noticeOf(input)) ?? [];
       expect(Object.keys(input)).toContain(filter);
@@ -714,6 +951,35 @@ describe('recreation_find_campsites', () => {
       [
         'with a rig, none of them confirmed',
         { facility_ids: [LOOK_ROCK], min_people: 6, rig: TRAILER_30, fits: ['yes'] },
+        undefined,
+      ],
+      [
+        'one filter each, and both',
+        {
+          facility_ids: [COURT_SHERIFF, EARL_COOK, LOOK_ROCK],
+          driveway_entry: ['back_in'],
+          water_proximity: ['lakefront'],
+        },
+        '2 sites by driveway_entry, 32 sites by water_proximity, and 14 sites by more than one filter',
+      ],
+      [
+        'nothing but silence on both',
+        {
+          facility_ids: [LONG_MEADOW],
+          driveway_entry: ['back_in'],
+          water_proximity: ['lakefront'],
+        },
+        '1 site by more than one filter',
+      ],
+      [
+        'silence on both beside a rig that is ruled out',
+        {
+          facility_ids: [LOOK_ROCK],
+          driveway_entry: ['back_in'],
+          water_proximity: ['lakefront'],
+          rig: { type: 'trailer', length_ft: 200 },
+          fits: ['yes'],
+        },
         undefined,
       ],
     ])('count the sites that don’t state a value: %s', async (_count, input, sentence) => {
@@ -755,7 +1021,7 @@ describe('recreation_find_campsites', () => {
       [
         'confirmed sites the caller left out',
         { facility_ids: [LOOK_ROCK], rig: TRAILER_30, fits: ['no'] },
-        'For a 30 ft trailer, 2 are yes, 14 are unknown, and 52 are no. The longest limit these sites publish is 48 ft. Repeat with fits: [yes, unknown] for the reason at each.',
+        'For a 30 ft trailer, 2 are yes, 14 are unknown, and 52 are no. The longest limit these sites publish for the rig alone is 34 ft. Where only a maximum vehicle length is published, which counts the tow vehicle too, the longest is 48 ft. Repeat with fits: [yes, unknown] for the reason at each.',
       ],
     ])('sum up the verdicts: %s', async (_what, input, notice) => {
       expect(await noticeOf(input)).toContain(notice);
@@ -795,6 +1061,15 @@ describe('recreation_find_campsites', () => {
         '/campground/sitemap1.xml.gz': ['/camping/campgrounds/232147'],
       });
       expect(await urls(ELIZABETH_FURNACE)).toEqual([undefined]);
+      const { data } = await find({ facility_ids: [PINEGROVE, ELIZABETH_FURNACE, '0'] });
+      expect(data.per_facility.map(({ listed }) => listed)).toEqual([true, false, undefined]);
+      // The same holds for a site reached by its own ID.
+      const site = (await find({ campsite_ids: ['10158476', '53617'] })).data;
+      expect(site.per_facility.map(({ listed }) => listed)).toEqual([false, true]);
+      expect(site.campsites.map(({ booking_url }) => booking_url)).toEqual([
+        undefined,
+        'https://www.recreation.gov/camping/campsites/53617',
+      ]);
       // Its page answers 404 when it has none, so the notice offers no link.
       expect(await noticeOf({ facility_ids: ['238992'] })).toBe(
         'RIDB publishes no individual sites for "Big Creek Group Campground" (238992).',
@@ -821,6 +1096,18 @@ describe('recreation_find_campsites over made-up sites', () => {
     Array.from({ length: count }, (_, i) => ({ id: `${prefix}${i}`, name: String(count - i) }));
   const MARKUP = '*7* | [x](https://example.org) <b>';
   const NOTE = 'Two\nlines, `code` and [link](https://example.org)';
+  /** Loops as RIDB types them: runs of spaces, two letter cases, quotes, and one longer than a notice prints. */
+  const LONG_LOOP = `Lake ${'Cove and Point '.repeat(6)}End`;
+  const LOOPS = [
+    'POINT  PARK',
+    'A      - 4 Day  Purchase',
+    'Loop 2 Meadow',
+    'Loop 2 MEADOW',
+    'Loop 2 MEADOW',
+    'The "Upper" Loop',
+    LONG_LOOP,
+    'Plain',
+  ];
   useDirectory(
     addCampgrounds([
       { id: 'five00', name: 'Five Hundred', sites: numbered('a', 500) },
@@ -851,7 +1138,11 @@ describe('recreation_find_campsites over made-up sites', () => {
         id: 'river',
         name: 'River Permit',
         type: 'Permit',
-        sites: [{ id: 'r1', name: 'Launch', type: 'Zone' }],
+        // The second one's ID is also a facility's.
+        sites: [
+          { id: 'r1', name: 'Launch', type: 'Zone' },
+          { id: 'mixed', name: 'Wilderness', type: 'Zone' },
+        ],
       },
       {
         id: 'amps',
@@ -864,6 +1155,19 @@ describe('recreation_find_campsites over made-up sites', () => {
             type: 'STANDARD ELECTRIC',
             attributes: { 'Electricity Hookup': '30' },
           },
+        ],
+      },
+      {
+        id: 'loops',
+        name: 'Loops',
+        sites: LOOPS.map((loop, i) => ({ id: `l${i}`, name: String(i), loop })),
+      },
+      {
+        id: 'mixed',
+        name: 'Camp and Picnic',
+        sites: [
+          { id: 'm1', name: '1', equipment: { Trailer: 40 } },
+          { id: 'm2', name: '2', type: 'PICNIC', use: 'Day', equipment: { Trailer: 40 } },
         ],
       },
     ]),
@@ -919,11 +1223,108 @@ describe('recreation_find_campsites over made-up sites', () => {
     expect(factsOf(records(text)[1] ?? '').Attributes).toBe('none');
   });
 
+  describe('a loop RIDB types untidily', () => {
+    const inLoop = async (loop: string) => (await find({ facility_ids: ['loops'], loop })).data;
+    /** The loop names a notice prints, without the quotation marks around them. */
+    const printedLoops = async () => {
+      const { notice = '' } = await inLoop('nowhere');
+      const list = /the loops are (.+)\.$/.exec(notice)?.[1] ?? '';
+      return [...list.matchAll(/"([^"]+)"/g)].map(([, name = '']) => name);
+    };
+
+    it.each([
+      ['POINT  PARK', ['l0']],
+      ['A      - 4 Day  Purchase', ['l1']],
+      ['Loop 2 MEADOW', ['l2', 'l3', 'l4']],
+      ['The "Upper" Loop', ['l5']],
+      [LONG_LOOP, ['l6']],
+      ['Plain', ['l7']],
+    ])('returns its sites for the published name %j', async (loop, ids) => {
+      const { campsites, total } = await inLoop(loop);
+      expect(campsites.map(({ campsite_id }) => campsite_id)).toEqual(ids);
+      expect(total).toBe(ids.length);
+      expect(campsites[0]?.loop?.toLowerCase()).toBe(loop.toLowerCase());
+    });
+
+    it('is listed once, by a name that brings back all of its sites', async () => {
+      const printed = await printedLoops();
+      expect(printed).toEqual([
+        'A - 4 Day Purchase',
+        'Lake Cove and Point Cove and Point Cove and Point Cove and Point Cove and Point…',
+        // The spelling more of its sites have.
+        'Loop 2 MEADOW',
+        'Plain',
+        'POINT PARK',
+        "The 'Upper' Loop",
+      ]);
+      const counts = [];
+      for (const loop of printed) counts.push((await inLoop(loop)).total);
+      expect(counts).toEqual([1, 1, 3, 1, 1, 1]);
+    });
+
+    it('is still compared by its whole name', async () => {
+      for (const loop of ['POINT', 'POINTPARK', 'Loop 2', 'Lake Cove and Point', 'Upper Loop']) {
+        const { notice, total } = await inLoop(loop);
+        expect([loop, total]).toEqual([loop, 0]);
+        expect(notice).toContain(`No loop is named "${loop}"`);
+      }
+    });
+  });
+
+  it('says that a match for a rig is a day-use site, which the campground finder leaves out', async () => {
+    const DAY_USE =
+      '1 of the matches is a day-use site, not for an overnight stay; usage: overnight leaves it out.';
+    const input = { facility_ids: ['mixed'], rig: { type: 'trailer', length_ft: 30 } } as const;
+    const { data } = await find(input);
+    expect(data.campsites.map(({ fit, usage }) => [usage, fit])).toEqual([
+      ['overnight', 'yes'],
+      ['day', 'yes'],
+    ]);
+    expect(data.notice).toContain(DAY_USE);
+    expect((await find({ facility_ids: ['mixed'] })).data.notice).toBe(DAY_USE);
+
+    const overnight = (await find({ ...input, usage: 'overnight' })).data;
+    expect(overnight.total).toBe(1);
+    expect(overnight.notice).not.toContain('day-use');
+    expect((await find({ facility_ids: ['mixed'], usage: 'day' })).data).not.toHaveProperty(
+      'notice',
+    );
+  });
+
   it('lists the sites of a permit', async () => {
     const { data } = await find({ facility_ids: ['river'] });
     expect(data.campsites).toEqual([
       expect.objectContaining({ campsite_id: 'r1', site_type: 'zone' }),
+      expect.objectContaining({ campsite_id: 'mixed', site_type: 'zone' }),
     ]);
+  });
+
+  it('reads an ID that is both a site’s and a facility’s as each input’s own kind', async () => {
+    const site = (await find({ campsite_ids: ['mixed'] })).data;
+    expect(site.campsites.map(({ name }) => name)).toEqual(['Wilderness']);
+    expect(site.per_facility).toMatchObject([{ facility_id: 'river', found: true }]);
+    expect(site).not.toHaveProperty('notice');
+    const facility = (await find({ facility_ids: ['mixed'], usage: 'overnight' })).data;
+    expect(facility.campsites.map(({ campsite_id }) => campsite_id)).toEqual(['m1']);
+    // Named once each way, it is a site at the river, not one at the campground.
+    const both = (await find({ campsite_ids: ['mixed'], facility_ids: ['mixed'] })).data;
+    expect(both.total).toBe(0);
+    expect(both.notice).toBe(
+      'Sites asked for that are not at a facility in facility_ids: mixed (facility river).',
+    );
+  });
+
+  it('takes back every site of a full page, and no more than that', async () => {
+    const page = (await find({ facility_ids: ['five01'], limit: 500 })).data;
+    const campsite_ids = page.campsites.map(({ campsite_id }) => campsite_id);
+    const again = (await find({ campsite_ids, limit: 500 })).data;
+    expect(again.campsites).toEqual(page.campsites);
+    expect(again).not.toHaveProperty('next_offset');
+    const { code, message } = await fail(findCampsitesTool, {
+      campsite_ids: [...campsite_ids, 'r1'],
+    });
+    expect(code).toBe(-32602);
+    expect(message).toContain('campsite_ids');
   });
 
   it('counts an electric site that publishes no amps', async () => {

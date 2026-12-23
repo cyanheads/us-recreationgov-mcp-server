@@ -128,6 +128,85 @@ describe('recreation_find_permit_entries', () => {
     expect(data.entries[0]).not.toHaveProperty('directions');
   });
 
+  describe('sections', () => {
+    /** Everything the entry JM35 publishes but its four texts. */
+    const JM35 = {
+      entry_id: '166',
+      facility_id: OLD_WHITNEY,
+      facility_name: '(OLD) Mt. Whitney (OLD)',
+      name: 'JM35',
+      type: 'Entry Point',
+      zone: 'Mt. Whitney Trail',
+      district: 'John Muir',
+      town: 'Lone Pine - John Muir',
+      booking_url: 'https://www.recreation.gov/permits/233260',
+    };
+    const TEXTS = [
+      ['description', 'Description', /^The classic Mt\.Whitney trail\./],
+      ['important_information', 'Important information', /^\*\*General Notes:\*\*/],
+      ['directions', 'Directions', /^From Lone Pine, CA/],
+      ['parking', 'Parking', /^Parking is available at Whitney Portal\./],
+    ] as const;
+    const labelsIn = (text: string) =>
+      TEXTS.map(([, label]) => label).filter((label) => text.includes(`**${label}**`));
+
+    it('basics alone lists entries without their texts, on both surfaces', async () => {
+      const { data, text } = await find({ query: 'JM35', sections: ['basics'] });
+      expect(data.entries).toEqual([JM35]);
+      expect(labelsIn(text)).toEqual([]);
+      expect(text).not.toMatch(/^>/m);
+      expect(factsOf(records(text)[0] ?? '')).toMatchObject({ 'Entry ID': '166', Zone: JM35.zone });
+    });
+
+    it.each(TEXTS)(
+      '%s brings that text alone, beside the basics',
+      async (field, label, opening) => {
+        const { data, text } = await find({ query: 'JM35', sections: [field] });
+        expect(data.entries).toEqual([{ ...JM35, [field]: expect.stringMatching(opening) }]);
+        expect(labelsIn(text)).toEqual([label]);
+      },
+    );
+
+    it('combine, basics adding nothing, in any spelling', async () => {
+      const { data, text } = await find({
+        query: 'JM35',
+        sections: ['basics', 'Important Information', 'parking', ''] as never,
+      });
+      expect(Object.keys(data.entries[0] ?? {}).sort()).toEqual(
+        [...Object.keys(JM35), 'important_information', 'parking'].sort(),
+      );
+      expect(labelsIn(text)).toEqual(['Important information', 'Parking']);
+    });
+
+    it('left blank, return every text', async () => {
+      for (const sections of [[], [''], ' ']) {
+        const { data, text } = await find({ query: 'JM35', sections: sections as never });
+        expect(data.entries[0]).toMatchObject({ parking: expect.any(String) });
+        expect(labelsIn(text)).toHaveLength(4);
+      }
+    });
+
+    it('change neither what a query searches nor what is counted', async () => {
+      // Two Boundary Waters entries name a paddle, only in their descriptions.
+      const { data } = await find({ state: 'MN', query: 'paddle', sections: ['basics'], limit: 1 });
+      expect(data).toMatchObject({ total: 2, next_offset: 1, sorted_by: 'relevance' });
+      expect(data.entries[0]).not.toHaveProperty('description');
+      expect(data.applied_filters).toEqual({ state: 'MN', query: 'paddle' });
+      const { per_facility } = (
+        await find({ facility_ids: [ADVANCED_LOTTERY], sections: ['parking'] })
+      ).data;
+      expect(per_facility[0]?.entries_published).toBe(5);
+    });
+
+    it('are refused when unknown, and give no scope of their own', async () => {
+      const unknown = await fail(findPermitEntriesTool, { state: 'MN', sections: ['rules'] });
+      expect(unknown.data.reason).toBe('invalid_arguments');
+      expect(unknown.message).toContain('sections');
+      const { data } = await fail(findPermitEntriesTool, { sections: ['basics'] });
+      expect(data.reason).toBe('scope_missing');
+    });
+  });
+
   it('answers per ID, in the order asked, a lottery beside one without entries', async () => {
     const { data, text } = await find({
       facility_ids: [DAILY_LOTTERY, 'nope', ADVANCED_LOTTERY, LOOK_ROCK, ` ${DAILY_LOTTERY} `],

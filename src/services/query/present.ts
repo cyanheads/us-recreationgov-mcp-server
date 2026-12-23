@@ -1,6 +1,7 @@
 /**
- * @fileoverview Turns SQLite's nulls into absent fields, so a value RIDB doesn't
- * publish is missing from a result and never reads as a fact.
+ * @fileoverview Decides which fields a result leaves out: a value RIDB doesn't
+ * publish, so that it never reads as a fact, and a section the caller didn't ask
+ * for.
  * @module services/query/present
  */
 
@@ -19,3 +20,9 @@ export function present<T extends object>(fields: T): Present<T> {
     Object.entries(fields).filter(([, value]) => value !== null && value !== undefined),
   ) as Present<T>;
 }
+
+/** Whether the caller asked for a section. Naming none asks for all of them. */
+export const sectionPicker =
+  <T extends string>(sections: readonly T[]) =>
+  (section: T): boolean =>
+    sections.length === 0 || sections.includes(section);

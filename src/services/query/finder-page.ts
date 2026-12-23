@@ -11,6 +11,7 @@ import {
   type Candidate,
   type Finder,
   type PlaceFilters,
+  type RecordOrder,
   readCandidates,
   readNearMisses,
   type SortedBy,
@@ -20,6 +21,7 @@ import {
 import {
   asNearMisses,
   describeHidden,
+  describeOtherName,
   describePastEnd,
   describeUnplaced,
   describeZeroHit,
@@ -48,6 +50,8 @@ export interface FinderRun {
   limit: number;
   noun: Noun;
   offset: number;
+  /** Absent for the finder's own order. */
+  order?: RecordOrder | undefined;
   /** The filter that names records or facilities by ID; see `describeZeroHit`. */
   pinned?: string | undefined;
 }
@@ -68,7 +72,7 @@ export function readFinderPage(
   directory: Directory,
   run: FinderRun,
 ): FinderPage & { records: Candidate[]; shown: Candidate[] } {
-  const { filters, finder, includeUnlisted, isExplained, limit, noun, offset } = run;
+  const { filters, finder, includeUnlisted, isExplained, limit, noun, offset, order } = run;
   const candidates = run.candidates ?? readCandidates(directory, finder, filters, run);
   const { hidden, shown, unplaced } = sortOut(candidates);
   const { page: records, nextOffset } = slicePage(shown, offset, limit);
@@ -78,7 +82,7 @@ export function readFinderPage(
     ...(nextOffset !== undefined && { nextOffset }),
     records,
     shown,
-    sortedBy: sortedBy(filters),
+    sortedBy: sortedBy(filters, order),
     total: shown.length,
     notices: [
       ...filters.notices,
@@ -86,6 +90,15 @@ export function readFinderPage(
       ...(shown.length === 0 && !isExplained ? explainNoMatch(directory, run) : []),
       ...(shown.length > 0 && records.length === 0
         ? [describePastEnd(offset, shown.length, noun)]
+        : []),
+      ...(shown.length > 0
+        ? describeOtherName(filters, noun, {
+            directory,
+            finder,
+            matched: candidates,
+            rerun: (search) =>
+              sortOut(readCandidates(directory, finder, { ...filters, search }, run)).shown,
+          })
         : []),
       ...describeUnplaced(unplaced, noun),
     ],

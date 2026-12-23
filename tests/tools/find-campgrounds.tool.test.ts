@@ -16,6 +16,7 @@ import {
   fail,
   NOW,
   PAGES,
+  plain,
   publishPages,
   records,
   recoveryOf,
@@ -210,6 +211,94 @@ describe('recreation_find_campgrounds', () => {
     expect(await ids(near(22.34))).toEqual([]);
   });
 
+  describe('order: most_booked', () => {
+    /** Counts of the packaged fiscal year. Big Creek and McCoy Creek have none. */
+    const RANKED = [
+      ['232447', 48_340],
+      ['258617', 4_603],
+      ['10207636', 1_770],
+      ['250001', 1_704],
+      ['232147', 1_512],
+      ['233552', 1_454],
+      ['10060971', 189],
+      ['10158475', 8],
+      ['10314707', 1],
+      ['238992', undefined],
+      ['239049', undefined],
+    ];
+    const ranked = ({ data }: Awaited<ReturnType<typeof find>>) =>
+      data.campgrounds.map((row) => [row.facility_id, row.bookings_fy]);
+
+    it('puts the most bookings first and records without a count last, by ID', async () => {
+      const { data, text } = await find({ order: 'most_booked' });
+      expect(ranked({ data, text })).toEqual(RANKED);
+      expect(data).toMatchObject({ sorted_by: 'bookings_fy', bookings_fiscal_year: 2025 });
+      expect(data.applied_filters).toEqual({ usage: 'overnight' });
+      expect(plain(text)).toMatch(/Sorted by\W+bookings_fy/);
+    });
+
+    it('keeps one order over every page, past the end included', async () => {
+      const seen: unknown[] = [];
+      let offset: number | undefined = 0;
+      while (offset !== undefined) {
+        const page = await find({ order: 'most_booked', limit: 2, offset });
+        seen.push(...ranked(page));
+        offset = page.data.next_offset;
+      }
+      expect(seen).toEqual(RANKED);
+      const past = (await find({ order: 'most_booked', offset: 11 })).data;
+      expect(past).toMatchObject({ campgrounds: [], total: 11, sorted_by: 'bookings_fy' });
+      expect(past.notice).toContain('Offset 11 is past the end: 11 campgrounds match.');
+    });
+
+    it('leaves near and query to decide what matches', async () => {
+      const near = { near: KNOXVILLE };
+      const byDistance = await find(near);
+      expect(ranked(byDistance).map(([id]) => id)).toEqual(['10207636', '258617']);
+      const { data } = await find({ ...near, order: 'most_booked' });
+      expect(data.campgrounds.map((row) => [row.facility_id, row.distance_miles])).toEqual([
+        ['258617', 47.3],
+        ['10207636', 22.3],
+      ]);
+      expect(data).toMatchObject({ total: 2, sorted_by: 'bookings_fy' });
+      expect(data.notice).toBe(byDistance.data.notice);
+
+      // Six name a creek somewhere. By relevance the two named after one lead, and neither has a count.
+      const found = await find({ query: 'creek', order: 'most_booked' });
+      expect(ranked(found).map(([id]) => id)).toEqual([
+        ...['258617', '10207636', '233552', '10158475'],
+        ...['238992', '239049'],
+      ]);
+      expect(await ids({ ...near, query: 'creek', order: 'most_booked' })).toEqual([
+        '258617',
+        '10207636',
+      ]);
+      expect((await ids({ query: 'creek' })).slice(0, 2).sort()).toEqual(['238992', '239049']);
+    });
+
+    it('ranks what the site filters leave', async () => {
+      const rows = await find({ order: 'most_booked', rig: TRAILER_30 });
+      const matching = await ids({ rig: TRAILER_30 });
+      expect(matching).toHaveLength(5);
+      expect(ranked(rows)).toEqual(RANKED.filter(([id]) => matching.includes(id as string)));
+      expect(rows.data.applied_filters).not.toHaveProperty('order');
+    });
+
+    it('is read in any spelling, unset when blank, and refused when unknown', async () => {
+      for (const order of ['Most Booked', ' most-booked ']) {
+        expect((await find({ order } as never)).data.sorted_by).toBe('bookings_fy');
+      }
+      const unset = await find();
+      for (const order of ['', '  ', null]) {
+        expect((await find({ order } as never)).data).toEqual(unset.data);
+      }
+      const { data, message } = await fail(findCampgroundsTool, { order: 'cheapest' });
+      expect(data.reason).toBe('invalid_arguments');
+      expect(message).toContain('order');
+      expect(message).toContain('most_booked');
+    });
+  });
+
   it('counts campgrounds whose fit is unknown, and returns them when asked', async () => {
     const { data } = await find({ rig: TRAILER_30 });
     expect(data).toMatchObject({ total: 5, unknown_fit_campgrounds: 2 });
@@ -254,11 +343,21 @@ describe('recreation_find_campgrounds', () => {
       ['many, pets', { pets_allowed: true }, '8 sites by pets_allowed'],
       // The 10 matches and the sites that say they have no water leave 37 that don't say.
       ['many, hookups', { hookups: ['water'] }, '37 sites by hookups'],
-      // Four sites state neither, so no one value keeps them out.
+      // Four sites state neither, so dropping one filter wouldn't bring them back.
       [
-        'only sites that fail nothing else',
+        'one filter each, and both',
         { min_people: 6, pets_allowed: true },
-        '4 sites by pets_allowed',
+        '4 sites by pets_allowed and 4 sites by more than one filter',
+      ],
+      [
+        'nothing but silence on both',
+        { query: 'long meadow', min_people: 6, pets_allowed: true },
+        '1 site by more than one filter',
+      ],
+      [
+        'silence on both beside a rig that is ruled out',
+        { min_people: 6, pets_allowed: true, rig: { type: 'trailer', length_ft: 200 } },
+        undefined,
       ],
       ['with a rig, only sites it is confirmed for', { min_people: 6, rig: TRAILER_30 }, undefined],
       [
@@ -402,6 +501,16 @@ describe('recreation_find_campgrounds', () => {
         'kinds of site',
         { query: 'pigr', site_types: ['cabin', 'yurt'] },
         'it has no site of type cabin or yurt. Without site_types, 1 matches.',
+      ],
+      [
+        'a way into the site',
+        { query: 'pigr', driveway_entry: ['parallel'] },
+        'it has no site recorded with a parallel driveway. Without driveway_entry, 1 matches.',
+      ],
+      [
+        'water',
+        { query: 'pigr', water_proximity: ['oceanfront', 'springs'] },
+        'it has no site recorded as oceanfront or springs. Without water_proximity, 1 matches.',
       ],
       [
         'an accessible mark',
@@ -664,6 +773,19 @@ describe('recreation_find_campgrounds past the most rows one call returns', () =
     const { data } = await find({ query: 'twin', limit: 3 });
     expect(data).toMatchObject({ sorted_by: 'relevance', total: 505 });
     expect(data.campgrounds.map((row) => row.facility_id)).toEqual(['m000', 'm001', 'm002']);
+    // Nine have a count. The rest follow by ID, whatever their names.
+    const booked = { order: 'most_booked' } as const;
+    expect(await ids({ ...booked, offset: 9, limit: 4 })).toEqual([
+      '238992',
+      '239049',
+      'lines',
+      'm000',
+    ]);
+    expect(await ids({ ...booked, near, limit: 2 })).toEqual(['m000', 'm001']);
+    expect(await ids({ ...booked, offset: 500, limit: 500 })).toEqual([
+      ...Array.from({ length: 17 }, (_, i) => `m${488 + i}`),
+      'markup',
+    ]);
   });
 
   it('counts the campgrounds near can’t place: none, one, and many', async () => {

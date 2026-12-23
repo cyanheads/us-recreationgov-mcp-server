@@ -49,9 +49,13 @@ export const SITE_TYPES = [
 ] as const;
 export type SiteType = (typeof SITE_TYPES)[number];
 
-/** A set of site types as bits: bit `n` stands for `SITE_TYPES[n]`. */
-export const siteTypeBits = (types: readonly SiteType[]): number =>
-  types.reduce((bits, type) => bits | (1 << SITE_TYPES.indexOf(type)), 0);
+/** Turns a set of values into bits: bit `n` stands for the `n`th of `vocabulary`. */
+const bitsOver =
+  <const T>(vocabulary: readonly T[]) =>
+  (values: readonly T[]): number =>
+    values.reduce((bits, value) => bits | (1 << vocabulary.indexOf(value)), 0);
+
+export const siteTypeBits = bitsOver(SITE_TYPES);
 
 export type SiteUsage = 'overnight' | 'day';
 
@@ -67,7 +71,22 @@ export type AccessibleBasis = 'attribute' | 'flag_only';
 /** `detailed` lists name fifth wheels, pickup campers, pop-ups, or camper vans; `coarse` ones don't. */
 export type EquipmentListKind = 'none' | 'coarse' | 'detailed';
 
-export type DrivewayEntry = 'back_in' | 'pull_through' | 'parallel';
+/** Driveway Entry. Packed columns store the position, so append new values and never reorder. */
+export const DRIVEWAY_ENTRIES = ['back_in', 'pull_through', 'parallel'] as const;
+export type DrivewayEntry = (typeof DRIVEWAY_ENTRIES)[number];
+export const drivewayEntryBits = bitsOver(DRIVEWAY_ENTRIES);
+
+/** Proximity to Water. Packed columns store the position, so append new values and never reorder. */
+export const WATER_PROXIMITIES = [
+  'lakefront',
+  'riverfront',
+  'oceanfront',
+  'island',
+  'springs',
+] as const;
+export type WaterProximity = (typeof WATER_PROXIMITIES)[number];
+export const waterProximityBits = bitsOver(WATER_PROXIMITIES);
+
 export type DrivewaySurface = 'paved' | 'gravel' | 'grass';
 export type Shade = 'full' | 'partial' | 'yes' | 'no';
 
@@ -208,6 +227,8 @@ export type CampsiteRow = Record<EquipmentColumn, number | null> & {
   /** Max Vehicle Length. */
   v_ft: number | null;
   water: SqlBoolean | null;
+  /** JSON array of {@link WaterProximity}; `[]` when none is stated. */
+  water_proximity: string;
 };
 
 /**
@@ -334,6 +355,8 @@ export interface SiteColumns {
   readonly accessOk: Uint8Array;
   /** Bit `n` set when the site also matches `SITE_TYPES[n]`. */
   readonly alsoTypes: Uint32Array;
+  /** Bit `n` set for `DRIVEWAY_ENTRIES[n]`; 0 when not stated. */
+  readonly drivewayEntry: Uint8Array;
   /** Driveway Length. */
   readonly drivewayFt: Float64Array;
   readonly electric: Uint8Array;
@@ -365,6 +388,8 @@ export interface SiteColumns {
   readonly usage: Uint8Array;
   /** 1 yes, 0 no, -1 not stated. */
   readonly water: Int8Array;
+  /** Bit `n` set when the site states `WATER_PROXIMITIES[n]`; 0 when it states none. */
+  readonly waterProximity: Uint8Array;
 }
 
 /** The three ID sets the sitemaps cover. They overlap by value, so each is looked up apart. */

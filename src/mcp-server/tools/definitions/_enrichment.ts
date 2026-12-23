@@ -33,14 +33,14 @@ export const directoryEnrichment = {
     .describe('What was left out or needs confirming, and what to change next.'),
 };
 
+const SORTED_BY = ['distance', 'relevance', 'name'] as const satisfies readonly SortedBy[];
+const SORTED_BY_TEXT =
+  'The order of the rows. relevance puts records first whose name holds the most query words, counting the area or facility name and the kind where a record has them.';
+
 /** Also on the tools that list records. */
 export const finderEnrichment = {
   ...directoryEnrichment,
-  sorted_by: z
-    .enum(['distance', 'relevance', 'name'])
-    .describe(
-      'The order of the rows. relevance puts records first whose own name, or whose area or facility name, holds the most query words.',
-    ),
+  sorted_by: z.enum(SORTED_BY).describe(SORTED_BY_TEXT),
   applied_filters: z
     .record(
       z.string(),
@@ -55,9 +55,18 @@ export const finderEnrichment = {
     .describe('The filters as they ran, after names and aliases were resolved.'),
 };
 
-/** Also on the finders whose rows carry `bookings_fy`. */
+/** Also on the tools whose rows carry `bookings_fy`. */
 export const bookingsEnrichment = {
   bookings_fiscal_year: z.number().describe('The federal fiscal year bookings_fy counts.'),
+};
+
+/** On the finders whose rows carry `bookings_fy`, which `order` can sort by. */
+export const bookedFinderEnrichment = {
+  ...finderEnrichment,
+  ...bookingsEnrichment,
+  sorted_by: z
+    .enum([...SORTED_BY, 'bookings_fy'])
+    .describe(`${SORTED_BY_TEXT} bookings_fy puts the highest first and records without one last.`),
 };
 
 /** How the fields above read in `content[]`. Spread the ones the tool declares. */

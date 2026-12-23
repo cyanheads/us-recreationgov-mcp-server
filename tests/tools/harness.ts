@@ -158,6 +158,8 @@ export interface MadeUpCampground {
     loop?: string;
     name: string;
     type?: string;
+    /** `TypeOfUse`; `Overnight` by default. */
+    use?: string;
   }[];
   /** RIDB's type name; `Campground` by default. */
   type?: string;
@@ -181,13 +183,13 @@ export function addCampgrounds(campgrounds: readonly MadeUpCampground[]): Fixtur
         LastUpdatedDate: '2026-12-01',
       }),
     ),
-    Campsites: sites.map(({ facilityId, id, loop = '', name, type = 'STANDARD NONELECTRIC' }) => ({
-      CampsiteID: id,
-      FacilityID: facilityId,
-      CampsiteName: name,
-      CampsiteType: type,
-      TypeOfUse: 'Overnight',
-      Loop: loop,
+    Campsites: sites.map((site) => ({
+      CampsiteID: site.id,
+      FacilityID: site.facilityId,
+      CampsiteName: site.name,
+      CampsiteType: site.type ?? 'STANDARD NONELECTRIC',
+      TypeOfUse: site.use ?? 'Overnight',
+      Loop: site.loop ?? '',
       CampsiteAccessible: 'false',
       CampsiteLatitude: '0',
       CampsiteLongitude: '0',

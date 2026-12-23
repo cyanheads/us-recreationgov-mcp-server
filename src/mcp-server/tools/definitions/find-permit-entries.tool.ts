@@ -7,11 +7,17 @@ import { tool, z } from '@cyanheads/mcp-ts-core';
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { getDirectory } from '@/services/directory/directory-store.js';
 import { buildSearchQuery } from '@/services/query/fts-query.js';
-import { findPermitEntries } from '@/services/query/permit-entry-query.js';
+import { findPermitEntries, PERMIT_ENTRY_SECTIONS } from '@/services/query/permit-entry-query.js';
 import { enrichFinder, finderEnrichment, finderTrailer } from './_enrichment.js';
 import { applyLimit, limitSchema, nextOffsetSchema, offsetSchema } from './_page-limit.js';
 import { blocks, body, facts, pageLine, pageLink, record } from './_render.js';
-import { idList, includeUnlistedSchema, optionalText, stateSchema } from './_shared-schemas.js';
+import {
+  choiceList,
+  idList,
+  includeUnlistedSchema,
+  optionalText,
+  stateSchema,
+} from './_shared-schemas.js';
 
 const entrySchema = z
   .object({
@@ -36,7 +42,7 @@ const entrySchema = z
       .optional()
       .describe("The permit's page, where a person checks dates. Absent when it has none."),
   })
-  .describe('One entry.');
+  .describe('One entry. A text is absent when RIDB publishes none or sections leaves it out.');
 
 export const findPermitEntriesTool = tool('recreation_find_permit_entries', {
   title: 'Find permit entries',
@@ -50,9 +56,13 @@ export const findPermitEntriesTool = tool('recreation_find_permit_entries', {
       'Up to 10 permit IDs, from recreation_find_facilities. Needed unless query or state is given.',
     ),
     query: optionalText(
-      'Words from the name, district, town, permit name, or description. Every word must appear.',
+      'Words from the name, type, district, town, permit name, or description. Every word must appear.',
     ),
     state: stateSchema,
+    sections: choiceList(
+      PERMIT_ENTRY_SECTIONS,
+      "Parts of each entry to return. Default all; pass basics alone to list many entries, since one permit's texts can run to tens of thousands of words. basics is every field but the texts and always comes back. query searches descriptions either way.",
+    ),
     include_unlisted: includeUnlistedSchema,
     get limit() {
       return limitSchema();
@@ -156,6 +166,7 @@ export const findPermitEntriesTool = tool('recreation_find_permit_entries', {
       facilityIds,
       query,
       state,
+      sections: input.sections,
       includeUnlisted: input.include_unlisted,
       limit,
       offset: input.offset,

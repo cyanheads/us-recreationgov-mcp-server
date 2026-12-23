@@ -2,23 +2,26 @@
  * @fileoverview Explains a search that matched nothing: the one filter whose
  * removal brings back the most records, the nearest record that passes the rest,
  * and what each search term matches alone. One pass over the near misses
- * answers all of it, never one query per filter.
+ * answers all of it, never one query per filter. Also explains what an answer
+ * leaves out, and a name no match has.
  * @module services/query/zero-hit
  */
 
 import { UNNAMED } from '@/services/directory/campsite-loader.js';
 import type { Directory } from '@/services/directory/directory-store.js';
+import { isInStateBounds, misreadings } from '@/services/directory/state-locator.js';
 import {
   type Candidate,
   countSearchMatches,
   type Finder,
   filterNames,
+  type Near,
   type PlaceFilters,
   readNames,
 } from './filters.js';
 import type { SearchQuery, SearchTerm } from './fts-query.js';
 import { joinNames, plural, roundMiles } from './phrasing.js';
-import { respellQuery } from './spelling.js';
+import { type NameSearch, respellName, respellQuery } from './spelling.js';
 
 /** What a finder's records are called. */
 export interface Noun {
@@ -170,12 +173,13 @@ export function describeZeroHit({
   } else if (names.filter((name) => name !== 'near').length > 1) {
     sentences.push(`Dropping any one filter${near ? ' but near' : ''} still leaves none.`);
   }
-  if (near) sentences.push(...describeNearest(nearest, nameOf, noun, names.length > 1));
+  if (near) sentences.push(...describeNearest(near, nearest, nameOf, noun, names.length > 1));
   if (search) sentences.push(...describeTerms(directory, finder, search, noun));
   return sentences;
 }
 
 function describeNearest(
+  near: Near,
   nearest: Candidate | undefined,
   nameOf: (candidate: Candidate) => string,
   noun: Noun,
@@ -186,9 +190,19 @@ function describeNearest(
     return ['No wider radius finds one that passes the other filters.'];
   }
   const miles = nearest.distanceMiles;
+  const found = `${kept} nearest ${noun.one} is ${nameOf(nearest)} at ${roundMiles(miles)} miles`;
+  const intended = intendedPoint(near);
   return [
-    `${kept} nearest ${noun.one} is ${nameOf(nearest)} at ${roundMiles(miles)} miles; near.radius_miles: ${reachingRadius(miles)} reaches it.`,
+    intended
+      ? `${found}. near may have a wrong sign, or its latitude and longitude swapped: latitude ${intended.lat}, longitude ${intended.lon} is within the range of US coordinates.`
+      : `${found}; near.radius_miles: ${reachingRadius(miles)} reaches it.`,
   ];
+}
+
+/** The pair a point far from the states was probably meant to be: a wider radius is no help there. */
+function intendedPoint({ latitude, longitude }: Near) {
+  const point = { lat: latitude, lon: longitude };
+  return isInStateBounds(point) ? undefined : misreadings(point).find(isInStateBounds);
 }
 
 /** `3 unlisted campgrounds match, including A, B, and C.` Up to three that have a name are given. */
@@ -224,6 +238,24 @@ export function describeHidden(
 function describeNames(list: string, isPartial: boolean): string {
   if (list === '') return ', but RIDB gives no name for any';
   return `${isPartial ? ', including ' : ': '}${list}`;
+}
+
+/** The spelling of a name the caller may have meant, when nothing that matched is called what the query says. */
+export function describeOtherName(
+  filters: PlaceFilters,
+  noun: Noun,
+  search: Omit<NameSearch, 'query'>,
+): string[] {
+  const { search: query } = filters;
+  const respelled = query && respellName({ ...search, query });
+  if (!respelled) return [];
+  const { count, text } = respelled;
+  const asked = query.terms.map((term) => term.text).join(' ');
+  // Another filter may have left out a record of that very name.
+  const record = `${filterNames(filters).length > 1 ? 'matching ' : ''}${noun.one}`;
+  return [
+    `No ${record} is named "${asked}"; spelled "${text}", the query matches ${count.toLocaleString('en-US')}.`,
+  ];
 }
 
 /** How many matches an offset past the last one skipped. */

@@ -21,6 +21,7 @@ import {
 } from '@/services/directory/current-files.js';
 import type { HttpDeps } from '@/services/directory/http-client.js';
 import type { DirectoryLog } from '@/services/directory/log.js';
+import { SCHEMA_VERSION } from '@/services/directory/schema.js';
 import {
   CRAWL_DELAY_MS,
   type SitemapResult,
@@ -192,7 +193,7 @@ describe('a complete pass', () => {
     expect(await bench.sync()).toEqual({ expected: 21, held: [], read: 21 });
     expect(bench.requests).toEqual([INDEX, ...files]);
     expect(await storedPages(bench)).toEqual({
-      schemaVersion: 1,
+      schemaVersion: SCHEMA_VERSION,
       expected: files,
       files: Object.fromEntries(
         files.map((file, n) => [file, readAt(START, [`/camping/poi/${n}`])]),
@@ -602,7 +603,7 @@ describe('a pass that is stopped', () => {
       await expect(bench.sync()).rejects.toBe(reason);
       expect(bench.requests).toEqual(asked);
       expect(await storedPages(bench)).toEqual({
-        schemaVersion: 1,
+        schemaVersion: SCHEMA_VERSION,
         expected: [PERMITS, AREAS, TICKETS],
         files: { [PERMITS]: readAt(START, ['/permits/233273']) },
       });
@@ -632,11 +633,14 @@ describe('a pass that was killed', () => {
   it('holds the next one off for two minutes, which then cleans up and goes on', async () => {
     const bench = await openSite();
     writeListed(bench.dir, {
-      schemaVersion: 1,
+      schemaVersion: SCHEMA_VERSION,
       expected: [PERMITS, AREAS, TICKETS],
       files: { [PERMITS]: readAt(START, ['/permits/233273']) },
     });
-    writeFileSync(join(bench.dir, 'listed.json.4242.tmp'), '{"schemaVersion":1,"exp');
+    writeFileSync(
+      join(bench.dir, 'listed.json.4242.tmp'),
+      `{"schemaVersion":${SCHEMA_VERSION},"exp`,
+    );
     expect(bench.other.claimLease('sitemaps', 'killed')).toBe(true);
 
     bench.now += 2 * MINUTE - 1;

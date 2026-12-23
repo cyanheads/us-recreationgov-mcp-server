@@ -178,7 +178,7 @@ describe('recreation_get_facilities', () => {
     const others = await get(['29', '100']);
     expect(others.data.notice).toContain('29 is an entry_id (facility 233273)');
     expect(others.data.notice).toContain(
-      '100 is a tour_id (facility 234640) and a campsite_id (facility 232447).',
+      '100 is a tour_id (facility 234640) and a campsite_id (facility 232447). Pass a campsite_id in campsite_ids of recreation_find_campsites.',
     );
   });
 
@@ -261,7 +261,7 @@ describe('recreation_get_facilities', () => {
   it('says where a permit’s entry points are when RIDB has none, one and many', async () => {
     const one = (await get(['445863', '233273'])).data.notice;
     expect(one).toBe(
-      'RIDB publishes no entry points for "Enchantment Permit Area Daily Lottery" (445863); its booking_url lists them.',
+      'RIDB publishes no entry points for "Enchantment Permit Area Daily Lottery" (445863); look for them at its booking_url.',
     );
     // The page it points to is on the record.
     expect((await getOne('445863')).facility.booking_url).toBe(
@@ -429,7 +429,7 @@ describe('recreation_get_facilities over text that looks like markup', () => {
 
   it('names two permits without entries, and the name of one that has a line break', async () => {
     expect((await get(['host', 'second'])).data.notice).toBe(
-      'RIDB publishes no entry points for "Host_Camp *new* Loop" (host) and "Second Permit" (second); their booking_url pages list them.',
+      'RIDB publishes no entry points for "Host_Camp *new* Loop" (host) and "Second Permit" (second); look for them at their booking_url pages.',
     );
   });
 });
@@ -448,6 +448,16 @@ describe('recreation_get_facilities on a campground with loops', () => {
           { id: 's5', name: '5', type: 'MANAGEMENT', loop: 'Office' },
         ],
       },
+      {
+        id: 'spellings',
+        name: 'Twice-Typed Camp',
+        sites: [
+          { id: 't1', name: '1', loop: 'Loop 2 Meadow' },
+          { id: 't2', name: '2', loop: 'Loop 2 MEADOW' },
+          { id: 't3', name: '3', loop: 'Loop 2 MEADOW', type: 'YURT' },
+          { id: 't4', name: '4', loop: 'Loop  1' },
+        ],
+      },
     ]),
   );
 
@@ -460,5 +470,12 @@ describe('recreation_get_facilities on a campground with loops', () => {
         { name: 'Loop 10', count: 1 },
       ],
     });
+  });
+
+  it('counts a loop RIDB types in two letter cases once, by the spelling most sites have', async () => {
+    expect((await getOne('spellings', ['sites'])).facility.site_summary?.loops).toEqual([
+      { name: 'Loop  1', count: 1 },
+      { name: 'Loop 2 MEADOW', count: 3 },
+    ]);
   });
 });

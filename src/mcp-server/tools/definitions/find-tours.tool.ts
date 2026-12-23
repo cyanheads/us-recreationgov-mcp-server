@@ -7,10 +7,11 @@ import { tool, z } from '@cyanheads/mcp-ts-core';
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { getDirectory } from '@/services/directory/directory-store.js';
 import { TOUR_EFFORTS } from '@/services/directory/types.js';
-import { findTours } from '@/services/query/tour-query.js';
+import { findTours, TOUR_SECTIONS } from '@/services/query/tour-query.js';
 import { enrichFinder, finderEnrichment, finderTrailer } from './_enrichment.js';
 import {
   applyLimit,
+  blankAsUnset,
   limitSchema,
   nextOffsetSchema,
   offsetSchema,
@@ -23,6 +24,7 @@ import {
   idList,
   includeUnlistedSchema,
   nearSchema,
+  optionalFlag,
   optionalText,
   stateSchema,
   stateSourceSchema,
@@ -37,6 +39,11 @@ const tourSchema = z
     type: z.string().describe('Kind of tour, as the tour_type filter takes it.'),
     states: z.array(z.string()).describe('Two-letter codes. Empty when unknown.'),
     state_source: stateSourceSchema,
+    latitude: z
+      .number()
+      .optional()
+      .describe('Decimal degrees north, of the facility; the tour can start elsewhere.'),
+    longitude: z.number().optional().describe('Decimal degrees east, of the facility.'),
     duration_minutes: z.number().optional().describe('Length in minutes.'),
     effort: z.enum(TOUR_EFFORTS).optional().describe('Physical effort in three grades.'),
     effort_text: z.string().optional().describe("Physical effort in RIDB's own words."),
@@ -67,7 +74,9 @@ const tourSchema = z
       .optional()
       .describe('Straight-line distance from near to the facility.'),
   })
-  .describe('One tour. A trait RIDB does not record is absent.');
+  .describe(
+    'One tour. A trait RIDB does not record is absent, and so is a text that sections leaves out.',
+  );
 
 export const findToursTool = tool('recreation_find_tours', {
   title: 'Find tours',
@@ -76,7 +85,7 @@ export const findToursTool = tool('recreation_find_tours', {
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   input: z.object({
     query: optionalText(
-      'Words from the tour name, its facility, or the description. Every word must appear.',
+      'Words from the tour name, its type, its facility, or the description. Every word must appear.',
     ),
     near: nearSchema,
     state: stateSchema,
@@ -90,23 +99,22 @@ export const findToursTool = tool('recreation_find_tours', {
       'Kind of tour, such as Cave Tour, Boat Tour, Historic Tour, Nature Tour, Hike, or Entry Ticket.',
     ),
     effort: choiceList(TOUR_EFFORTS, 'Physical effort. Any one listed is enough.'),
-    max_minutes: wholeNumber(1).optional().describe('Longest acceptable tour, in minutes.'),
-    max_distance_miles: z
-      .number()
-      .nonnegative()
-      .optional()
-      .describe('Longest acceptable walk, in miles.'),
-    max_steps: wholeNumber(0)
-      .optional()
-      .describe(
-        'Most steps acceptable. A tour marked accessible also passes when it records no step count.',
-      ),
-    accessible: z
-      .boolean()
-      .optional()
-      .describe(
-        'true: tours RIDB marks accessible. false: tours not marked, which says nothing about access.',
-      ),
+    max_minutes: blankAsUnset(wholeNumber(1).optional()).describe(
+      'Longest acceptable tour, in minutes.',
+    ),
+    max_distance_miles: blankAsUnset(
+      z.number('Must be a number.').nonnegative().optional(),
+    ).describe('Longest acceptable walk, in miles.'),
+    max_steps: blankAsUnset(wholeNumber(0).optional()).describe(
+      'Most steps acceptable. A tour marked accessible also passes when it records no step count.',
+    ),
+    accessible: optionalFlag(
+      'true: tours RIDB marks accessible. false: tours not marked, which says nothing about access.',
+    ),
+    sections: choiceList(
+      TOUR_SECTIONS,
+      'Parts of each tour to return. Default all; pass basics alone to compare many tours by minutes, miles, and steps without their long texts. basics is every field but the texts and always comes back. query searches descriptions either way.',
+    ),
     include_unlisted: includeUnlistedSchema,
     get limit() {
       return limitSchema();
@@ -187,6 +195,7 @@ export const findToursTool = tool('recreation_find_tours', {
       maxDistanceMiles: input.max_distance_miles,
       maxSteps: input.max_steps,
       accessible: input.accessible,
+      sections: input.sections,
       includeUnlisted: input.include_unlisted,
       limit,
       offset: input.offset,
@@ -232,6 +241,8 @@ const tourLines = (tour: z.output<typeof tourSchema>): string[] => [
     ['Facility ID', tour.facility_id],
     ['States', tour.states.length > 0 ? tour.states : 'unknown'],
     ['State source', tour.state_source],
+    ['Latitude', tour.latitude],
+    ['Longitude', tour.longitude],
   ),
   facts(
     ['Minutes', tour.duration_minutes],

@@ -8,7 +8,7 @@
 import { EQUIPMENT } from './types.js';
 
 /** Raise on any change to the tables or to the meaning of a stored value; each version has its own folder. */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 /** Tables, without secondary indexes. `STRICT` turns a mistyped value into a failed build. */
 export const TABLES_SQL = `
@@ -131,6 +131,7 @@ CREATE TABLE campsite (
   entry TEXT,
   surface TEXT,
   shade TEXT,
+  water_proximity TEXT NOT NULL,
   accessible INTEGER NOT NULL,
   accessible_basis TEXT,
   pets INTEGER,
@@ -222,13 +223,32 @@ const TOKENIZER = 'porter unicode61 remove_diacritics 2';
 export interface SearchIndex {
   /** Each column's weight in `bm25()`. `description` is indexed as plain text. */
   columns: Readonly<Record<string, number>>;
-  /** The columns that say which place this is. A search puts records that hold its words here first. */
-  placeColumns: readonly string[];
+  /**
+   * The columns that say which record this is: its name, its place's name, and
+   * its kind. A search puts records that hold its words here first.
+   */
+  identityColumns: readonly string[];
   /** The next rows as `doc` plus {@link columns}. Takes the last `doc` read and a row count. */
   rowsSql: string;
+  /** The columns that name the town or district it is in. */
+  townColumns: readonly string[];
 }
 
 export type SearchTable = 'area_fts' | 'entry_fts' | 'facility_fts' | 'tour_fts';
+
+/**
+ * The words for a facility's kind, which its own text may never say. The
+ * tokenizer splits `tree_permit` at the underscore. Agencies call a day pass
+ * "day use" more often than "day pass", a timed entry is sold as a ticket, and a
+ * ticket desk sells tours when RIDB files one of its tickets as a tour.
+ */
+const FACILITY_KIND_SQL = `CASE facility.kind
+          WHEN 'other' THEN NULL
+          WHEN 'day_pass' THEN 'day_pass day_use'
+          WHEN 'timed_entry' THEN 'timed_entry ticket'
+          WHEN 'ticket' THEN 'ticket' || CASE WHEN EXISTS (
+            SELECT 1 FROM tour WHERE facility_id = facility.id AND type LIKE '%tour%') THEN ' tour' ELSE '' END
+          ELSE facility.kind END`;
 
 /**
  * The full-text tables. They are contentless: a generation never changes, so
@@ -238,9 +258,19 @@ export type SearchTable = 'area_fts' | 'entry_fts' | 'facility_fts' | 'tour_fts'
 export const SEARCH_INDEXES: Readonly<Record<SearchTable, SearchIndex>> = {
   facility_fts: {
     // Its tours and permit entries by name, since a trailhead's permit is often filed as a ticket.
-    columns: { name: 10, keywords: 5, area_name: 3, city: 2, part_names: 2, description: 1 },
-    placeColumns: ['name', 'area_name'],
+    columns: {
+      name: 10,
+      keywords: 5,
+      area_name: 3,
+      city: 2,
+      part_names: 2,
+      kind: 1,
+      description: 1,
+    },
+    identityColumns: ['name', 'area_name', 'kind'],
+    townColumns: ['city'],
     rowsSql: `SELECT facility.rowid AS doc, facility.name, facility.keywords, area.name AS area_name, facility.city, facility.description,
+        ${FACILITY_KIND_SQL} AS kind,
         (SELECT group_concat(part.name, ' ') FROM (
           SELECT name FROM tour WHERE facility_id = facility.id
           UNION SELECT name FROM permit_entry WHERE facility_id = facility.id) AS part) AS part_names
@@ -249,21 +279,26 @@ export const SEARCH_INDEXES: Readonly<Record<SearchTable, SearchIndex>> = {
   },
   area_fts: {
     columns: { name: 10, keywords: 5, description: 1 },
-    placeColumns: ['name'],
+    identityColumns: ['name'],
+    townColumns: [],
     rowsSql:
       'SELECT rowid AS doc, name, keywords, description FROM area WHERE rowid > ? ORDER BY rowid LIMIT ?',
   },
   tour_fts: {
-    columns: { name: 10, facility_name: 4, description: 1 },
-    placeColumns: ['name', 'facility_name'],
-    rowsSql: `SELECT tour.rowid AS doc, tour.name, facility.name AS facility_name, tour.description
+    columns: { name: 10, facility_name: 4, kind: 1, description: 1 },
+    identityColumns: ['name', 'facility_name', 'kind'],
+    townColumns: [],
+    rowsSql: `SELECT tour.rowid AS doc, tour.name, facility.name AS facility_name, tour.description,
+        'tour ' || tour.type || ' ' || facility.kind AS kind
       FROM tour JOIN facility ON facility.id = tour.facility_id
       WHERE tour.rowid > ? ORDER BY tour.rowid LIMIT ?`,
   },
   entry_fts: {
-    columns: { name: 10, district: 3, town: 2, facility_name: 2, description: 1 },
-    placeColumns: ['name', 'facility_name'],
-    rowsSql: `SELECT permit_entry.rowid AS doc, permit_entry.name, permit_entry.district, permit_entry.town, facility.name AS facility_name, permit_entry.description
+    columns: { name: 10, district: 3, town: 2, facility_name: 2, kind: 1, description: 1 },
+    identityColumns: ['name', 'facility_name', 'kind'],
+    townColumns: ['district', 'town'],
+    rowsSql: `SELECT permit_entry.rowid AS doc, permit_entry.name, permit_entry.district, permit_entry.town, facility.name AS facility_name, permit_entry.description,
+        'permit ' || permit_entry.type AS kind
       FROM permit_entry JOIN facility ON facility.id = permit_entry.facility_id
       WHERE permit_entry.rowid > ? ORDER BY permit_entry.rowid LIMIT ?`,
   },
@@ -273,9 +308,30 @@ export const SEARCH_INDEXES: Readonly<Record<SearchTable, SearchIndex>> = {
 export const createSearchIndexSql = (table: SearchTable) =>
   `CREATE VIRTUAL TABLE ${table} USING fts5(${Object.keys(SEARCH_INDEXES[table].columns).join(', ')}, content='', tokenize='${TOKENIZER}')`;
 
-/** `Devil's` as `Devils`, so that a query finds a name whichever way either is written. */
-export const foldPossessives = (text: string) =>
-  text.replace(/(?<=\p{L})['\u{2018}\u{2019}](?=s(?![\p{L}\p{N}]))/giu, '');
+/** Every mark RIDB and callers write for an apostrophe. The tokenizer takes U+02BB and U+02BC for letters. */
+const APOSTROPHES = /[`\u{B4}\u{2BB}\u{2BC}\u{2018}\u{2019}]/gu;
+
+/** One apostrophe for every mark, and none in a possessive: `Devil's` is `Devils`, however either is written. */
+export const foldApostrophes = (text: string) =>
+  text.replace(APOSTROPHES, "'").replace(/(?<=[\p{L}\p{M}])'(?=s(?![\p{L}\p{N}]))/giu, '');
+
+/** Folded text with its words written without an apostrophe: `O'Brien` is `OBrien`. */
+export const joinApostrophes = (folded: string) =>
+  folded.replace(/(?<=[\p{L}\p{M}])'(?=\p{L})/gu, '');
+
+/**
+ * A field as it is indexed. The tokenizer splits `O'Brien` in two, so the joined
+ * form follows at the end, where it parts no words that are published together.
+ */
+export function indexText(text: string): string {
+  const folded = foldApostrophes(text);
+  if (joinApostrophes(folded) === folded) return folded;
+  const joined = folded.split(/[\s,]+/).flatMap((word) => {
+    const whole = joinApostrophes(word);
+    return whole === word ? [] : [whole];
+  });
+  return `${folded} ${[...new Set(joined)].join(' ')}`;
+}
 
 /** A match's rank by its text, lowest first. */
 export const rankSql = (table: SearchTable) =>

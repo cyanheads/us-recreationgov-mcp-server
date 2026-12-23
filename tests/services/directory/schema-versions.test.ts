@@ -9,9 +9,10 @@ import { readdirSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as thisStore from '@/services/directory/directory-store.js';
+import { SCHEMA_VERSION } from '@/services/directory/schema.js';
 import { BuildBench, DAY, START } from '../../fixtures/build-bench.js';
 
-const OTHER_VERSION = 2;
+const OTHER_VERSION = SCHEMA_VERSION + 1;
 
 // Loaded here rather than in a hook, because the fixtures register clean-up of their own.
 vi.doMock('@/services/directory/schema.js', async (importOriginal) => ({
@@ -65,10 +66,10 @@ describe('two versions with one cache folder', () => {
     other.publish('"other"', { Facilities: 12 });
     const [first, second] = await Promise.all([mine.build(), other.build()]);
     expect([first.outcome, second.outcome]).toEqual(['published', 'published']);
-    expect(first.generation.schemaVersion).toBe(1);
+    expect(first.generation.schemaVersion).toBe(SCHEMA_VERSION);
     expect(second.generation.schemaVersion).toBe(OTHER_VERSION);
 
-    expect(readdirSync(mine.mirrorDir).sort()).toEqual(['v1', 'v2']);
+    expect(readdirSync(mine.mirrorDir).sort()).toEqual([`v${SCHEMA_VERSION}`, `v${OTHER_VERSION}`]);
     expect(mine.files()).toEqual(['current.json', 'directory-mine.db']);
     expect(other.files()).toEqual(['current.json', 'directory-other.db']);
     expect(await Promise.all([ask(thisStore), ask(otherStore)])).toEqual([11, 12]);
@@ -109,7 +110,7 @@ describe('a version whose folder another one deleted after 30 days', () => {
     utimesSync(join(mine.dir, 'current.json'), published, published);
     other.now = START + 31 * DAY;
     await other.build();
-    expect(readdirSync(mine.mirrorDir)).toEqual(['v2']);
+    expect(readdirSync(mine.mirrorDir)).toEqual([`v${OTHER_VERSION}`]);
 
     // macOS's SQLite, which Bun uses there, refuses a file that was deleted while it was open.
     const isRefused = process.platform === 'darwin' && process.versions.bun !== undefined;

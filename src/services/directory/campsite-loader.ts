@@ -25,9 +25,11 @@ import {
   parseShade,
   parseVehicleAccess,
   parseVehicles,
+  parseWaterProximity,
 } from './parse-values.js';
 import { type Pair, SitePairs } from './site-pairs.js';
 import { classifySiteType, isManagementType, namedPower } from './site-types.js';
+import { isInStateBounds, type Point } from './state-locator.js';
 import {
   type AccessibleBasis,
   EQUIPMENT,
@@ -63,6 +65,7 @@ const CAMPSITE_COLUMNS = [
   'entry',
   'surface',
   'shade',
+  'water_proximity',
   'accessible',
   'accessible_basis',
   'pets',
@@ -153,12 +156,15 @@ function accessibleBasis(attributes: Map<string, string>, flag: boolean): Access
  * Reads the three campsite members and writes `campsite` and `attribute`.
  *
  * @param hasFacility - Whether the export holds this facility ID.
+ * @param repairPoint - Corrects a pair outside the rough bounds of the states when it was
+ *   swapped or lost a sign; null when it isn't on the globe either way.
  * @param onRepeats - Gets the IDs of campsites left out for repeating an earlier one's.
  */
 export async function loadCampsites(
   read: TableReader,
   db: SqliteHandle,
   hasFacility: (facilityId: string) => boolean,
+  repairPoint: (point: Point) => Point | null,
   onRepeats: (ids: readonly string[]) => void,
 ): Promise<CampsiteLoad> {
   const attributes = await readPairs(read, 'CampsiteAttributes');
@@ -183,14 +189,19 @@ export async function loadCampsites(
         orphanSites++;
         return;
       }
-      const point = parsePoint(lat, lon);
+      const published = parsePoint(lat, lon);
+      // Testing all 133,000 sites against the state polygons would add seconds to a build.
+      const point = published && (isInStateBounds(published) ? published : repairPoint(published));
       noteSite(facilities, facilityId, point, parseDate(created));
       if (isManagementType(rawType)) {
         managementSites++;
         return;
       }
 
-      const values = new Map(attributePairs.filter(([, value]) => value.trim() !== ''));
+      // RIDB lists no name for one attribute ID, so nothing says what those values are about.
+      const values = new Map(
+        attributePairs.filter(([name, value]) => name.trim() !== '' && value.trim() !== ''),
+      );
       for (const attribute of values.keys()) {
         attributeSites.set(attribute, (attributeSites.get(attribute) ?? 0) + 1);
       }
@@ -231,6 +242,7 @@ export async function loadCampsites(
         parseDrivewayEntry(values.get('Driveway Entry')),
         parseDrivewaySurface(values.get('Driveway Surface')),
         parseShade(values.get('Shade')),
+        JSON.stringify(parseWaterProximity(values.get('Proximity to Water'))),
         basis !== null,
         basis,
         parsePetsAllowed(values.get('Pets Allowed')),

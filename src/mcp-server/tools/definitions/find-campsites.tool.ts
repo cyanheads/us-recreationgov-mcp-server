@@ -1,13 +1,13 @@
 /**
- * @fileoverview Lists the individual sites of known campgrounds, each with its
- * limits and the reason for its fit verdict.
+ * @fileoverview Lists the individual sites of known campgrounds, or looks sites
+ * up by ID, each with its limits and the reason for its fit verdict.
  * @module mcp-server/tools/definitions/find-campsites.tool
  */
 
 import { tool, z } from '@cyanheads/mcp-ts-core';
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { getDirectory } from '@/services/directory/directory-store.js';
-import { SITE_TYPES } from '@/services/directory/types.js';
+import { DRIVEWAY_ENTRIES, SITE_TYPES, WATER_PROXIMITIES } from '@/services/directory/types.js';
 import { findCampsites, SITE_DETAILS } from '@/services/query/campsite-query.js';
 import { FITS } from '@/services/query/fit.js';
 import {
@@ -62,12 +62,18 @@ const campsiteSchema = z
     max_vehicles: z.number().optional().describe('Most vehicles allowed. 0 is a published value.'),
     driveway_ft: z.number().optional().describe('Driveway length in feet.'),
     driveway_entry: z
-      .enum(['back_in', 'pull_through', 'parallel'])
+      .enum(DRIVEWAY_ENTRIES)
       .optional()
-      .describe('How a vehicle enters the site.'),
+      .describe('How a vehicle enters the site. Absent when not stated.'),
     driveway_surface: z.enum(['paved', 'gravel', 'grass']).optional().describe('Driveway surface.'),
     overhead_clearance_ft: z.number().optional().describe('Clearance above the site in feet.'),
     shade: z.enum(['full', 'partial', 'yes', 'no']).optional().describe('Shade at the site.'),
+    water_proximity: z
+      .array(z.enum(WATER_PROXIMITIES))
+      .optional()
+      .describe(
+        'Water the site is on, as the water_proximity filter names it. Absent when not stated.',
+      ),
     accessible: z.boolean().describe('false means not marked accessible, never "not accessible".'),
     accessible_basis: z
       .enum(['attribute', 'flag_only'])
@@ -100,20 +106,32 @@ const campsiteSchema = z
 export const findCampsitesTool = tool('recreation_find_campsites', {
   title: 'Find campsites',
   description:
-    "List the individual sites in up to 10 campgrounds that pass the same filters as recreation_find_campgrounds, with each site's limits and the reason for its fit verdict. Facility IDs come from recreation_find_campgrounds.",
+    "List the individual sites in up to 10 campgrounds that pass the same filters as recreation_find_campgrounds, or look up single sites by campsite_id, with each site's limits and the reason for its fit verdict. Facility IDs come from recreation_find_campgrounds.",
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   input: z.object({
-    facility_ids: idList(1, 10, 'Up to 10 facility IDs, from recreation_find_campgrounds.'),
+    facility_ids: idList(
+      0,
+      10,
+      'Up to 10 facility IDs, from recreation_find_campgrounds. Needed unless campsite_ids is given.',
+    ),
+    // As many as one page of results holds.
+    campsite_ids: idList(
+      0,
+      500,
+      'Up to 500 campsite IDs, to check single sites: from an earlier result, or the number that ends a recreation.gov/camping/campsites/ link. With facility_ids too, only the sites at those facilities.',
+    ),
     ...siteFilterInputs,
     usage: choice(
       SITE_USAGES,
       'any',
       'Overnight sites, day-use sites such as picnic shelters, or both. Default any.',
     ),
-    loop: optionalText('Only sites in this loop, by its whole name in any case.'),
+    loop: optionalText(
+      'Only sites in this loop, by its whole name in any case, as a row or a notice prints it.',
+    ),
     fits: choiceList(
       FITS,
-      'With rig, the verdicts to return. Default yes and unknown; pass no to see why sites were ruled out.',
+      'With rig, the verdicts to return. Default yes and unknown, or all three with campsite_ids; pass no to see why sites were ruled out.',
     ),
     include: choiceList(
       SITE_DETAILS,
@@ -132,26 +150,43 @@ export const findCampsitesTool = tool('recreation_find_campsites', {
       .array(
         z
           .object({
-            facility_id: z.string().describe('ID as asked.'),
+            facility_id: z.string().describe('Facility ID.'),
             found: z.boolean().describe('Whether the directory has this facility.'),
             name: z.string().optional().describe('Name as published.'),
+            listed: z
+              .boolean()
+              .optional()
+              .describe(
+                'Whether it has a Recreation.gov page today; false is mostly a campground that takes no reservations, which can still be open. Absent while that is unknown.',
+              ),
             site_count: z.number().describe('Public sites of the requested usage.'),
             matching: z
               .number()
-              .describe('Sites that pass every filter, with a fit of yes when rig is given.'),
+              .describe(
+                'Sites that pass every filter, campsite_ids included, with a fit of yes when rig is given.',
+              ),
             unknown_fit: z
               .number()
-              .describe("Sites that pass the other filters but whose fit isn't settled."),
+              .describe("Sites that pass every filter but whose fit isn't settled."),
           })
           .describe('One facility.'),
       )
-      .describe('One entry per facility asked for.'),
+      .describe(
+        'One entry per ID in facility_ids, or without it, per facility the sites in campsite_ids are at.',
+      ),
     total: z.number().describe('Sites that match, across all pages.'),
     next_offset: nextOffsetSchema,
   }),
   enrichment: { ...directoryEnrichment, applied_filters: finderEnrichment.applied_filters },
   enrichmentTrailer: { ...directoryTrailer, applied_filters: finderTrailer.applied_filters },
   errors: [
+    {
+      reason: 'scope_missing',
+      code: JsonRpcErrorCode.ValidationError,
+      when: 'Neither facility_ids nor campsite_ids is given.',
+      recovery:
+        "Pass a campground's facility_ids from recreation_find_campgrounds, or the campsite_ids of single sites.",
+    },
     {
       reason: 'rig_length_missing',
       code: JsonRpcErrorCode.ValidationError,
@@ -205,11 +240,16 @@ export const findCampsitesTool = tool('recreation_find_campsites', {
   ],
 
   async handler(input, ctx) {
+    const { campsite_ids: campsiteIds, facility_ids: facilityIds } = input;
+    if (campsiteIds.length === 0 && facilityIds.length === 0) {
+      throw ctx.fail('scope_missing', 'Neither facility_ids nor campsite_ids was given.');
+    }
     const sites = toSiteCriteria(input);
     const { limit, notices } = applyLimit(ctx, input.limit);
     using directory = await getDirectory(ctx.signal);
     const page = findCampsites(directory, {
-      facilityIds: input.facility_ids,
+      campsiteIds,
+      facilityIds,
       loop: input.loop,
       fits: input.fits.length > 0 ? input.fits : undefined,
       include: input.include,
@@ -234,6 +274,7 @@ export const findCampsitesTool = tool('recreation_find_campsites', {
           ['Facility ID', facility.facility_id],
           ['Name', facility.name],
           ['Found', facility.found],
+          ['Listed', facility.listed],
           ['Sites', facility.site_count],
           ['Matching', facility.matching],
           ['Unknown fit', facility.unknown_fit],
@@ -246,7 +287,7 @@ export const findCampsitesTool = tool('recreation_find_campsites', {
         text: [
           '## Campsites',
           pageLine(result.campsites.length, result.total, result.next_offset),
-          facilities.join('\n'),
+          ...(facilities.length > 0 ? [facilities.join('\n')] : []),
           ...rows,
         ].join('\n\n'),
       },
@@ -282,6 +323,7 @@ function siteLines(site: z.output<typeof campsiteSchema>): string[] {
       ['Most people', site.max_people],
       ['Most vehicles', site.max_vehicles],
       ['Shade', site.shade],
+      ['Proximity to water', site.water_proximity],
       ['Pets allowed', site.pets_allowed],
     ),
     facts(

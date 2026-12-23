@@ -18,7 +18,14 @@ import {
 import { type SiteSpec, siteColumns } from './site-columns.js';
 
 const filtersOver = (sites: readonly SiteSpec[], criteria: Partial<SiteCriteria>) =>
-  new SiteFilters(siteColumns(sites), { hookups: [], siteTypes: [], usage: 'any', ...criteria });
+  new SiteFilters(siteColumns(sites), {
+    drivewayEntries: [],
+    hookups: [],
+    siteTypes: [],
+    usage: 'any',
+    waterProximities: [],
+    ...criteria,
+  });
 
 /** For each site: the filter's verdict, and whether the site states the value. */
 const verdicts = (criteria: Partial<SiteCriteria>, sites: readonly SiteSpec[]) => {
@@ -101,6 +108,52 @@ describe('one filter', () => {
     ]);
   });
 
+  it('takes any one of the driveway entries asked for', () => {
+    const sites: SiteSpec[] = [
+      { entry: 'back_in' },
+      { entry: 'pull_through' },
+      { entry: 'parallel' },
+      {},
+    ];
+    expect(verdicts({ drivewayEntries: ['pull_through'] }, sites)).toEqual([
+      'fails',
+      'passes',
+      'fails',
+      'unstated',
+    ]);
+    expect(verdicts({ drivewayEntries: ['parallel', 'back_in'] }, sites)).toEqual([
+      'passes',
+      'fails',
+      'passes',
+      'unstated',
+    ]);
+  });
+
+  it('takes any one kind of water, of the several a site can state', () => {
+    const sites: SiteSpec[] = [
+      { waterfront: ['lakefront'] },
+      { waterfront: ['lakefront', 'riverfront'] },
+      { waterfront: ['springs'] },
+      { waterfront: [] },
+      // A water hookup says nothing about where the site is.
+      { water: true },
+    ];
+    expect(verdicts({ waterProximities: ['riverfront'] }, sites)).toEqual([
+      'fails',
+      'passes',
+      'fails',
+      'unstated',
+      'unstated',
+    ]);
+    expect(verdicts({ waterProximities: ['springs', 'lakefront'] }, sites)).toEqual([
+      'passes',
+      'passes',
+      'passes',
+      'unstated',
+      'unstated',
+    ]);
+  });
+
   it('reads accessible as marked or not, and pets as said or not', () => {
     const marked: SiteSpec[] = [{ accessibleBasis: 1 }, { accessibleBasis: 2 }, {}];
     expect(verdicts({ accessible: true }, marked)).toEqual(['passes', 'passes', 'fails']);
@@ -125,6 +178,22 @@ describe('filters together', () => {
     expect(filters.names).toEqual(['hookups', 'min_people', 'pets_allowed', 'rig']);
     expect(filters.rigBit).toBe(0b1000);
     expect(filters.isActive).toBe(true);
+  });
+
+  it('names every filter after its input, and reports it as it ran', () => {
+    const filters = filtersOver([], {
+      ...criteria,
+      accessible: true,
+      drivewayEntries: ['pull_through', 'parallel'],
+      minAmps: 30,
+      siteTypes: ['rv'],
+      waterProximities: ['island'],
+    });
+    expect(Object.keys(filters.applied)).toEqual(['usage', ...filters.names]);
+    expect(filters.applied).toMatchObject({
+      driveway_entry: ['pull_through', 'parallel'],
+      water_proximity: ['island'],
+    });
   });
 
   it('sets the bit of the one filter a site fails, and stops at two', () => {

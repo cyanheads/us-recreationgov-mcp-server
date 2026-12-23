@@ -114,7 +114,8 @@ describe('the page of a record', () => {
     // A campsite's page goes with its campground's.
     const { '/campground/sitemap1.xml.gz': _, ...rest } = REAL_PAGES;
     publishPages(directory.mirrorDir, { ...rest, '/campground/sitemap1.xml.gz': [] });
-    const sites = (await call(findCampsitesTool, { facility_ids: ['10207636'], limit: 3 })).data;
+    const inLookRock = { facility_ids: ['10207636'], campsite_ids: [], limit: 3 };
+    const sites = (await call(findCampsitesTool, inLookRock)).data;
     expect(sites.campsites).toHaveLength(3);
     for (const site of sites.campsites) expect(site).not.toHaveProperty('booking_url');
   });

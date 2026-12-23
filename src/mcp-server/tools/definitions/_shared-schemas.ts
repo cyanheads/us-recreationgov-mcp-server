@@ -1,15 +1,21 @@
 /**
- * @fileoverview Inputs and output fields the tools share. Blank text and empty
- * lists mean unset, because form clients send them for untouched fields.
+ * @fileoverview Inputs and output fields the tools share. Blank text means unset
+ * in every optional input, numbers, switches, and objects included, and so does
+ * an empty list, because form clients send them for untouched fields.
  * @module mcp-server/tools/definitions/_shared-schemas
  */
 
 import { z } from '@cyanheads/mcp-ts-core';
 import { validationError } from '@cyanheads/mcp-ts-core/errors';
-import { FACILITY_KINDS, SITE_TYPES } from '@/services/directory/types.js';
+import {
+  DRIVEWAY_ENTRIES,
+  FACILITY_KINDS,
+  SITE_TYPES,
+  WATER_PROXIMITIES,
+} from '@/services/directory/types.js';
 import { RIG_TYPES, type Rig } from '@/services/query/fit.js';
 import { HOOKUPS, type SiteCriteria } from '@/services/query/site-filters.js';
-import { wholeNumber } from './_page-limit.js';
+import { blankAsUnset, wholeNumber } from './_page-limit.js';
 
 // ── Building blocks ─────────────────────────────────────────────────────
 
@@ -92,19 +98,60 @@ export const choice = <const T extends readonly [string, ...string[]]>(
   description: string,
 ) => z.preprocess(foldChoice, z.enum(values).default(defaultValue as never)).describe(description);
 
+/** One choice that has to be made. */
+export const requiredChoice = <const T extends readonly [string, ...string[]]>(
+  values: T,
+  description: string,
+) => z.preprocess(foldChoice, z.enum(values)).describe(description);
+
+const NOT_A_SWITCH = 'Must be true or false.';
+
+/** A yes or no the caller may leave open. */
+export const optionalFlag = (description: string) =>
+  blankAsUnset(z.boolean(NOT_A_SWITCH).optional()).describe(description);
+
+/** A switch that is off unless the caller turns it on. */
+export const offByDefault = (description: string) =>
+  blankAsUnset(z.boolean(NOT_A_SWITCH).default(false)).describe(description);
+
+/** An object without its blank members; undefined when nothing is left, as for an untouched part of a form. */
+const tidyObject = (value: unknown) => {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return tidy(value);
+  const filled = Object.entries(value).filter(([, member]) => tidy(member) !== undefined);
+  return filled.length > 0 ? Object.fromEntries(filled) : undefined;
+};
+
+/** Says what to send in place of a value that isn't an object. Zod words every other problem. */
+const objectExpected = (advice: string) => ({
+  error: ({ code }: { code: string }) => (code === 'invalid_type' ? advice : undefined),
+});
+
 // ── Place filters ───────────────────────────────────────────────────────
 
 export const nearSchema = z
-  .strictObject({
-    latitude: z.number().min(-90).max(90).describe('Decimal degrees north.'),
-    longitude: z.number().min(-180).max(180).describe('Decimal degrees east; negative in the US.'),
-    radius_miles: z
-      .number()
-      .positive()
-      .default(50)
-      .describe('Straight-line distance in miles. Default 50.'),
-  })
-  .optional()
+  .preprocess(
+    tidyObject,
+    z
+      .strictObject(
+        {
+          latitude: z.number().min(-90).max(90).describe('Decimal degrees north.'),
+          longitude: z
+            .number()
+            .min(-180)
+            .max(180)
+            .describe('Decimal degrees east; negative in the US.'),
+          radius_miles: z
+            .number()
+            .positive()
+            .default(50)
+            .describe('Straight-line distance in miles. Default 50.'),
+        },
+        objectExpected(
+          'Send an object of coordinates, such as {"latitude": 35.2, "longitude": -111.65}. Geocode a place name first.',
+        ),
+      )
+      .optional(),
+  )
   .describe(
     'Only records within a distance of a point, nearest first. Geocode a place name first.',
   );
@@ -123,65 +170,71 @@ export const activitySchema = optionalText(
   'Only places tagged with this activity, as a name or ID from recreation_list_reference.',
 );
 
-export const includeUnlistedSchema = z
-  .boolean()
-  .default(false)
-  .describe(
-    'Also return reservable records without a Recreation.gov page today: mostly retired ones, some out of season.',
-  );
+export const includeUnlistedSchema = offByDefault(
+  'Also return reservable records without a Recreation.gov page today: mostly retired ones, some out of season.',
+);
 
 // ── Site filters ────────────────────────────────────────────────────────
 
 const rigSchema = z
-  .strictObject({
-    type: z
-      .preprocess(foldChoice, z.enum(RIG_TYPES))
-      .describe(
-        'What the camper sleeps in. For "RV" or "camper", ask which of these it is: a trailer passed as motorhome skips the tow-vehicle check.',
-      ),
-    length_ft: z
-      .number()
-      .positive()
-      .optional()
-      .describe(
-        'Feet. trailer, fifth_wheel, popup: the towed unit alone, hitch included, tow vehicle excluded. motorhome, van: the vehicle itself, towed car excluded. truck_camper: the truck with the camper on it, not the camper box. tent: optional, its longest side. Required for every type except tent.',
-      ),
-    combined_length_ft: z
-      .number()
-      .positive()
-      .optional()
-      .describe(
-        'Whole length with the tow vehicle or towed car attached. Pass it to require that everything fits hitched. Without it only the rig is checked, and where a site publishes just one maximum for the whole vehicle, a towed rig matches only with 25 ft to spare.',
-      ),
-  })
-  .optional()
+  .preprocess(
+    tidyObject,
+    z
+      .strictObject(
+        {
+          type: requiredChoice(
+            RIG_TYPES,
+            'What the camper sleeps in. For "RV" or "camper", ask which of these it is: a trailer passed as motorhome skips the tow-vehicle check.',
+          ),
+          length_ft: z
+            .number()
+            .positive()
+            .optional()
+            .describe(
+              'Feet. trailer, fifth_wheel, popup: the towed unit alone, hitch included, tow vehicle excluded. motorhome, van: the vehicle itself, towed car excluded. truck_camper: the truck with the camper on it, not the camper box. tent: optional, its longest side. Required for every type except tent.',
+            ),
+          combined_length_ft: z
+            .number()
+            .positive()
+            .optional()
+            .describe(
+              'Whole length with the tow vehicle or towed car attached. Pass it to require that everything fits hitched. Without it only the rig is checked, and where a site publishes just one maximum for the whole vehicle, a towed rig matches only with 25 ft to spare.',
+            ),
+        },
+        objectExpected('Send an object, such as {"type": "trailer", "length_ft": 30}.'),
+      )
+      .optional(),
+  )
   .describe('Only sites whose published limits admit this rig.');
 
 /** The filters on individual sites, for both campground tools. `usage` is each tool's own. */
 export const siteFilterInputs = {
   rig: rigSchema,
   hookups: choiceList(HOOKUPS, 'Hookups the site must have. Every one listed is required.'),
-  min_amps: z
-    .literal([15, 20, 30, 50])
-    .optional()
-    .describe('Lowest acceptable amperage at the site. Implies electric.'),
+  min_amps: blankAsUnset(z.literal([15, 20, 30, 50]).optional()).describe(
+    'Lowest acceptable amperage at the site. Implies electric.',
+  ),
   site_types: choiceList(
     SITE_TYPES,
     'Kinds of site as RIDB files them; any one listed is enough. standard is the ordinary campsite that RVs and trailers use; rv is a small set filed as RV-only. To fit a rig, pass rig (and hookups) and leave this out.',
   ),
-  min_people: wholeNumber(1)
-    .optional()
-    .describe("Group size: the site's published maximum is at least this."),
-  accessible: z
-    .boolean()
-    .optional()
-    .describe(
-      'true: sites marked accessible. false: sites not marked, which says nothing about access.',
-    ),
-  pets_allowed: z
-    .boolean()
-    .optional()
-    .describe('true: sites that say pets are allowed. false: sites that say they are not.'),
+  driveway_entry: choiceList(
+    DRIVEWAY_ENTRIES,
+    'How a vehicle gets into the site; any one listed is enough. Pass pull_through for a towed rig that should drive in and out without backing.',
+  ),
+  water_proximity: choiceList(
+    WATER_PROXIMITIES,
+    'Water the site itself is on, or island for a site on an island; any one listed is enough. List them all for a site on any water. Few sites state it, and a campground beside a lake can have none that do.',
+  ),
+  min_people: blankAsUnset(wholeNumber(1).optional()).describe(
+    "Group size: the site's published maximum is at least this.",
+  ),
+  accessible: optionalFlag(
+    'true: sites marked accessible. false: sites not marked, which says nothing about access.',
+  ),
+  pets_allowed: optionalFlag(
+    'true: sites that say pets are allowed. false: sites that say they are not.',
+  ),
 };
 
 export const SITE_USAGES = ['overnight', 'day', 'any'] as const;
@@ -195,17 +248,18 @@ export const SITE_USAGES = ['overnight', 'day', 'any'] as const;
 export function toRig(rig: z.output<typeof rigSchema>): Rig | undefined {
   if (!rig) return;
   const { combined_length_ft: combinedFt, length_ft: lengthFt, type } = rig;
-  if (combinedFt !== undefined && lengthFt !== undefined && combinedFt < lengthFt) {
-    throw validationError(
-      `rig.combined_length_ft (${combinedFt}) is shorter than rig.length_ft (${lengthFt}).`,
-      { reason: 'combined_length_too_short' },
-    );
-  }
+  // Nothing is hitched to a tent, so a combined length says nothing about one.
   if (type === 'tent') return { type, ...(lengthFt !== undefined && { lengthFt }) };
   if (lengthFt === undefined) {
     throw validationError(`rig.type ${type} needs rig.length_ft.`, {
       reason: 'rig_length_missing',
     });
+  }
+  if (combinedFt !== undefined && combinedFt < lengthFt) {
+    throw validationError(
+      `rig.combined_length_ft (${combinedFt}) is shorter than rig.length_ft (${lengthFt}).`,
+      { reason: 'combined_length_too_short' },
+    );
   }
   return { type, lengthFt, ...(combinedFt !== undefined && { combinedFt }) };
 }
@@ -213,6 +267,7 @@ export function toRig(rig: z.output<typeof rigSchema>): Rig | undefined {
 /** The parsed inputs of {@link siteFilterInputs} and `usage`, as the site filters take them. */
 export function toSiteCriteria(input: {
   accessible?: boolean | undefined;
+  driveway_entry: SiteCriteria['drivewayEntries'];
   hookups: SiteCriteria['hookups'];
   min_amps?: number | undefined;
   min_people?: number | undefined;
@@ -220,12 +275,15 @@ export function toSiteCriteria(input: {
   rig?: z.output<typeof rigSchema>;
   site_types: SiteCriteria['siteTypes'];
   usage: SiteCriteria['usage'];
+  water_proximity: SiteCriteria['waterProximities'];
 }): SiteCriteria {
   return {
     rig: toRig(input.rig),
     hookups: input.hookups,
     minAmps: input.min_amps,
     siteTypes: input.site_types,
+    drivewayEntries: input.driveway_entry,
+    waterProximities: input.water_proximity,
     minPeople: input.min_people,
     accessible: input.accessible,
     petsAllowed: input.pets_allowed,

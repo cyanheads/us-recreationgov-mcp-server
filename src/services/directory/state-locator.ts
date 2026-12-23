@@ -9,6 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { z } from '@cyanheads/mcp-ts-core';
+import { foldApostrophes, joinApostrophes } from './schema.js';
 
 /** The 50 states, DC, and the five territories with permanent residents. */
 export const STATES = [
@@ -71,9 +72,13 @@ export const STATES = [
 ] as const;
 export type StateCode = (typeof STATES)[number]['code'];
 
-/** Upper case, periods dropped, single spaces: `D.C.` and `Washington  dc` both resolve. */
+/** Upper case, periods and apostrophes dropped, single spaces: `D.C.`, `Washington  dc`, and `Hawai'i` all resolve. */
 const foldState = (text: string) =>
-  text.trim().toUpperCase().replaceAll('.', '').replace(/\s+/g, ' ');
+  joinApostrophes(foldApostrophes(text))
+    .trim()
+    .toUpperCase()
+    .replaceAll('.', '')
+    .replace(/\s+/g, ' ');
 
 const STATE_BY_TEXT: ReadonlyMap<string, StateCode> = new Map<string, StateCode>([
   ...STATES.map(({ code }) => [code, code] as const),
@@ -88,6 +93,22 @@ const STATE_BY_TEXT: ReadonlyMap<string, StateCode> = new Map<string, StateCode>
 export function parseState(text: string | undefined): StateCode | undefined {
   return text === undefined ? undefined : STATE_BY_TEXT.get(foldState(text));
 }
+
+/**
+ * Whether a point is within the rough bounds of the states, Hawaii and Puerto
+ * Rico included. Guam, the Northern Marianas, American Samoa, and the last of the
+ * Aleutians lie outside. A pair from inside that was swapped or had a sign turned
+ * is never within them, and neither is one from Guam or American Samoa.
+ */
+export const isInStateBounds = ({ lat, lon }: Point): boolean =>
+  lat >= 17 && lat <= 72 && lon >= -180 && lon <= -64;
+
+/** The pairs a point may stand for: latitude and longitude swapped, or either one's sign turned. */
+export const misreadings = ({ lat, lon }: Point): Point[] => [
+  { lat: lon, lon: lat },
+  { lat, lon: -lon },
+  { lat: -lat, lon },
+];
 
 /**
  * The packaged polygon file. Each ring is flat `[x, y, dx, dy, …]` longitude and
@@ -251,11 +272,7 @@ export class StateLocator {
     const valid = isOnGlobe(point);
     const state = valid ? this.stateAt(point) : undefined;
     if (state) return { ...point, state, corrected: false };
-    const matches = [
-      { lat: point.lon, lon: point.lat },
-      { lat: point.lat, lon: -point.lon },
-      { lat: -point.lat, lon: point.lon },
-    ].flatMap((candidate) => {
+    const matches = misreadings(point).flatMap((candidate) => {
       const match = isOnGlobe(candidate) ? this.stateAt(candidate) : undefined;
       return match ? [{ ...candidate, state: match, corrected: true }] : [];
     });

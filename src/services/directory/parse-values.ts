@@ -11,6 +11,8 @@ import {
   LISTED_WITHOUT_LENGTH,
   type Shade,
   type TourEffort,
+  WATER_PROXIMITIES,
+  type WaterProximity,
 } from './types.js';
 
 /** Placeholder RIDB publishers type into length fields; some "99 ft" sites have 20-ft driveways. */
@@ -228,6 +230,16 @@ export function parseShade(raw: string | undefined): Shade | null {
   if (text === 'full' || text === 'partial') return text;
   const shaded = parseYesNo(raw, 'Shade');
   return shaded === null ? null : shaded ? 'yes' : 'no';
+}
+
+/** Proximity to Water: every kind a value names, alone or in a list. What isn't recognized is skipped. */
+export function parseWaterProximity(raw: string | undefined): WaterProximity[] {
+  const parts = new Set(
+    fold(raw)
+      ?.split(',')
+      .map((part) => part.trim()),
+  );
+  return WATER_PROXIMITIES.filter((kind) => parts.has(kind));
 }
 
 /** False when Site Access names hiking, walking, boating, or biking in and doesn't also name driving. */

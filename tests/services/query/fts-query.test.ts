@@ -7,6 +7,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildSearchQuery } from '@/services/query/fts-query.js';
 import { type LoadedFixture, loadFixture } from '../../fixtures/export-fixture.js';
+import { growthOf } from '../directory/regex-steps.js';
 
 const matchOf = (text: string) => buildSearchQuery(text)?.match;
 const NUL = String.fromCodePoint(0);
@@ -15,7 +16,25 @@ describe('buildSearchQuery', () => {
   it.each([
     ['one word', 'Yosemite', '"Yosemite"'],
     ['every word, all required', 'Upper  Pines\tcamp', '"Upper" AND "Pines" AND "camp"'],
-    ['an apostrophe inside its term', "Coeur d'Alene", `"Coeur" AND "d'Alene"`],
+    [
+      'an apostrophe inside a term, apart or as one word',
+      "Coeur d'Alene",
+      `"Coeur" AND ("d'Alene" OR "dAlene")`,
+    ],
+    [
+      'every mark for one alike',
+      'Pu\u{2BB}u O\u{B4}Brien`',
+      `("Pu'u" OR "Puu") AND ("O'Brien'" OR "OBrien'")`,
+    ],
+    ['an apostrophe that parts no letters', "'Ohi 4'6 rock'", `"'Ohi" AND "4'6" AND "rock'"`],
+    ['a lone mark, dropped', '\u{2BB} pines', '"pines"'],
+    [
+      'a possessive typed as two words, or an s that is a word of its own',
+      'Devil s Garden',
+      '("Devils" OR ("Devil" AND "s")) AND "Garden"',
+    ],
+    ['an s that follows no word', 's fork', '"s" AND "fork"'],
+    ['an s after a small word', 'the s fork', '"s" AND "fork"'],
     ['a possessive without its apostrophe', "Devil's Garden", '"Devils" AND "Garden"'],
     ['a curly possessive', 'Devil\u{2019}s Garden', '"Devils" AND "Garden"'],
     ['a quotation mark, doubled', 'say"hi', '"say""hi"'],
@@ -27,6 +46,12 @@ describe('buildSearchQuery', () => {
     ['terms without a letter or digit, dropped', '"*" pines - ()', '"pines"'],
     ['letters and digits of any script', '日本 ٣', '"日本" AND "٣"'],
     ['a repeated word once', 'creek Creek CREEK', '"CREEK"'],
+    [
+      'a word repeated in other spellings once',
+      "Hawai'i Hawaii Hawai\u{2BB}i",
+      `("Hawai'i" OR "Hawaii")`,
+    ],
+    ['a word repeated with other accents once', 'Caf\u{E9} cafe\u{301} cafe', '"cafe"'],
     ['a control character as a space', `half${NUL}dome`, '"half" AND "dome"'],
   ])('reads %s', (_what, text, match) => {
     expect(matchOf(text)).toBe(match);
@@ -67,6 +92,15 @@ describe('buildSearchQuery', () => {
   it.each(['', '   ', '"*( ^ -', NUL, '&&'])('has no query for %j', (text) => {
     expect(buildSearchQuery(text)).toBeUndefined();
   });
+});
+
+describe('the cost of a query twice as long', () => {
+  it.each(["'", "a'", "a'b ", "a's", 's ', 'a s ', 's)', ' ', 'e\u{301}', "\u{2BB}a'"])(
+    'is about twice as high for %j over and over',
+    async (unit) => {
+      expect(await growthOf((length) => buildSearchQuery(unit.repeat(length)))).toBeLessThan(2.5);
+    },
+  );
 });
 
 describe('on the fixture index', () => {

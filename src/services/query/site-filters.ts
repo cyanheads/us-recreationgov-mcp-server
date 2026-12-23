@@ -7,10 +7,14 @@
  */
 
 import {
+  type DrivewayEntry,
+  drivewayEntryBits,
   type SiteColumns,
   type SiteType,
   type SiteUsage,
   siteTypeBits,
+  type WaterProximity,
+  waterProximityBits,
 } from '@/services/directory/types.js';
 import type { AppliedFilters } from './filters.js';
 import { equipmentFor, evaluateFit, type Fit, fitOf, isOfType, type Rig } from './fit.js';
@@ -23,6 +27,8 @@ export type Hookup = (typeof HOOKUPS)[number];
 /** What a site has to offer. Empty lists and undefined values don't filter. */
 export interface SiteCriteria {
   accessible?: boolean | undefined;
+  /** Any one is enough. */
+  drivewayEntries: readonly DrivewayEntry[];
   /** Every one is required. */
   hookups: readonly Hookup[];
   minAmps?: number | undefined;
@@ -32,6 +38,8 @@ export interface SiteCriteria {
   /** Any one is enough. */
   siteTypes: readonly SiteType[];
   usage: SiteUsage | 'any';
+  /** Any one is enough. */
+  waterProximities: readonly WaterProximity[];
 }
 
 /** One filter over the columns. */
@@ -72,6 +80,7 @@ export class SiteFilters {
     this.#addHookups(criteria.hookups);
     this.#addMinimums(criteria);
     this.#addTypes(criteria.siteTypes);
+    this.#addPlacement(criteria);
     this.#addFlags(criteria);
     if (criteria.rig) this.applied.rig = describeRig(criteria.rig);
   }
@@ -97,7 +106,6 @@ export class SiteFilters {
 
   /** Judges a site by every filter and the rig. */
   judge(index: number): SiteVerdict {
-    const { rig } = this;
     let failed = 0;
     for (let bit = 0; bit < this.#filters.length; bit++) {
       if ((this.#filters[bit] as SiteFilter).passes(index)) continue;
@@ -105,14 +113,36 @@ export class SiteFilters {
       // Two failures can't be mended by dropping one filter, so the rest doesn't matter.
       if ((failed & (failed - 1)) !== 0) return { failed, fit: undefined };
     }
-    return { failed, fit: rig && fitOf(evaluateFit(this.#sites, index, rig)) };
+    return { failed, fit: this.fitAt(index) };
+  }
+
+  /** The rig's verdict at a site, whatever the filters say. Undefined without a rig. */
+  fitAt(index: number): Fit | undefined {
+    return this.rig && fitOf(evaluateFit(this.#sites, index, this.rig));
   }
 
   /** Whether a site passes the `bit`th of {@link names}, whatever the others say. */
   passesAlone(bit: number, index: number): boolean {
     const filter = this.#filters[bit];
-    if (filter) return filter.passes(index);
-    return this.rig !== undefined && fitOf(evaluateFit(this.#sites, index, this.rig)) === 'yes';
+    return filter ? filter.passes(index) : this.fitAt(index) === 'yes';
+  }
+
+  /** Every filter a site fails, `usage` first and the rig left out, each marked when the site doesn't state the value. */
+  failuresAt(index: number): string[] {
+    return [
+      ...(this.hasUsage(index) ? [] : ['usage']),
+      ...this.#filters.flatMap(({ isStated, name, passes }) => {
+        if (passes(index)) return [];
+        return [isStated?.(index) === false ? `${name} (not stated)` : name];
+      }),
+    ];
+  }
+
+  /** Whether nothing a site publishes fails a filter: each one it fails reads a value it doesn't state. */
+  isUndecided(index: number): boolean {
+    return this.#filters.every(
+      ({ isStated, passes }) => passes(index) || isStated?.(index) === false,
+    );
   }
 
   /** Whether the site publishes the value the `bit`th filter reads. */
@@ -167,6 +197,28 @@ export class SiteFilters {
     this.#add('site_types', [...siteTypes], {
       passes: (index) => isOfType(this.#sites, index, wanted),
     });
+  }
+
+  #addPlacement({ drivewayEntries, waterProximities }: SiteCriteria): void {
+    const { drivewayEntry, waterProximity } = this.#sites;
+    const addAnyOf = (
+      name: string,
+      values: readonly string[],
+      wanted: number,
+      column: Uint8Array,
+    ) =>
+      this.#add(name, [...values], {
+        passes: (index) => ((column[index] as number) & wanted) !== 0,
+        isStated: (index) => column[index] !== 0,
+      });
+    if (drivewayEntries.length > 0) {
+      const wanted = drivewayEntryBits(drivewayEntries);
+      addAnyOf('driveway_entry', drivewayEntries, wanted, drivewayEntry);
+    }
+    if (waterProximities.length > 0) {
+      const wanted = waterProximityBits(waterProximities);
+      addAnyOf('water_proximity', waterProximities, wanted, waterProximity);
+    }
   }
 
   #addFlags({ accessible, petsAllowed }: SiteCriteria): void {
@@ -231,14 +283,15 @@ export const describeOtherUsage = (
 
 /**
  * How many sites, or other records, each filter left out for a value RIDB
- * doesn't state. Bits are those of `names`.
+ * doesn't state. Bits are those of `names`; a count after the last of them is
+ * of records that leave out several of the values and state nothing against the rest.
  */
 export function describeUnstated(
   names: readonly string[],
   counts: readonly number[],
   { many, one }: Noun = { one: 'site', many: 'sites' },
 ): string[] {
-  const parts = names.flatMap((name, bit) => {
+  const parts = [...names, 'more than one filter'].flatMap((name, bit) => {
     const count = counts[bit] ?? 0;
     return count > 0 ? [`${plural(count, one, many)} by ${name}`] : [];
   });

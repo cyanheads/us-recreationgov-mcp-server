@@ -26,7 +26,7 @@ import {
   parseVehicleAccess,
   unlessNone,
 } from '@/services/directory/parse-values.js';
-import { foldPossessives } from '@/services/directory/schema.js';
+import { foldApostrophes, indexText, joinApostrophes } from '@/services/directory/schema.js';
 import { classifySiteType } from '@/services/directory/site-types.js';
 import { parseState } from '@/services/directory/state-locator.js';
 import { countSteps, growthOf } from './regex-steps.js';
@@ -36,9 +36,11 @@ const READERS: Record<string, (text: string) => unknown> = {
   classifySiteType,
   cleanText,
   decodeEntities,
-  foldPossessives,
+  foldApostrophes,
   htmlToMarkdown,
+  indexText,
   isPhrase,
+  joinApostrophes,
   mergeDescriptions: (text) => mergeDescriptions('A cave tour.', text),
   parseAmps,
   parseDate,
@@ -57,7 +59,7 @@ const READERS: Record<string, (text: string) => unknown> = {
 const STARTS = ['', 'a@b', '1', '30 ft', '<a href='];
 const UNITS = [
   ...[' ', '.', '1', 'a', '!', '-', "'", '"', '<', '&', '#', '/', '\\', '\n', '*'],
-  ...['1 ', '1.', '.a', 'a.', ', ', '30 amps ', "a's", 'http://'],
+  ...['1 ', '1.', '.a', 'a.', ', ', '30 amps ', "a's", "a'b", "a'b ", 'http://'],
   ...['<p ', '<p "', ' href=', '</style ', '&#1', '&amp', '](', '](<'],
 ];
 const ENDS = ['', ' x', '>'];

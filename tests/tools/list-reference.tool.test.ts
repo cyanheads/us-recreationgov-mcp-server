@@ -9,6 +9,7 @@
 import type { z } from '@cyanheads/mcp-ts-core';
 import { describe, expect, it, vi } from 'vitest';
 import { findCampgroundsTool } from '@/mcp-server/tools/definitions/find-campgrounds.tool.js';
+import { findCampsitesTool } from '@/mcp-server/tools/definitions/find-campsites.tool.js';
 import { listReferenceTool } from '@/mcp-server/tools/definitions/list-reference.tool.js';
 import { ControlDb } from '@/services/directory/control-db.js';
 import { versionDir } from '@/services/directory/current-files.js';
@@ -73,10 +74,47 @@ describe('recreation_list_reference', () => {
     it('lists each campsite attribute with how many sites state it', async () => {
       const { data } = await list('attributes');
       expect(data.total).toBe(68);
-      expect(data.entries[0]).toEqual({ value: 'Accessibility', count: 13 });
-      expect(data.entries).toContainEqual({ value: 'Max Vehicle Length', count: 146 });
-      expect(data.entries).toContainEqual({ value: 'Pets Allowed', count: 169 });
-      expect(data.entries).toContainEqual({ value: 'Sewer Hookup', count: 9 });
+      const counts = new Map(data.entries.map(({ count, value }) => [value, count]));
+      expect(data.entries[0]?.value).toBe('Accessibility');
+      expect(counts.get('Accessibility')).toBe(13);
+      expect(counts.get('Max Vehicle Length')).toBe(146);
+      expect(counts.get('Pets Allowed')).toBe(169);
+      expect(counts.get('Sewer Hookup')).toBe(9);
+    });
+
+    it('says which filter reads an attribute, and the topic says how to read the rest', async () => {
+      const { data, text } = await list('attributes');
+      const filters = data.entries.flatMap(({ description, value }) =>
+        description === undefined ? [] : [[value, description]],
+      );
+      expect(Object.fromEntries(filters)).toEqual({
+        Accessibility: 'Read by the accessible filter.',
+        'Accessible Occupant Message': 'Read by the accessible filter.',
+        'Driveway Entry': 'Read by the driveway_entry filter.',
+        'Driveway Length': 'Read by the rig filter.',
+        'Electricity Hookup': 'Read by the hookups and min_amps filters.',
+        'Max Num of People': 'Read by the min_people filter.',
+        'Max Num of Vehicles': 'Read by the rig filter.',
+        'Max Vehicle Length': 'Read by the rig filter.',
+        'Pets Allowed': 'Read by the pets_allowed filter.',
+        'Proximity to Water': 'Read by the water_proximity filter.',
+        'Sewer Hookup': 'Read by the hookups filter.',
+        'Site Access': 'Read by the rig filter.',
+        'Site Length': 'Read by the rig filter.',
+        'Water Hookup': 'Read by the hookups filter.',
+      });
+      // Each names an input both campground tools have.
+      const named = filters.flatMap(
+        ([, meaning = '']) =>
+          /^Read by the (.+?) filters?\.$/.exec(meaning)?.[1]?.split(' and ') ?? [],
+      );
+      expect(named.length).toBeGreaterThanOrEqual(filters.length);
+      for (const tool of [findCampgroundsTool, findCampsitesTool]) {
+        for (const name of named) expect(Object.keys(tool.input.shape)).toContain(name);
+      }
+      expect(text).toContain('- **Pets Allowed** · **Meaning:** Read by the pets');
+      const { topic } = listReferenceTool.input.shape;
+      expect(topic.description).toContain('include: ["attributes"] on recreation_find_campsites');
     });
   });
 

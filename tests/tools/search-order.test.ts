@@ -46,6 +46,16 @@ useDirectory({
     campground('devils', 'DEVILS QUOLL CAMPGROUND', {}),
     campground('devil-s', "Devil's Quoll Camp", {}),
     campground('tiger', 'Tiger Bend', { ParentRecAreaID: 'thylacine' }),
+    campground('bare', 'Koala Rim', {}),
+    campground('says-so', 'KOALA RIM CAMPGROUND', { FacilityDescription: LONG_TEXT }),
+    campground('split', 'Potoroo Bluff Area (Numbat Lake)', {}),
+    campground('together', 'Potoroo Lake Campground - Bilby Hills NF (UT)', {}),
+    campground('and', 'Bandicoot and Dunnart River', {}),
+    campground('ampersand', 'Bandicoot & Dunnart River', {}),
+    campground('of-the', 'Rim of the Wallaroo Horse and Group Camp', {}),
+    campground('without-of', 'Wallaroo Rim', {}),
+    campground('mt', 'Mt. Bettong Horse and Group Camp', {}),
+    campground('mount', 'Mount Bettong', {}),
   ]),
   RecAreas: appendRows([
     area('keywords', 'Elk Bend', { Keywords: REPEATED, RecAreaDescription: REPEATED }),
@@ -59,8 +69,15 @@ describe('a text search', () => {
   const campgrounds = async (query: string) =>
     (await call(findCampgroundsTool, { query })).data.campgrounds.map((row) => row.facility_id);
 
-  it('puts names with more of the words first, and of those the ones with the fewest others', async () => {
+  it('puts names with more of the words first, then those that hold them side by side, then the shortest', async () => {
     expect(await campgrounds('zebra larch')).toEqual([
+      'exact',
+      'longer',
+      'apart',
+      'one-word',
+      'keywords',
+    ]);
+    expect(await campgrounds('larch zebra')).toEqual([
       'exact',
       'apart',
       'longer',
@@ -69,11 +86,41 @@ describe('a text search', () => {
     ]);
   });
 
+  it('puts the place typed before a shorter name that has its words apart', async () => {
+    for (const query of ['potoroo lake campground', 'potoroo lake']) {
+      expect(await campgrounds(query)).toEqual(['together', 'split']);
+    }
+  });
+
+  it('looks for the words between them too, such as and or of the', async () => {
+    expect(await campgrounds('bandicoot and dunnart river')).toEqual(['and', 'ampersand']);
+    expect(await campgrounds('bandicoot & dunnart river')).toEqual(['ampersand', 'and']);
+    // Around them, such words and campground are not part of the name.
+    for (const query of [
+      'rim of the wallaroo',
+      'the campground at Rim of the Wallaroo campground',
+    ]) {
+      expect(await campgrounds(query)).toEqual(['of-the', 'without-of']);
+    }
+    expect(await campgrounds('the wallaroo rim campground')).toEqual(['without-of', 'of-the']);
+  });
+
+  it('takes an abbreviation and its word as equal when it looks for words side by side', async () => {
+    for (const query of ['mt bettong', 'mount bettong']) {
+      expect(await campgrounds(query)).toEqual(['mount', 'mt']);
+    }
+  });
+
   it('puts a campground before its group camp and its shelter', async () => {
     expect(await campgrounds('quokka cove')).toEqual(['cove', 'cove-group', 'cove-shelter']);
     // The area's name tells no more than the campground's own here.
     expect((await campgrounds('quokka cove wombat'))[0]).toBe('cove');
     expect((await campgrounds('quokka cove campground'))[0]).toBe('cove');
+  });
+
+  it('puts a name that says campground before the same one without, when the query says it', async () => {
+    expect(await campgrounds('koala rim campground')).toEqual(['says-so', 'bare']);
+    expect((await campgrounds('koala rim'))[0]).toBe('bare');
   });
 
   it('puts the campgrounds of an area before others that share its words', async () => {
@@ -109,9 +156,11 @@ describe('a text search', () => {
   });
 
   it('ranks by the text where no name has a word, not by the length of the name', async () => {
-    const found = await campgrounds('quartz');
-    expect(found[0]).toBe('longer'); // a keyword counts for more than the description
-    expect(found.slice(1).sort()).toEqual(['apart', 'cove', 'exact']);
+    for (const query of ['quartz', 'quartz campground']) {
+      const found = await campgrounds(query);
+      expect(found[0]).toBe('longer'); // a keyword counts for more than the description
+      expect(found.slice(1).sort()).toEqual(['apart', 'cove', 'exact', 'says-so']);
+    }
   });
 
   it('does so in every finder', async () => {

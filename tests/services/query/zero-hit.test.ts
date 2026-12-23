@@ -122,6 +122,28 @@ describe('describeZeroHit', () => {
     );
   });
 
+  it.each<[what: string, latitude: number, longitude: number, intended: string | undefined]>([
+    ['a longitude without its minus sign', 35.6, 83.94, 'latitude 35.6, longitude -83.94'],
+    ['a swapped pair', -83.94, 35.6, 'latitude 35.6, longitude -83.94'],
+    ['a latitude with a minus sign', -35.6, -83.94, 'latitude 35.6, longitude -83.94'],
+    ['Guam', 13.45, 144.8, undefined],
+    ['American Samoa', -14.3, -170.7, undefined],
+    ['Paris', 48.86, 2.35, undefined],
+  ])(
+    'names the pair that was meant instead of a huge radius: %s',
+    async (_what, latitude, longitude, intended) => {
+      const near = { latitude, longitude, radius_miles: 50 };
+      const text = await explain({ near, names: ['near'], misses: [miss(PINEGROVE, [0], 6512.4)] });
+      expect(text).toBe(
+        `No campground matched. The nearest campground is "PINEGROVE" at 6512.4 miles${
+          intended
+            ? `. near may have a wrong sign, or its latitude and longitude swapped: ${intended} is within the range of US coordinates.`
+            : '; near.radius_miles: 6513 reaches it.'
+        }`,
+      );
+    },
+  );
+
   it('offers a filter that names records only when nothing else helps', async () => {
     const names = ['facility_ids', 'state'];
     const pinned = 'facility_ids';

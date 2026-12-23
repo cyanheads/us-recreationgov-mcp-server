@@ -37,6 +37,7 @@ import {
   openStore,
   type StoreOptions,
 } from '@/services/directory/directory-store.js';
+import { SCHEMA_VERSION } from '@/services/directory/schema.js';
 import { BuildBench, HOUR, MINUTE, START } from '../../fixtures/build-bench.js';
 import { tempDir } from '../../fixtures/temp-dir.js';
 
@@ -165,7 +166,7 @@ describe('the page lists', () => {
     paths: ['/ticket/f0/ticket/t0'],
   };
   const partial: ListedPages = {
-    schemaVersion: 1,
+    schemaVersion: SCHEMA_VERSION,
     expected: [CAMPGROUNDS, TOURS],
     files: { [CAMPGROUNDS]: campgrounds },
   };
@@ -240,7 +241,7 @@ describe('the page lists', () => {
   it('call nothing unlisted when their file is damaged', async () => {
     const bench = await openOnBuilt();
     writeListed(bench.dir, complete);
-    writeFileSync(listedFile(bench.dir), '{"schemaVersion":1,"expected":[');
+    writeFileSync(listedFile(bench.dir), `{"schemaVersion":${SCHEMA_VERSION},"expected":[`);
     using directory = await getDirectory(signal);
     expect(directory.listed('facility', 'f1')).toEqual({ state: 'unknown' });
   });
@@ -280,7 +281,7 @@ describe('a folder that can only be read', () => {
   const openReadOnly = async (options: Partial<StoreOptions>) => {
     const bench = await BuildBench.openBuilt();
     writeListed(bench.dir, {
-      schemaVersion: 1,
+      schemaVersion: SCHEMA_VERSION,
       expected: ['/campground/sitemap1.xml.gz'],
       files: {
         '/campground/sitemap1.xml.gz': {
@@ -775,7 +776,7 @@ describe('the status', () => {
     const bench = await openOnBuilt({ autoBuild: true });
     expect(await getStatus()).toEqual({ state: 'ready', directory });
     writeListed(bench.dir, {
-      schemaVersion: 1,
+      schemaVersion: SCHEMA_VERSION,
       expected: ['/permit/sitemap1.xml.gz', '/tour/sitemap1.xml.gz'],
       files: {
         '/permit/sitemap1.xml.gz': {

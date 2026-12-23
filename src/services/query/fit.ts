@@ -367,7 +367,12 @@ export function describeFit(
       const isDriveway = !Number.isNaN(sites.drivewayFt[index] as number);
       const parking = `${isDriveway ? 'driveway' : 'site'} is ${parkingFt(sites, index)} ft`;
       if (reason === 'exceeds_parking') {
-        return `The ${parking} long, shorter than the ${describeWhole(rig)}, though no published limit rules it out.`;
+        const isOverMaximum =
+          'combinedFt' in rig && (rig.combinedFt as number) > (sites.maxVehicleFt[index] as number);
+        const limits = isOverMaximum
+          ? `and the site's ${maximum} is too, though that may be for the ${RIG_NAMES[rig.type].one} alone`
+          : 'though no published limit rules it out';
+        return `The ${parking} long, shorter than the ${describeWhole(rig)}, ${limits}.`;
       }
       return Number.isNaN(parkingFt(sites, index))
         ? 'The site publishes no length limit.'

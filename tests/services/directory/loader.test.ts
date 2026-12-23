@@ -154,6 +154,23 @@ describe('points and states', () => {
     });
   });
 
+  it.each<[what: string, published: string, lat: number | null, lon: number | null]>([
+    ['as published', '-83.632370,36.603622', 36.603622, -83.63237],
+    ['with latitude and longitude swapped', '36.603622,-83.632370', 36.603622, -83.63237],
+    ['swapped, and off the globe that way', '35.03,-111.463333', 35.03, -111.463333],
+    ['without the minus sign', '83.632370,36.603622', 36.603622, -83.63237],
+    ['without the minus sign, in Alaska', '149.9,61.2', 61.2, -149.9],
+    ['in Guam', '144.8,13.45', 13.45, 144.8],
+    ['in American Samoa', '-170.7,-14.3', -14.3, -170.7],
+    ['off the globe whichever way it is read', '-100,-120', null, null],
+  ])('of a campsite come out right when published %s', async (_what, published, lat, lon) => {
+    const { db } = await loadEdited({
+      // The date moves too, since an edit has to change something.
+      Campsites: (csv) => csv.replace('-83.632370,36.603622,2021-10-25', `${published},2021-10-26`),
+    });
+    expect(row(db, 'campsite', '10158182', 'lat, lon')).toEqual({ lat, lon });
+  });
+
   it('fill the state link table', () => {
     const states = all(loaded.db, "SELECT state FROM facility_state WHERE facility_id = '238992'");
     expect(states.map(({ state }) => state)).toEqual(['ID', 'UT', 'WY']);
@@ -399,7 +416,7 @@ describe('campsites', () => {
       loaded.db,
       'campsite',
       '10158221',
-      'electric, max_amps, amps, water, sewer, max_people, max_vehicles, s_ft, clearance_ft, entry, surface, shade, pets, access_ok, "usage", attributes, equipment',
+      'electric, max_amps, amps, water, sewer, max_people, max_vehicles, s_ft, clearance_ft, entry, surface, shade, water_proximity, pets, access_ok, "usage", attributes, equipment',
     ) as Row;
     expect(site).toMatchObject({
       electric: 1,
@@ -414,6 +431,7 @@ describe('campsites', () => {
       entry: 'back_in',
       surface: 'paved',
       shade: 'yes',
+      water_proximity: '[]',
       pets: 1,
       access_ok: 1,
       usage: 'overnight',
@@ -426,6 +444,36 @@ describe('campsites', () => {
     expect(equipment).toHaveLength(11);
     expect(equipment).toContainEqual({ name: 'FIFTH WHEEL', max_length_ft: 45 });
     expect(equipment).toContainEqual({ name: 'LARGE TENT OVER 9X12`' });
+  });
+
+  it('list each kind of water a site is on', async () => {
+    const water = (db: SqliteHandle, id: string) =>
+      row(db, 'campsite', id, 'water_proximity')?.water_proximity;
+    expect(water(loaded.db, '10004590')).toBe('["lakefront"]');
+    const { db } = await loadEdited({
+      CampsiteAttributes: (csv) =>
+        `${csv}72,Proximity to Water,"Riverfront,Springs",10158221,Campsite\n72,Proximity to Water,N/A,10207677,Campsite\n`,
+    });
+    expect(water(db, '10158221')).toBe('["riverfront","springs"]');
+    expect(water(db, '10207677')).toBe('[]');
+  });
+
+  it('leave out an attribute RIDB gives no name', async () => {
+    const { db } = await loadEdited({
+      CampsiteAttributes: (csv) =>
+        `${csv}10590,,Riverfront,10158221,Campsite\n10590, ,Lakefront,10207677,Campsite\n`,
+    });
+    expect(all(db, "SELECT name FROM attribute WHERE trim(name) = ''")).toEqual([]);
+    expect(all(db, 'SELECT count(*) AS n FROM attribute')).toEqual([{ n: 68 }]);
+    for (const id of ['10158221', '10207677']) {
+      const site = row(db, 'campsite', id, 'attributes, water_proximity') as Row;
+      expect(site).toEqual(row(loaded.db, 'campsite', id, 'attributes, water_proximity'));
+      expect(
+        Object.keys(JSON.parse(String(site.attributes))).map((name) => name.trim()),
+      ).not.toContain('');
+      // Nothing says that its value is about water.
+      expect(site.water_proximity).toBe('[]');
+    }
   });
 
   it('leave out sites held back from the public', () => {

@@ -4,6 +4,7 @@
  * @module tests/tools/enrichment.test
  */
 
+import type { z } from '@cyanheads/mcp-ts-core';
 import { createMockContext, getEnrichment } from '@cyanheads/mcp-ts-core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -11,6 +12,7 @@ import {
   directoryTrailer,
   enrichDirectory,
 } from '@/mcp-server/tools/definitions/_enrichment.js';
+import { allToolDefinitions } from '@/mcp-server/tools/definitions/index.js';
 import { listReferenceTool } from '@/mcp-server/tools/definitions/list-reference.tool.js';
 import { call, freezeClock, plain, useDirectory } from './harness.js';
 
@@ -46,6 +48,23 @@ describe('enrichDirectory', () => {
     expect(notice).toBe(
       'One. Two. This directory is 21 days old, so recent changes may be missing.',
     );
+  });
+});
+
+describe('what sorted_by can read', () => {
+  it('includes bookings_fy only where the rows can be ordered by it', () => {
+    const orders = allToolDefinitions.flatMap(({ enrichment = {}, input, name }) => {
+      const { sorted_by: sortedBy } = enrichment as { sorted_by?: z.ZodEnum };
+      return sortedBy ? [[name, 'order' in input.shape, sortedBy.options]] : [];
+    });
+    const usual = ['distance', 'relevance', 'name'];
+    expect(orders).toEqual([
+      ['recreation_find_campgrounds', true, [...usual, 'bookings_fy']],
+      ['recreation_find_facilities', true, [...usual, 'bookings_fy']],
+      ['recreation_find_permit_entries', false, usual],
+      ['recreation_find_tours', false, usual],
+      ['recreation_find_areas', false, usual],
+    ]);
   });
 });
 

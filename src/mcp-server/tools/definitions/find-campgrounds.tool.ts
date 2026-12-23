@@ -8,13 +8,13 @@ import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { getDirectory } from '@/services/directory/directory-store.js';
 import { findCampgrounds } from '@/services/query/campground-query.js';
 import {
-  bookingsEnrichment,
+  bookedFinderEnrichment,
   bookingsTrailer,
   enrichBookings,
   enrichFinder,
-  finderEnrichment,
   finderTrailer,
 } from './_enrichment.js';
+import { nearBesideOrderSchema, orderSchema } from './_order.js';
 import { applyLimit, limitSchema, nextOffsetSchema, offsetSchema } from './_page-limit.js';
 import { facilityLines, facts, pageLine, record, renderCounts } from './_render.js';
 import {
@@ -24,7 +24,8 @@ import {
   choice,
   facilityOutput,
   includeUnlistedSchema,
-  nearSchema,
+  offByDefault,
+  optionalFlag,
   optionalText,
   SITE_USAGES,
   siteFilterInputs,
@@ -39,30 +40,25 @@ export const findCampgroundsTool = tool('recreation_find_campgrounds', {
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   input: z.object({
     query: optionalText(
-      'Words from the name, keywords, area, or description. Every word must appear.',
+      'Words from the name, keywords, area, kind, or description. Every word must appear.',
     ),
-    near: nearSchema,
+    near: nearBesideOrderSchema,
     state: stateSchema,
     agency: agencySchema,
     area_id: areaIdSchema,
     activity: activitySchema,
     ...siteFilterInputs,
-    reservable: z
-      .boolean()
-      .optional()
-      .describe('true: takes reservations on Recreation.gov. false: does not.'),
+    reservable: optionalFlag('true: takes reservations on Recreation.gov. false: does not.'),
     usage: choice(
       SITE_USAGES,
       'overnight',
       'Overnight sites, day-use sites such as picnic shelters, or both. Default overnight.',
     ),
-    include_unknown_fit: z
-      .boolean()
-      .default(false)
-      .describe(
-        'With rig, also return campgrounds with no confirmed site but some whose fit is unknown.',
-      ),
+    include_unknown_fit: offByDefault(
+      'With rig, also return campgrounds with no confirmed site but some whose fit is unknown.',
+    ),
     include_unlisted: includeUnlistedSchema,
+    order: orderSchema,
     get limit() {
       return limitSchema();
     },
@@ -114,7 +110,7 @@ export const findCampgroundsTool = tool('recreation_find_campgrounds', {
       .optional()
       .describe('With rig: campgrounds with no confirmed site but some whose fit is unknown.'),
   }),
-  enrichment: { ...finderEnrichment, ...bookingsEnrichment },
+  enrichment: bookedFinderEnrichment,
   enrichmentTrailer: { ...finderTrailer, ...bookingsTrailer },
   errors: [
     {
@@ -206,6 +202,7 @@ export const findCampgroundsTool = tool('recreation_find_campgrounds', {
       reservable: input.reservable,
       includeUnknownFit: input.include_unknown_fit,
       includeUnlisted: input.include_unlisted,
+      order: input.order,
       limit,
       offset: input.offset,
       sites,

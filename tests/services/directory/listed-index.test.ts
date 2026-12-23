@@ -8,6 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ListedPages } from '@/services/directory/current-files.js';
 import { ListedIndex } from '@/services/directory/listed-index.js';
+import { SCHEMA_VERSION } from '@/services/directory/schema.js';
 import type { ListedKind } from '@/services/directory/types.js';
 
 const READ_AT = '2026-12-22T06:00:10.000Z';
@@ -15,7 +16,7 @@ const READ_AT = '2026-12-22T06:00:10.000Z';
 /** Page lists as stored, with every file of `sets` read and those of `missing` not yet. */
 function pagesOf(sets: Record<string, string[]>, missing: string[] = []): ListedPages {
   return {
-    schemaVersion: 1,
+    schemaVersion: SCHEMA_VERSION,
     expected: [...Object.keys(sets), ...missing],
     files: Object.fromEntries(
       Object.entries(sets).map(([file, paths]) => [

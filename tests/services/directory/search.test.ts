@@ -1,12 +1,12 @@
 /**
  * @fileoverview Tests for full-text search over a loaded directory, through
- * ranked queries with the design's column weights. How the index is stored is
- * not asserted.
+ * ranked queries with the design's column weights, and for the text a field is
+ * indexed as. How the index is stored is not asserted.
  * @module tests/services/directory/search.test
  */
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { rankSql } from '@/services/directory/schema.js';
+import { indexText, rankSql } from '@/services/directory/schema.js';
 import { type LoadedFixture, loadFixture } from '../../fixtures/export-fixture.js';
 
 const TABLE = { area: 'area', entry: 'permit_entry', facility: 'facility', tour: 'tour' } as const;
@@ -28,6 +28,29 @@ function search(kind: keyof typeof TABLE, match: string): string[] {
     .all(match)
     .map(({ name }) => name);
 }
+
+describe('indexText', () => {
+  it.each([
+    [
+      'nothing to add',
+      'Upper Pines, 6\u{2019}4\u{201D} \u{2018}tall\u{2019}',
+      "Upper Pines, 6'4\u{201D} 'tall'",
+    ],
+    ['a possessive', 'Devil\u{2019}s Garden', 'Devils Garden'],
+    ['a joined form at the end', "Coeur d'Alene Lake", "Coeur d'Alene Lake dAlene"],
+    [
+      'each joined form once',
+      "O'Hara, O\u{2BC}Hara and Kaua\u{2BB}i",
+      "O'Hara, O'Hara and Kaua'i OHara Kauai",
+    ],
+    ['every mark of a word', "Tempi'po'op Trail", "Tempi'po'op Trail Tempipoop"],
+    ['the rest of a hyphenated word', "Ma-le'l Dunes", "Ma-le'l Dunes Ma-lel"],
+    ['only the keyword that has it', "Fishing,d'Alene,Boating", "Fishing,d'Alene,Boating dAlene"],
+    ['a mark that ends a word', 'S\u{ED}t\u{2BC} Y\u{E1}', "S\u{ED}t' Y\u{E1}"],
+  ])('keeps the words as published: %s', (_what, text, indexed) => {
+    expect(indexText(text)).toBe(indexed);
+  });
+});
 
 describe('search', () => {
   it('matches other forms of a word', () => {

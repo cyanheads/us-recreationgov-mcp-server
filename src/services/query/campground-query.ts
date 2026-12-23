@@ -17,6 +17,7 @@ import {
   type PlaceFilters,
   type PlaceInput,
   placeFilters,
+  type RecordOrder,
   readCandidates,
   readNearMisses,
   type SortedBy,
@@ -24,7 +25,7 @@ import {
   sortOut,
 } from './filters.js';
 import { slicePage } from './finder-page.js';
-import { isTowed, nameRig, type Rig } from './fit.js';
+import { type Fit, isTowed, nameRig, type Rig } from './fit.js';
 import { joinNames, plural } from './phrasing.js';
 import {
   describeFlagOnly,
@@ -40,6 +41,7 @@ import {
 } from './site-filters.js';
 import {
   describeHidden,
+  describeOtherName,
   describePastEnd,
   describeUnplaced,
   describeZeroHit,
@@ -63,6 +65,8 @@ export interface CampgroundSearch extends PlaceInput {
   includeUnlisted: boolean;
   limit: number;
   offset: number;
+  /** Absent for the finder's own order. */
+  order?: RecordOrder | undefined;
   reservable?: boolean | undefined;
   sites: SiteCriteria;
 }
@@ -102,7 +106,11 @@ interface SiteTally {
   /** Public sites of any usage. */
   total: number;
   unknownFit: number;
-  /** For each site filter, the sites that fail only it, and only because RIDB doesn't state the value. */
+  /**
+   * For each site filter, the sites that fail only it, and only because RIDB
+   * doesn't state the value. After the last, those that fail several, each for
+   * the same reason.
+   */
   unstated: number[];
   /** Whether a site of the other usage passes every filter. */
   usageRestores: boolean;
@@ -128,6 +136,10 @@ class CampgroundScan {
     return { ...candidate, tally: this.#tally(candidate.rowid) };
   }
 
+  #accepts(fit: Fit | undefined): boolean {
+    return fit === undefined || fit === 'yes' || (fit === 'unknown' && this.#includeUnknownFit);
+  }
+
   #tally(facilityRowid: number): SiteTally {
     const { filters } = this;
     const indexes = this.#index.of(facilityRowid);
@@ -143,8 +155,7 @@ class CampgroundScan {
     };
     for (const index of indexes) {
       const { failed, fit } = filters.judge(index);
-      const isFitAccepted =
-        fit === undefined || fit === 'yes' || (fit === 'unknown' && this.#includeUnknownFit);
+      const isFitAccepted = this.#accepts(fit);
       if (!filters.hasUsage(index)) {
         tally.usageRestores ||= failed === 0 && isFitAccepted;
         continue;
@@ -157,6 +168,9 @@ class CampgroundScan {
       } else if (isFitAccepted && (failed & (failed - 1)) === 0) {
         tally.restoredBy |= failed;
         filters.countUnstated(tally.unstated, failed, index);
+      } else if (filters.isUndecided(index) && this.#accepts(filters.fitAt(index))) {
+        const several = filters.names.length;
+        tally.unstated[several] = (tally.unstated[several] ?? 0) + 1;
       }
     }
     return tally;
@@ -223,15 +237,17 @@ class CampgroundScan {
  * @throws {McpError} `unknown_state`, `unknown_agency`, or `unknown_activity`.
  */
 export function findCampgrounds(directory: Directory, search: CampgroundSearch): CampgroundPage {
-  const { includeUnlisted, limit, offset, reservable } = search;
+  const { includeUnlisted, limit, offset, order, reservable } = search;
   const filters = placeFilters(directory.handle, search, 'facility');
   if (reservable !== undefined) {
     addFilter(filters, 'reservable', reservable, 'facility.reservable = ?', reservable ? 1 : 0);
   }
   const scan = new CampgroundScan(directory.siteColumns(), search);
-  const judged = readCandidates(directory, CAMPGROUND_FINDER, filters, { includeUnlisted }).map(
-    (candidate) => scan.judge(candidate),
-  );
+  const judge = (admitted: PlaceFilters) =>
+    readCandidates(directory, CAMPGROUND_FINDER, admitted, { includeUnlisted, order }).map(
+      (candidate) => scan.judge(candidate),
+    );
+  const judged = judge(filters);
   const { hidden, shown, unplaced } = sortOut(judged.filter((record) => scan.isMatch(record)));
   const inScope = sortOut(judged).shown;
   const unknownOnly = inScope.filter(
@@ -261,13 +277,24 @@ export function findCampgrounds(directory: Directory, search: CampgroundSearch):
     ...(nextOffset !== undefined && { nextOffset }),
     hiddenUnlisted: hidden.length,
     ...(scan.filters.rig && { unknownFitCampgrounds: unknownOnly }),
-    sortedBy: sortedBy(filters),
+    sortedBy: sortedBy(filters, order),
     notices: [
       ...filters.notices,
       ...describeHidden(directory, CAMPGROUND_FINDER, hidden, CAMPGROUNDS),
       ...(shown.length === 0 ? explainNoMatch(directory, search, filters, scan) : []),
       ...(shown.length > 0 && page.length === 0
         ? [describePastEnd(offset, shown.length, CAMPGROUNDS)]
+        : []),
+      ...(shown.length > 0
+        ? describeOtherName(filters, CAMPGROUNDS, {
+            directory,
+            finder: CAMPGROUND_FINDER,
+            // One left out by its sites still shows that the name is spelled right.
+            matched: judged,
+            rerun: (query) =>
+              sortOut(judge({ ...filters, search: query }).filter((record) => scan.isMatch(record)))
+                .shown,
+          })
         : []),
       ...describeUnknownFit(unknownOnly, shown.length, search),
       ...describeSiteGaps(inScope, shown, scan.filters),
@@ -304,7 +331,7 @@ function describeSiteGaps(
   filters: SiteFilters,
 ): string[] {
   if (!filters.isActive) return [];
-  const unstated = filters.names.map((_, bit) =>
+  const unstated = Array.from({ length: filters.names.length + 1 }, (_, bit) =>
     inScope.reduce((total, { tally }) => total + (tally.unstated[bit] ?? 0), 0),
   );
   const flagOnly = shown.reduce((total, { tally }) => total + tally.flagOnly, 0);
@@ -396,6 +423,10 @@ function describeLack(name: string, criteria: SiteCriteria): string {
       return `recorded for ${plural(criteria.minPeople as number, 'person', 'people')} or more`;
     case 'site_types':
       return `of type ${joinNames(criteria.siteTypes, 'or')}`;
+    case 'driveway_entry':
+      return `recorded with a ${joinNames(criteria.drivewayEntries, 'or')} driveway`;
+    case 'water_proximity':
+      return `recorded as ${joinNames(criteria.waterProximities, 'or')}`;
     case 'pets_allowed':
       return `that says pets are ${criteria.petsAllowed ? '' : 'not '}allowed`;
     default:

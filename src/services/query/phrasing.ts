@@ -18,14 +18,19 @@ export const joinNames = (names: readonly string[], conjunction: 'and' | 'or' = 
 const MAX_NAME_LENGTH = 80;
 
 /**
- * A published name as a notice repeats it: in quotation marks, on one line, and
- * cut when long, so that nothing in it reads as the notice's own words.
+ * A published name as a notice repeats it, without the quotation marks: on one
+ * line, its own quotes single, and cut when long. Printing the result again
+ * changes nothing, so a name a caller copies compares equal to the published one.
  */
-export function quoteName(name: string): string {
+export function printedName(name: string): string {
   const characters = Array.from(name.replace(/\s+/g, ' ').replaceAll('"', "'"));
-  const isLong = characters.length > MAX_NAME_LENGTH;
-  return `"${isLong ? `${characters.slice(0, MAX_NAME_LENGTH - 1).join('')}…` : characters.join('')}"`;
+  return characters.length > MAX_NAME_LENGTH
+    ? `${characters.slice(0, MAX_NAME_LENGTH - 1).join('')}…`
+    : characters.join('');
 }
+
+/** {@link printedName} in quotation marks, so that nothing in it reads as the notice's own words. */
+export const quoteName = (name: string) => `"${printedName(name)}"`;
 
 /** Miles to one decimal, the precision results carry. */
 export const roundMiles = (miles: number) => Math.round(miles * 10) / 10;

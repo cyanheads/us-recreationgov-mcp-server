@@ -14,6 +14,7 @@ import type { ReadHandle } from '@/services/directory/read-only-handle.js';
 import type { SearchTable } from '@/services/directory/schema.js';
 import { parseState, STATES, type StateCode } from '@/services/directory/state-locator.js';
 import type { ActivityRow, AgencyRow, ListedKind, SqlBoolean } from '@/services/directory/types.js';
+import { totalBookings } from '@/services/history/booking-history.js';
 import { buildSearchQuery, type SearchQuery } from './fts-query.js';
 import { joinNames, quoteName } from './phrasing.js';
 import { relevanceOf } from './relevance.js';
@@ -293,9 +294,14 @@ interface CandidateRow {
   rowid: number;
 }
 
-export type SortedBy = 'distance' | 'name' | 'relevance';
+/** The orders a caller can ask for in place of a finder's own. */
+export const RECORD_ORDERS = ['most_booked'] as const;
+export type RecordOrder = (typeof RECORD_ORDERS)[number];
 
-export const sortedBy = ({ near, search }: PlaceFilters): SortedBy => {
+export type SortedBy = 'bookings_fy' | 'distance' | 'name' | 'relevance';
+
+export const sortedBy = ({ near, search }: PlaceFilters, order?: RecordOrder): SortedBy => {
+  if (order === 'most_booked') return 'bookings_fy';
   if (near) return 'distance';
   return search ? 'relevance' : 'name';
 };
@@ -363,16 +369,24 @@ const byText = (a: string, b: string) => Number(a > b) - Number(a < b);
 const byDistance = (a: Candidate, b: Candidate) =>
   (a.distanceMiles ?? Infinity) - (b.distanceMiles ?? Infinity) || byText(a.id, b.id);
 
+/** Highest count first. A record without one goes last, below a count of 0. */
+function byBookings(facilities: readonly Candidate[]) {
+  const counts = new Map(facilities.map(({ id }) => [id, totalBookings(id) ?? -1]));
+  return (a: Candidate, b: Candidate) =>
+    (counts.get(b.id) as number) - (counts.get(a.id) as number) || byText(a.id, b.id);
+}
+
 /**
- * Reads every record that passes, in the finder's order: distance, else
- * relevance, else name, with ties by ID. Hidden records are included and
- * marked, and with `near` so are the ones without a point, which come last.
+ * Reads every record that passes, in the order asked, else the finder's own:
+ * distance, else relevance, else name. Ties go by ID, compared as text. Hidden
+ * records are included and marked, and with `near` so are the ones without a
+ * point, which come last by distance.
  */
 export function readCandidates(
   directory: Directory,
   finder: Finder,
   filters: PlaceFilters,
-  { includeUnlisted }: { includeUnlisted: boolean },
+  { includeUnlisted, order }: { includeUnlisted: boolean; order?: RecordOrder | undefined },
 ): Candidate[] {
   const { from, place, scope, search, table } = finder;
   const { near } = filters;
@@ -380,30 +394,32 @@ export function readCandidates(
   const params: SqlValue[] = filters.sql.flatMap(({ params: values }) => values);
   let source = from;
   // Records RIDB left unnamed come last; by their placeholder they would come first.
-  let order = `ORDER BY ${table}.name = '${UNNAMED}', ${table}.name COLLATE NOCASE, ${table}.id`;
+  let orderBy = `${table}.name = '${UNNAMED}', ${table}.name COLLATE NOCASE, ${table}.id`;
   if (filters.search) {
-    const { joins, orderBy, params: searchParams } = relevanceOf(search, table, filters.search);
-    source += joins;
-    params.unshift(...searchParams);
-    order = `ORDER BY ${orderBy}`;
+    const relevance = relevanceOf(search, table, filters.search);
+    source += relevance.joins;
+    params.unshift(...relevance.params);
+    orderBy = relevance.orderBy;
   }
   if (near) {
     const degrees = near.radius_miles / MILES_PER_DEGREE;
     conditions.push(`(${place}.lat IS NULL OR ${place}.lat BETWEEN ? AND ?)`);
     params.push(near.latitude - degrees, near.latitude + degrees);
-    order = '';
   }
+  // SQL knows neither distances nor booking counts, so it leaves those orders to the sort below.
+  const isSortedHere = near !== undefined || order !== undefined;
   const candidates = directory.handle
     .prepare<CandidateRow>(
       `SELECT ${candidateColumns(finder, '0')} FROM ${source}
-       WHERE ${conditions.join(' AND ')} ${order}`,
+       WHERE ${conditions.join(' AND ')} ${isSortedHere ? '' : `ORDER BY ${orderBy}`}`,
     )
     .all(...params)
-    .map((row) => toCandidate(directory, finder, row, near, includeUnlisted));
-  if (!near) return candidates;
-  return candidates
-    .filter(({ distanceMiles: miles }) => miles === undefined || miles <= near.radius_miles)
-    .sort(byDistance);
+    .map((row) => toCandidate(directory, finder, row, near, includeUnlisted))
+    .filter(
+      ({ distanceMiles: miles }) => !near || miles === undefined || miles <= near.radius_miles,
+    );
+  if (order) return candidates.sort(byBookings(candidates));
+  return near ? candidates.sort(byDistance) : candidates;
 }
 
 /** The filters a record can fail, in the order of `Candidate.failed`'s bits. */

@@ -15,6 +15,7 @@ import {
   factsOf,
   fail,
   NOW,
+  plain,
   publishPages,
   records,
   recoveryOf,
@@ -229,6 +230,62 @@ describe('recreation_find_facilities', () => {
     ]);
     expect(data.sorted_by).toBe('distance');
     expect(await ids(near(9.55))).toEqual([]);
+  });
+
+  describe('order: most_booked', () => {
+    it('ranks one kind by its counts, records without one last', async () => {
+      const { data, text } = await find({ kinds: ['permit'], order: 'most_booked' });
+      expect(data.facilities.map((row) => [row.facility_id, row.bookings_fy])).toEqual([
+        ['233396', 44_394],
+        ['234652', 13_931],
+        ['233273', 4_456],
+        ['445863', 54],
+        [OLD_WHITNEY, undefined],
+        ['251982', undefined],
+      ]);
+      expect(data).toMatchObject({
+        sorted_by: 'bookings_fy',
+        bookings_fiscal_year: 2025,
+        applied_filters: { kinds: ['permit'] },
+      });
+      expect(plain(text)).toMatch(/Sorted by\W+bookings_fy/);
+    });
+
+    it('breaks ties on the ID as text, over every page', async () => {
+      const seen: string[] = [];
+      let offset: number | undefined = 0;
+      while (offset !== undefined) {
+        const { data } = await find({ order: 'most_booked', limit: 7, offset });
+        seen.push(...data.facilities.map(({ facility_id }) => facility_id));
+        offset = data.next_offset;
+      }
+      expect(seen).toHaveLength(32);
+      expect(seen.slice(0, 3)).toEqual(['10086910', YOSEMITE_ENTRY, '234640']);
+      // Both have one booking; the nine after them have no count.
+      expect(seen.slice(-11)).toEqual([
+        '10314707',
+        CALF_CREEK,
+        ...['10000330', '10166920', '10404057', '210635', OLD_WHITNEY],
+        ...['238992', '239049', '251982', '256494'],
+      ]);
+    });
+
+    it('leaves near and query to decide what matches', async () => {
+      const near = { ...LEAVENWORTH, radius_miles: 9.56 };
+      const { data } = await find({ near, query: 'Enchantments lottery', order: 'most_booked' });
+      expect(data.facilities.map((row) => [row.facility_id, row.distance_miles])).toEqual([
+        ['233273', 9.6],
+        ['445863', 9.6],
+      ]);
+      expect(await ids({ query: 'Enchantments lottery', order: 'most_booked' })).toEqual([
+        '233273',
+        '445863',
+      ]);
+      expect(await ids({ query: 'Enchantments lottery', order: '' as never })).toEqual([
+        '445863',
+        '233273',
+      ]);
+    });
   });
 
   it('counts the records near can’t place, one and many', async () => {

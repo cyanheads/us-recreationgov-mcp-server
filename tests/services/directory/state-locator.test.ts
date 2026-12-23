@@ -39,6 +39,9 @@ describe('parseState', () => {
     ['D.C.', 'DC'],
     ['Virgin Islands', 'VI'],
     ['PR', 'PR'],
+    ["Hawai'i", 'HI'],
+    ['Hawai\u{2BB}i', 'HI'],
+    ['hawai\u{2018}i', 'HI'],
   ])('reads %j as %s', (text, code) => {
     expect(parseState(text)).toBe(code);
   });

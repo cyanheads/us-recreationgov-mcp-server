@@ -20,6 +20,7 @@ import {
 } from '@/mcp-server/tools/definitions/_shared-schemas.js';
 import { findCampgroundsTool } from '@/mcp-server/tools/definitions/find-campgrounds.tool.js';
 import { findCampsitesTool } from '@/mcp-server/tools/definitions/find-campsites.tool.js';
+import { findToursTool } from '@/mcp-server/tools/definitions/find-tours.tool.js';
 import { allToolDefinitions } from '@/mcp-server/tools/definitions/index.js';
 import { listReferenceTool } from '@/mcp-server/tools/definitions/list-reference.tool.js';
 import { call, fail, useDirectory } from './harness.js';
@@ -187,11 +188,13 @@ describe('toRig', () => {
     expect(reasonFor({ ...rig, combined_length_ft: 29.9 })).toBe('combined_length_too_short');
   });
 
-  it('leaves a hitched length out of a tent', () => {
-    expect(toRig({ type: 'tent', length_ft: 10, combined_length_ft: 30 })).toEqual({
-      type: 'tent',
-      lengthFt: 10,
-    });
+  it('leaves a hitched length out of a tent, whatever it is', () => {
+    for (const combined_length_ft of [30, 5]) {
+      expect(toRig({ type: 'tent', length_ft: 10, combined_length_ft })).toEqual({
+        type: 'tent',
+        lengthFt: 10,
+      });
+    }
   });
 });
 
@@ -212,6 +215,102 @@ describe('through a tool', () => {
     ]);
   });
 
+  it('treats a form’s untouched numbers, switches, and objects as unset', async () => {
+    const { data } = await call(findCampgroundsTool, {
+      near: { latitude: '', longitude: ' ', radius_miles: '' },
+      rig: { type: '', length_ft: '', combined_length_ft: '' },
+      min_amps: '',
+      min_people: '',
+      accessible: '',
+      pets_allowed: '',
+      reservable: '',
+      include_unknown_fit: '',
+      include_unlisted: '',
+      limit: '',
+      offset: '',
+    } as never);
+    expect(data.total).toBe(11);
+    expect(data.applied_filters).toEqual({ usage: 'overnight' });
+
+    const tours = await call(findToursTool, {
+      max_minutes: '',
+      max_distance_miles: '',
+      max_steps: '',
+      accessible: '',
+    } as never);
+    expect(tours.data.total).toBeGreaterThan(0);
+    expect(tours.data.applied_filters).toEqual({});
+  });
+
+  it('keeps what a half-filled object says, and still refuses one that says too little', async () => {
+    const rig = { type: 'trailer', length_ft: 30, combined_length_ft: '' };
+    const { data } = await call(findCampgroundsTool, { rig } as never);
+    expect(data.applied_filters?.rig).toEqual({ type: 'trailer', length_ft: 30 });
+    for (const input of [
+      { near: { latitude: 35, longitude: '' } },
+      { rig: { type: '', length_ft: 30 } },
+    ]) {
+      expect((await fail(findCampgroundsTool, input)).data.reason).toBe('invalid_arguments');
+    }
+  });
+
+  it('says what to send when an object comes as text or a list', async () => {
+    for (const [input, advice] of [
+      [{ near: 'Moab, UT' }, 'near: Send an object of coordinates, such as {"latitude": 35.2'],
+      [{ rig: '30 ft trailer' }, 'rig: Send an object, such as {"type": "trailer"'],
+      [{ rig: [30] }, 'rig: Send an object, such as {"type": "trailer"'],
+      [{ near: { lat: 35, latitude: 35, longitude: -111 } }, 'near: Unrecognized key: "lat"'],
+    ] as const) {
+      const error = await fail(findCampgroundsTool, input as never);
+      expect(error.data.reason).toBe('invalid_arguments');
+      expect(error.message).toContain(advice);
+    }
+  });
+
+  it('reads numbers and switches sent as text', async () => {
+    const { data } = await call(findCampgroundsTool, {
+      near: { latitude: '35.1983', longitude: '-111.6513', radius_miles: '60' },
+      rig: { type: 'fifth wheel', length_ft: '38' },
+      min_amps: '15',
+      min_people: '4',
+      pets_allowed: 'true',
+      include_unknown_fit: 'false',
+      limit: '5',
+      offset: '0',
+    } as never);
+    expect(data.applied_filters).toMatchObject({
+      near: { latitude: 35.1983, longitude: -111.6513, radius_miles: 60 },
+      rig: { type: 'fifth_wheel', length_ft: 38 },
+      min_amps: 15,
+      min_people: 4,
+      pets_allowed: true,
+    });
+    expect(data.applied_filters).not.toHaveProperty('include_unknown_fit');
+  });
+
+  it('says what a number or a switch takes when it can read neither', async () => {
+    const whole = 'Must be a whole number.';
+    const flag = 'Must be true or false.';
+    for (const [tool, input, advice] of [
+      [findCampgroundsTool, { min_people: 'four' }, `min_people: ${whole}`],
+      [findCampgroundsTool, { limit: '2.5' }, `limit: ${whole}`],
+      [findCampgroundsTool, { offset: true }, `offset: ${whole}`],
+      [findCampgroundsTool, { accessible: 'yes' }, `accessible: ${flag}`],
+      [findCampgroundsTool, { include_unlisted: '1' }, `include_unlisted: ${flag}`],
+      [findToursTool, { max_distance_miles: 'short' }, 'max_distance_miles: Must be a number.'],
+    ] as const) {
+      const error = await fail(tool as typeof findCampgroundsTool, input as never);
+      expect(error.data.reason).toBe('invalid_arguments');
+      expect(error.message).toContain(advice);
+    }
+  });
+
+  it('folds a reference topic like any other choice', async () => {
+    const { data } = await call(listReferenceTool, { topic: 'Facility Kinds' } as never);
+    expect(data.topic).toBe('facility_kinds');
+    expect(data.total).toBe(9);
+  });
+
   it('reads choices sent as a JSON string', async () => {
     const input = { hookups: '["Electric","water"]', site_types: '["rv"]' };
     const { data } = await call(findCampgroundsTool, input as never);
@@ -222,12 +321,50 @@ describe('through a tool', () => {
     expect(data.campgrounds.map(({ facility_id }) => facility_id)).toEqual([LOOK_ROCK]);
   });
 
+  it('filters campgrounds by how a site is entered and the water it is on', async () => {
+    const matching = async (input: object) => {
+      const { data } = await call(findCampgroundsTool, { limit: 100, ...input } as never);
+      return Object.fromEntries(
+        data.campgrounds.map(({ facility_id, matching_sites }) => [facility_id, matching_sites]),
+      );
+    };
+    expect(await matching({ driveway_entry: 'Pull-Through' })).toEqual({
+      [LOOK_ROCK]: 8,
+      '258617': 1,
+      '232147': 23,
+      '233552': 1,
+      '10060971': 1,
+    });
+    // The two day-use shelters on a lake are left out by the default usage.
+    expect(await matching({ water_proximity: ['Lakefront', 'springs'] })).toEqual({ '250001': 1 });
+    expect(await matching({ water_proximity: ['lakefront'], usage: 'any' })).toEqual({
+      '250001': 1,
+      '10004589': 2,
+    });
+    const both = { driveway_entry: '["back in"]', water_proximity: '["lakefront"]' };
+    expect(await matching(both)).toEqual({ '250001': 1 });
+    const rig = { type: 'motorhome', length_ft: 30 };
+    expect(await matching({ ...both, rig })).toEqual({ '250001': 1 });
+    expect(await matching({ ...both, rig: { ...rig, length_ft: 41 } })).toEqual({});
+
+    const { data } = await call(findCampgroundsTool, { ...both, rig } as never);
+    expect(data.applied_filters).toMatchObject({
+      driveway_entry: ['back_in'],
+      water_proximity: ['lakefront'],
+    });
+    expect(data.notice).toMatch(/RIDB doesn't state the value: .*\d+ sites? by water_proximity/);
+    const error = await fail(findCampgroundsTool, { water_proximity: ['bay'] });
+    expect(error.data.reason).toBe('invalid_arguments');
+  });
+
   it('treats a form’s untouched fields as unset', async () => {
     const blank = { query: '', state: ' ', agency: '', area_id: '', activity: '', usage: '' };
     const { data } = await call(findCampgroundsTool, {
       ...blank,
       hookups: [],
       site_types: [''],
+      driveway_entry: '',
+      water_proximity: [' '],
     } as never);
     expect(data.total).toBe(11);
     expect(data.applied_filters).toEqual({ usage: 'overnight' });
@@ -243,13 +380,14 @@ describe('what a client is told', () => {
 
   it('requires only what a call can’t go without', () => {
     expect(published(findCampgroundsTool.input).required).toEqual([]);
-    expect(published(findCampsitesTool.input).required).toEqual(['facility_ids']);
+    expect(published(findCampsitesTool.input).required).toEqual([]);
     expect(published(listReferenceTool.input).required).toEqual(['topic']);
   });
 
   it('publishes the bounds a caller can hit, and no maximum it would lower', () => {
     const { properties } = published(findCampsitesTool.input);
-    expect(properties.facility_ids).toMatchObject({ type: 'array', minItems: 1, maxItems: 10 });
+    expect(properties.facility_ids).toMatchObject({ type: 'array', maxItems: 10, default: [] });
+    expect(properties.campsite_ids).toMatchObject({ type: 'array', maxItems: 500, default: [] });
     expect(properties.limit).toMatchObject({ type: 'integer', minimum: 1, default: 25 });
     expect(properties.limit).not.toHaveProperty('maximum');
     expect(properties.offset).toMatchObject({ type: 'integer', minimum: 0, default: 0 });
@@ -272,7 +410,7 @@ describe('what a client is told', () => {
     ]);
     expect(Object.fromEntries(byTool)).toEqual({
       recreation_find_campgrounds: [200, 200, 200, 64, 200],
-      recreation_find_campsites: [64, 200],
+      recreation_find_campsites: [64, 64, 200],
       recreation_find_facilities: [200, 200, 200, 64, 200],
       recreation_get_facilities: [64],
       recreation_find_permit_entries: [64, 200, 200],
@@ -296,6 +434,7 @@ describe('text that is too long', () => {
     [findCampgroundsTool, { area_id: LONG }],
     [findCampsitesTool, { facility_ids: ['10207636'], loop: LONG }],
     [findCampsitesTool, { facility_ids: [LONG] }],
+    [findCampsitesTool, { campsite_ids: [LONG] }],
     [listReferenceTool, { topic: 'attributes', filter: LONG }],
   ])('is refused before anything is searched, and not sent back: %o', async (tool, input) => {
     const { data, text } = await fail(tool, input);

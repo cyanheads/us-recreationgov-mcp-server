@@ -14,7 +14,7 @@ import { addListFilter, type Finder, type PlaceInput, placeFilters } from './fil
 import { type FinderPage, readFinderPage } from './finder-page.js';
 import { facilityPage } from './page-url.js';
 import { joinNames } from './phrasing.js';
-import { present } from './present.js';
+import { present, sectionPicker } from './present.js';
 import type { Noun } from './zero-hit.js';
 
 const ENTRIES: Noun = { one: 'entry', many: 'entries' };
@@ -29,14 +29,27 @@ const ENTRY_FINDER: Finder = {
   page: { kind: 'facility', id: 'facility.id' },
 };
 
+/** `basics` is every field but the four texts, and is always returned. */
+export const PERMIT_ENTRY_SECTIONS = [
+  'basics',
+  'description',
+  'important_information',
+  'directions',
+  'parking',
+] as const;
+export type PermitEntrySection = (typeof PERMIT_ENTRY_SECTIONS)[number];
+
 export interface PermitEntrySearch extends Pick<PlaceInput, 'query' | 'state'> {
   /** Empty for every permit. */
   facilityIds: readonly string[];
   includeUnlisted: boolean;
   limit: number;
   offset: number;
+  /** Empty for all of them. */
+  sections: readonly PermitEntrySection[];
 }
 
+/** An entry. A text whose section wasn't asked for is absent. */
 export interface PermitEntryResult {
   booking_url?: string;
   /** Markdown, as are `directions`, `important_information`, and `parking`. */
@@ -96,6 +109,7 @@ export function findPermitEntries(
     entries: readEntries(
       directory,
       page.records.map(({ id }) => id),
+      search.sections,
     ),
     facilities,
     notices: [
@@ -133,7 +147,12 @@ type EntryRow = PermitEntryRow & {
   reservable: SqlBoolean;
 };
 
-function readEntries(directory: Directory, ids: readonly string[]): PermitEntryResult[] {
+function readEntries(
+  directory: Directory,
+  ids: readonly string[],
+  sections: readonly PermitEntrySection[],
+): PermitEntryResult[] {
+  const wants = sectionPicker(sections);
   const rows = directory.handle
     .prepare<EntryRow>(
       `SELECT permit_entry.*, facility.name AS facility_name, facility.kind, facility.reservable
@@ -156,10 +175,10 @@ function readEntries(directory: Directory, ids: readonly string[]): PermitEntryR
         zone: row.zone,
         district: row.district,
         town: row.town,
-        description: row.description,
-        important_information: row.important_information,
-        directions: row.directions,
-        parking: row.parking,
+        description: wants('description') ? row.description : null,
+        important_information: wants('important_information') ? row.important_information : null,
+        directions: wants('directions') ? row.directions : null,
+        parking: wants('parking') ? row.parking : null,
         latitude: row.lat,
         longitude: row.lon,
         booking_url: url,

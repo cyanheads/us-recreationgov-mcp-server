@@ -7,11 +7,15 @@
 
 import { classifySiteType } from '@/services/directory/site-types.js';
 import {
+  DRIVEWAY_ENTRIES,
+  type DrivewayEntry,
   EQUIPMENT,
   type EquipmentColumn,
   LISTED_WITHOUT_LENGTH,
   SITE_TYPES,
   type SiteColumns,
+  WATER_PROXIMITIES,
+  type WaterProximity,
 } from '@/services/directory/types.js';
 
 export type EquipmentName = (typeof EQUIPMENT)[number]['name'];
@@ -23,6 +27,8 @@ export interface SiteSpec {
   day?: boolean;
   driveway?: number;
   electric?: boolean;
+  /** Driveway Entry. */
+  entry?: DrivewayEntry;
   /** `facility.rowid`; 1 by default. */
   facility?: number;
   /** Allowed equipment with its limit, null for a row without a length. Absent: no list. */
@@ -41,6 +47,8 @@ export interface SiteSpec {
   /** Site Access names hiking, walking, boating, or biking and not driving. */
   walkIn?: boolean;
   water?: boolean;
+  /** Proximity to Water. */
+  waterfront?: readonly WaterProximity[];
 }
 
 /** The names that make a list detailed, from the design's fit rule. */
@@ -64,6 +72,10 @@ function limitIn({ list }: SiteSpec, name: EquipmentName): number {
   return limit ?? LISTED_WITHOUT_LENGTH;
 }
 
+/** Bit `n` set for the `n`th of `vocabulary`; worked out here, apart from the code under test. */
+const bitsOf = <T>(vocabulary: readonly T[], values: readonly T[]) =>
+  values.reduce((bits, value) => bits | (1 << vocabulary.indexOf(value)), 0);
+
 /** The columns of these sites, in order. */
 export function siteColumns(sites: readonly SiteSpec[]): SiteColumns {
   const types = sites.map(({ type = 'STANDARD NONELECTRIC' }) => classifySiteType(type));
@@ -73,8 +85,9 @@ export function siteColumns(sites: readonly SiteSpec[]): SiteColumns {
     length: sites.length,
     accessOk: Uint8Array.from(sites, ({ walkIn }) => (walkIn ? 0 : 1)),
     accessibleBasis: Uint8Array.from(sites, ({ accessibleBasis }) => accessibleBasis ?? 0),
-    alsoTypes: Uint32Array.from(types, ({ also }) =>
-      also.reduce((bits, type) => bits | (1 << SITE_TYPES.indexOf(type)), 0),
+    alsoTypes: Uint32Array.from(types, ({ also }) => bitsOf(SITE_TYPES, also)),
+    drivewayEntry: Uint8Array.from(sites, ({ entry }) =>
+      bitsOf(DRIVEWAY_ENTRIES, entry ? [entry] : []),
     ),
     drivewayFt: lengths(({ driveway }) => driveway),
     electric: Uint8Array.from(sites, ({ electric }) => Number(electric ?? false)),
@@ -97,5 +110,8 @@ export function siteColumns(sites: readonly SiteSpec[]): SiteColumns {
     siteType: Uint8Array.from(types, ({ type }) => SITE_TYPES.indexOf(type)),
     usage: Uint8Array.from(sites, ({ day }) => Number(day ?? false)),
     water: Int8Array.from(sites, ({ water }) => triState(water)),
+    waterProximity: Uint8Array.from(sites, ({ waterfront = [] }) =>
+      bitsOf(WATER_PROXIMITIES, waterfront),
+    ),
   };
 }

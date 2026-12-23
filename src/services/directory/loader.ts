@@ -28,8 +28,8 @@ import {
 } from './parse-values.js';
 import {
   createSearchIndexSql,
-  foldPossessives,
   INDEXES_SQL,
+  indexText,
   SCHEMA_VERSION,
   SEARCH_INDEXES,
   type SearchTable,
@@ -161,7 +161,7 @@ async function fillSearchIndex(
       const values = names.map((column) => {
         const value = row[column] ?? null;
         if (typeof value !== 'string') return value;
-        return foldPossessives(column === 'description' ? searchText(value) : value);
+        return indexText(column === 'description' ? searchText(value) : value);
       });
       insert([row.doc, ...values]);
       last = row.doc;
@@ -604,6 +604,7 @@ class DirectoryLoader {
       this.#read,
       this.#db,
       (id) => this.#facilities.has(id),
+      (point) => this.#locator.locate(point),
       (ids) => this.#warnOfRepeats('Campsites', ids),
     );
     this.memberRows.CampsiteAttributes = load.attributeRows;
