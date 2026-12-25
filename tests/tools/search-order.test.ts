@@ -12,6 +12,7 @@ import { appendRows, call, useDirectory } from './harness.js';
 
 /** Long enough to sink a record under one whose text is short, by word frequency alone. */
 const LONG_TEXT = `<p>${'Granite walls rise over the river where deer graze at dusk. '.repeat(60)} Quartz.</p>`;
+const OTHER_TEXT = LONG_TEXT.replace('Quartz', 'Basalt');
 
 const campground = (FacilityID: string, FacilityName: string, fields: Record<string, string>) => ({
   FacilityID,
@@ -56,12 +57,22 @@ useDirectory({
     campground('without-of', 'Wallaroo Rim', {}),
     campground('mt', 'Mt. Bettong Horse and Group Camp', {}),
     campground('mount', 'Mount Bettong', {}),
+    campground('mtn-together', 'Dibbler Mtn Camp Loop', { FacilityDescription: OTHER_TEXT }),
+    campground('mtn-apart', 'Dibbler Camp Mtn', {}),
+    campground('mountain', 'Dibbler Mountain Camp and Lodge Site', {}),
+    campground('new-mexico', 'Dunnart Canyon (NM)', { FacilityDescription: OTHER_TEXT }),
+    campground('monument', 'Canyon Loop, Dunnart National Monument', {}),
   ]),
   RecAreas: appendRows([
     area('keywords', 'Elk Bend', { Keywords: REPEATED, RecAreaDescription: REPEATED }),
     area('exact', 'Zebra Larch', { RecAreaDescription: LONG_TEXT }),
     area('wombat', 'Wombat Point Lake', {}),
     area('thylacine', 'Thylacine National Forest', {}),
+    area('quoll-canyon', 'Quoll Canyon Wild and Scenic River', {}),
+    area('quoll-river', 'Quoll River Wild and Scenic River', { RecAreaDescription: LONG_TEXT }),
+    area('nra', 'Numbat Peak National Recreation Area', { RecAreaDescription: LONG_TEXT }),
+    area('nra-office', 'Numbat Peak NRA Headquarters and Office', {}),
+    area('nra-apart', 'Peak of Numbat NRA', {}),
   ]),
 });
 
@@ -109,6 +120,26 @@ describe('a text search', () => {
     for (const query of ['mt bettong', 'mount bettong']) {
       expect(await campgrounds(query)).toEqual(['mount', 'mt']);
     }
+  });
+
+  it('keeps the words of a short form side by side, as typed or written out', async () => {
+    const areas = async (query: string) =>
+      (await call(findAreasTool, { query, area_ids: [] })).data.areas.map((row) => row.area_id);
+    // Both names hold a river, a WSR, and as many words; one has them as typed.
+    expect(await areas('quoll river WSR')).toEqual(['quoll-river', 'quoll-canyon']);
+    for (const query of ['numbat peak NRA', 'numbat peak N.R.A.']) {
+      expect(await areas(query), query).toEqual(['nra', 'nra-office', 'nra-apart']);
+    }
+    // The shortest name of the three has the words apart.
+    expect(await campgrounds('dibbler mtn camp')).toEqual([
+      'mtn-together',
+      'mountain',
+      'mtn-apart',
+    ]);
+  });
+
+  it('puts the name that holds a short form as typed first, whatever else it can mean', async () => {
+    expect(await campgrounds('dunnart canyon NM')).toEqual(['new-mexico', 'monument']);
   });
 
   it('puts a campground before its group camp and its shelter', async () => {

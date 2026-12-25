@@ -79,6 +79,98 @@ describe('buildSearchQuery', () => {
     if (!long.includes(' ')) expect(matchOf(long)).toBe(group);
   });
 
+  it.each<[short: string, ...long: string[]]>([
+    ['nra', 'national recreation area'],
+    ['nrra', 'national river and recreation area', 'national river recreation area'],
+    ['nm', 'national monument'],
+    ['ns', 'national seashore'],
+    ['nl', 'national lakeshore'],
+    ['nmp', 'national military park'],
+    ['nb', 'national battlefield'],
+    ['nbp', 'national battlefield park'],
+    ['nmem', 'national memorial'],
+    ['npres', 'national preserve'],
+    ['npp', 'national park and preserve', 'national park preserve'],
+    ['nhp', 'national historic park'],
+    ['nhs', 'national historic site'],
+    ['nht', 'national historic trail'],
+    ['nst', 'national scenic trail'],
+    ['nrt', 'national recreation trail'],
+    ['nca', 'national conservation area'],
+    ['nha', 'national heritage area'],
+    ['nsa', 'national scenic area'],
+    ['ng', 'national grassland'],
+    ['nr', 'national river'],
+    ['nsr', 'national scenic river', 'national scenic riverway'],
+    ['wsr', 'wild and scenic river', 'wild scenic river'],
+    ['wsa', 'wilderness study area'],
+    ['wma', 'wildlife management area'],
+    ['nms', 'national marine sanctuary'],
+    ['nerr', 'national estuarine research reserve'],
+    ['nvm', 'national volcanic monument'],
+    ['nfh', 'national fish hatchery'],
+    ['srma', 'special recreation management area'],
+    ['acec', 'area of critical environmental concern'],
+    ['natl', 'national'],
+    ['mtn', 'mountain'],
+    ['mtns', 'mountain'],
+    ['pt', 'point'],
+    ['rec', 'recreation'],
+  ])('looks for %s written out as %s too', (short, ...long) => {
+    const forms = [short, ...long].map((form) => `"${form}"`).join(' OR ');
+    expect(matchOf(short)).toBe(`(${forms})`);
+    expect(matchOf(`${short.toUpperCase()}.`)).toBe(`(${forms})`);
+    // With a mark after every letter it may be published that way as well.
+    const dotted = `${[...short.toUpperCase()].join('.')}.`;
+    expect(matchOf(dotted)).toBe(`(${forms} OR "${dotted}")`);
+  });
+
+  it('reads a short form with an apostrophe, and one beside a hyphen or a slash', () => {
+    const national = `("natl" OR "national" OR ("Nat'l" OR "Natl"))`;
+    expect(matchOf("Nat'l")).toBe(national);
+    expect(matchOf('Nat\u{2019}l')).toBe(national);
+    expect(matchOf('Mtns-Desert')).toBe('("mtns Desert" OR "mountain Desert" OR "Mtns-Desert")');
+    expect(matchOf('(Wildlife/Rec.)')).toContain('Wildlife recreation');
+    // Two in one term are written out together.
+    expect(matchOf('Mtn/NRA')).toContain('"mountain national recreation area"');
+    // An initial typed apart may be the end of one: `N S` is `NS`, or an N and an S.
+    expect(matchOf('Tammar N S')).toBe(
+      '"Tammar" AND ("ns" OR "national seashore" OR ("NS" OR ("N" AND "S")))',
+    );
+  });
+
+  it('leaves a word typed in full, and one that only looks shortened, as typed', () => {
+    for (const word of ['national', 'mountain', 'mountains', 'point', 'recreation', 'rv']) {
+      expect(matchOf(word)).toBe(`"${word}"`);
+    }
+    expect(matchOf('rec.gov pt5 mtnside NM-15a')).toBe(
+      '"rec.gov" AND "pt5" AND "mtnside" AND ("nm 15a" OR "national monument 15a" OR "NM-15a")',
+    );
+  });
+
+  it.each<[text: string, together: string | undefined]>([
+    ['West Point Lake', '"West Point Lake"'],
+    ['Rocky Mountain National Park campground', '"Rocky Mountain National Park"'],
+    // An abbreviation that RIDB swaps with its word has no one phrase.
+    ['Mt. Whitney', undefined],
+    ['Mt. Whitney Natl Forest', undefined],
+    ['NRA', undefined],
+    [
+      'the Lake Mead NRA campground',
+      '("Lake Mead NRA" OR "Lake Mead nra" OR "Lake Mead national recreation area")',
+    ],
+    [
+      'Lake Mead Natl Rec Area',
+      '("Lake Mead Natl Rec Area" OR "Lake Mead natl rec Area" OR "Lake Mead national recreation Area")',
+    ],
+    [
+      'Rio Mtn WSR',
+      '("Rio Mtn WSR" OR "Rio mtn wsr" OR "Rio mountain wild and scenic river" OR "Rio mountain wild scenic river")',
+    ],
+  ])('looks for the words of %s side by side', (text, together) => {
+    expect(buildSearchQuery(text)?.together).toBe(together);
+  });
+
   it('keeps each term as the caller wrote it, for the notice', () => {
     expect(buildSearchQuery('Mt. Whitney')).toEqual({
       match: '("mt" OR "mount") AND "Whitney"',
@@ -95,12 +187,12 @@ describe('buildSearchQuery', () => {
 });
 
 describe('the cost of a query twice as long', () => {
-  it.each(["'", "a'", "a'b ", "a's", 's ', 'a s ', 's)', ' ', 'e\u{301}', "\u{2BB}a'"])(
-    'is about twice as high for %j over and over',
-    async (unit) => {
-      expect(await growthOf((length) => buildSearchQuery(unit.repeat(length)))).toBeLessThan(2.5);
-    },
-  );
+  it.each([
+    ...["'", "a'", "a'b ", "a's", 's ', 'a s ', 's)', ' ', 'e\u{301}', "\u{2BB}a'"],
+    ...['-', '.', '\n', 'nm ', 'nm\n', 'nm-', 'n.', '(nm', '-nm ', 'rec/a '],
+  ])('is about twice as high for %j over and over', async (unit) => {
+    expect(await growthOf((length) => buildSearchQuery(unit.repeat(length)))).toBeLessThan(2.5);
+  });
 });
 
 describe('on the fixture index', () => {

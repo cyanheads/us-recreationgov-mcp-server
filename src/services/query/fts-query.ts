@@ -41,27 +41,100 @@ const STOP_WORDS: ReadonlySet<string> = new Set([
 
 const GENERIC_WORDS: ReadonlySet<string> = new Set(['campground', 'campgrounds', 'cg']);
 
-/** Spellings RIDB uses interchangeably. */
+/** Spellings RIDB uses interchangeably. Either one finds the other. */
 const EQUIVALENTS: readonly (readonly string[])[] = [
   ['mt', 'mount'],
   ['st', 'saint'],
   ['ft', 'fort'],
-  ['nf', 'national forest'],
-  ['np', 'national park'],
-  ['nwr', 'national wildlife refuge'],
   ['cg', 'campground'],
 ];
 const EQUIVALENTS_BY_WORD: ReadonlyMap<string, readonly string[]> = new Map(
   EQUIVALENTS.flatMap((group) => group.map((word) => [word, group] as const)),
 );
 
+/**
+ * What signs and maps shorten, and what it stands for: the designations of
+ * federal units, then words. Only the short form widens a search, so `national`
+ * typed in full stays as typed. The index stems words, so `historic` finds
+ * `Historical` and a singular its plural, and drops `&`, which leaves
+ * `wild scenic river` of a name with one.
+ */
+const SHORT_FORMS: ReadonlyMap<string, readonly string[]> = new Map([
+  ['nf', ['national forest']],
+  ['np', ['national park']],
+  ['npp', ['national park and preserve', 'national park preserve']],
+  ['npres', ['national preserve']],
+  ['nwr', ['national wildlife refuge']],
+  ['nra', ['national recreation area']],
+  ['nrra', ['national river and recreation area', 'national river recreation area']],
+  ['nm', ['national monument']],
+  ['nvm', ['national volcanic monument']],
+  ['nmem', ['national memorial']],
+  ['ns', ['national seashore']],
+  ['nl', ['national lakeshore']],
+  ['nhp', ['national historic park']],
+  ['nhs', ['national historic site']],
+  ['nht', ['national historic trail']],
+  ['nst', ['national scenic trail']],
+  ['nrt', ['national recreation trail']],
+  ['nb', ['national battlefield']],
+  ['nbp', ['national battlefield park']],
+  ['nmp', ['national military park']],
+  ['nr', ['national river']],
+  ['nsr', ['national scenic river', 'national scenic riverway']],
+  ['wsr', ['wild and scenic river', 'wild scenic river']],
+  ['nca', ['national conservation area']],
+  ['nha', ['national heritage area']],
+  ['nsa', ['national scenic area']],
+  ['ng', ['national grassland']],
+  ['nms', ['national marine sanctuary']],
+  ['nerr', ['national estuarine research reserve']],
+  ['nfh', ['national fish hatchery']],
+  ['wsa', ['wilderness study area']],
+  ['wma', ['wildlife management area']],
+  ['srma', ['special recreation management area']],
+  ['acec', ['area of critical environmental concern']],
+  ['natl', ['national']],
+  ['mtn', ['mountain']],
+  ['mtns', ['mountain']],
+  ['pt', ['point']],
+  ['rec', ['recreation']],
+]);
+
 /** An FTS5 string. Punctuation inside splits as it did in the index: `D'Alene` is `d alene`. */
 const phrase = (text: string) => `"${text.replaceAll('"', '""')}"`;
 
 const anyOf = (texts: readonly string[]) => `(${texts.map(phrase).join(' OR ')})`;
 
+/** Letters and digits only, without case or accents. Terms with the same one ask for the same thing. */
+const wordOf = (term: string) =>
+  foldApostrophes(term)
+    .normalize('NFD')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]/gu, '');
+
+/** What in a term can be a short form: `N.M.` and `Nat'l` are one, and `Mtns-Desert` is two words. */
+const partsOf = (term: string): string[] =>
+  SHORT_FORMS.has(wordOf(term)) ? [term] : foldApostrophes(term).split(/[^\p{L}\p{M}\p{N}'.]+/u);
+
+/**
+ * The parts as one text with each short form as a plain word, then written out,
+ * once for each way it is published. Nothing when no part is a short form.
+ */
+function writeOut(parts: readonly string[]): string[] {
+  const forms = parts.map((part) => {
+    const word = wordOf(part);
+    const long = SHORT_FORMS.get(word);
+    return long ? [word, ...long] : [];
+  });
+  const most = Math.max(...forms.map(({ length }) => length));
+  return Array.from({ length: most }, (_, i) =>
+    parts.map((part, at) => forms[at]?.[i] ?? forms[at]?.[1] ?? part).join(' '),
+  );
+}
+
 /** A term with an apostrophe inside is looked for both apart and as one word, since either may be published. */
-function matchOf(term: string): string {
+function asTyped(term: string): string {
   const apart = foldApostrophes(term);
   // Only a possessive typed as two words has a space; see `splitTerms`. Its s may also be an initial.
   const [word = '', s] = apart.split(' ');
@@ -70,12 +143,16 @@ function matchOf(term: string): string {
   return joined === apart ? phrase(apart) : anyOf([apart, joined]);
 }
 
-/** Letters and digits only, without case or accents. Terms with the same one ask for the same thing. */
-const wordOf = (term: string) =>
-  foldApostrophes(term)
-    .normalize('NFD')
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]/gu, '');
+/** The FTS5 expression a term runs as. */
+function matchOf(word: string, term: string): string {
+  const group = EQUIVALENTS_BY_WORD.get(word);
+  if (group) return anyOf(group);
+  const written = writeOut(partsOf(term));
+  if (written.length === 0) return asTyped(term);
+  // With a mark inside, as in `N.M.`, it is other words to the index than `nm`.
+  const isOneWord = term.match(/[\p{L}\p{M}\p{N}]+/gu)?.length === 1;
+  return isOneWord ? anyOf(written) : `(${written.map(phrase).join(' OR ')} OR ${asTyped(term)})`;
+}
 
 /** The text at its spaces, except that `Devil s` stays together: it is `Devil's` without the mark. */
 function splitTerms(text: string): string[] {
@@ -101,19 +178,33 @@ export function tellingTerms({ terms }: SearchQuery): readonly SearchTerm[] {
   return telling.length > 0 ? telling : terms;
 }
 
+/** The short forms in a query, as plain words, each with the words it stands for. */
+export const shortFormsIn = ({ terms }: SearchQuery): ReadonlyMap<string, string> =>
+  new Map(
+    terms.flatMap(({ text }) =>
+      partsOf(text).flatMap((part) => {
+        const word = wordOf(part);
+        const written = SHORT_FORMS.get(word)?.[0];
+        return written ? [[word, written] as const] : [];
+      }),
+    ),
+  );
+
 /**
  * Everything typed from the first to the last word that tells one record from
  * another, as one phrase: a name says `Lake of the Woods`, not `Lake Woods`.
- * Undefined for a lone word, and for a text with an abbreviation, whose phrase
+ * With a short form in it, the phrase written out counts as well. Undefined for
+ * a lone word, and for a text with one of two equal spellings, whose phrase
  * would tell `Mt. Whitney` from `Mount Whitney`.
  */
 function phraseOf(typed: readonly (readonly [word: string, term: string])[]): string | undefined {
   const tells = ([word]: readonly [string, string]) =>
     !STOP_WORDS.has(word) && !GENERIC_WORDS.has(word);
   const span = typed.slice(typed.findIndex(tells), typed.findLastIndex(tells) + 1);
-  return span.length > 1 && !span.some(([word]) => EQUIVALENTS_BY_WORD.has(word))
-    ? phrase(span.map(([, term]) => foldApostrophes(term)).join(' '))
-    : undefined;
+  if (span.length < 2 || span.some(([word]) => EQUIVALENTS_BY_WORD.has(word))) return undefined;
+  const text = span.map(([, term]) => foldApostrophes(term)).join(' ');
+  const written = writeOut(span.flatMap(([, term]) => partsOf(term)));
+  return written.length > 0 ? anyOf([text, ...written]) : phrase(text);
 }
 
 /** The same FTS5 expression, looked for in these columns only. It doesn't parse without the parentheses. */
@@ -127,14 +218,11 @@ export function buildSearchQuery(text: string): SearchQuery | undefined {
     .filter(([word]) => word !== '');
   const words = new Map(typed);
   const meaningful = [...words].filter(([word]) => !STOP_WORDS.has(word));
-  const terms = (meaningful.length > 0 ? meaningful : [...words]).map(([word, term]) => {
-    const group = EQUIVALENTS_BY_WORD.get(word);
-    return {
-      text: term,
-      match: group ? anyOf(group) : matchOf(term),
-      isGeneric: GENERIC_WORDS.has(word),
-    };
-  });
+  const terms = (meaningful.length > 0 ? meaningful : [...words]).map(([word, term]) => ({
+    text: term,
+    match: matchOf(word, term),
+    isGeneric: GENERIC_WORDS.has(word),
+  }));
   return terms.length > 0
     ? { terms, match: terms.map(({ match }) => match).join(' AND '), together: phraseOf(typed) }
     : undefined;

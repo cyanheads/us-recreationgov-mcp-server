@@ -67,9 +67,14 @@ describe('describeZeroHit', () => {
       search: query === undefined ? undefined : buildSearchQuery(query),
       sql: [],
     };
-    return describeZeroHit({ directory, filters, finder: FINDER, noun: NOUN, ...context }).join(
-      ' ',
-    );
+    return describeZeroHit({
+      directory,
+      filters,
+      finder: FINDER,
+      noun: NOUN,
+      rerun: () => [],
+      ...context,
+    }).join(' ');
   }
 
   it('names the filter that brings back the most, the first of them on a tie', async () => {
@@ -186,6 +191,46 @@ describe('describeZeroHit', () => {
     expect(text).toContain('Alone, "w0" matches 0 campgrounds, "w1" matches 0,');
     expect(text).toContain('and "w9" matches 0 (the first 10 of 12 words).');
     expect(text).not.toContain('w10');
+  });
+
+  describe('with a word put right', () => {
+    const hidden = candidate('a', { isHidden: true });
+    const spelled =
+      'Alone, "pinegrave" matches 0 campgrounds. Spelled "pinegrove", the query matches';
+
+    /** @param kept What the call finds with its other filters. @param alone Without them. */
+    const respelled = (kept: Candidate[], alone: Candidate[] = kept, names = ['state', 'query']) =>
+      explain({
+        names,
+        misses: [],
+        query: 'pinegrave',
+        rerun: (_query, filters) => (filters === 'none' ? alone : kept),
+      });
+
+    it('counts what the same call shows, not what it leaves out', async () => {
+      const some = [candidate('a'), candidate('b'), hidden, candidate('c', { isUnplaced: true })];
+      expect(await respelled(some)).toContain(`${spelled} 2 campgrounds.`);
+      expect(await respelled([candidate('a')], some)).toContain(`${spelled} 1 campground.`);
+    });
+
+    it('says when every record it shows fails the other filters', async () => {
+      const two = [candidate('a'), candidate('b'), hidden];
+      expect(await respelled([], two)).toContain(
+        `${spelled} 2 campgrounds, but none that pass the other filters.`,
+      );
+      expect(await respelled([hidden], [candidate('b'), hidden])).toContain(
+        `${spelled} 1 campground, but it doesn't pass the other filters.`,
+      );
+    });
+
+    it('says when the call leaves out every record of that name whatever its filters', async () => {
+      // The fixture has one campground called Pinegrove.
+      for (const found of [[hidden], []]) {
+        expect(await respelled(found, found, ['query'])).toContain(
+          `${spelled} 1 campground that this search leaves out.`,
+        );
+      }
+    });
   });
 });
 

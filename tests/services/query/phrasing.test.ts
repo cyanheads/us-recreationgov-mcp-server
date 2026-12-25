@@ -11,6 +11,7 @@ import {
   printedName,
   quoteName,
   roundMiles,
+  withArticle,
 } from '@/services/query/phrasing.js';
 import { present } from '@/services/query/present.js';
 
@@ -22,6 +23,15 @@ describe('plural', () => {
     [1204, '1,204 match'],
   ])('reads %i as "%s"', (count, text) => {
     expect(plural(count, 'matches', 'match')).toBe(text);
+  });
+});
+
+describe('withArticle', () => {
+  it.each([
+    ['a', ['trailer', '7 ft tent', '10 ft tent', '12 ft van', '30 ft trailer', '110 ft maximum']],
+    ['an', ['8 ft tent', '8.5 ft tent', '11 ft tent', '18 ft van', '18.5 ft van', '80 ft trailer']],
+  ])('puts "%s" before a number read that way', (article, texts) => {
+    for (const text of texts) expect(withArticle(text)).toBe(`${article} ${text}`);
   });
 });
 

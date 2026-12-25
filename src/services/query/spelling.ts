@@ -1,9 +1,9 @@
 /**
- * @fileoverview Suggests another spelling for a query with a word no record
- * has, and for one that only matched records called something else. The words of
- * record and area names are the dictionary, and a suggestion is given only when
- * the whole respelled query matches something. The search itself is never
- * widened.
+ * @fileoverview Suggests another spelling for a query that matched nothing, and
+ * for one that only matched records called something else. The words of record
+ * and area names are the dictionary, and a suggestion is given only when the
+ * whole respelled query matches something. Its count is what the same call
+ * finds with it. The search itself is never widened.
  * @module services/query/spelling
  */
 
@@ -15,7 +15,7 @@ import {
   SEARCH_INDEXES,
   type SearchTable,
 } from '@/services/directory/schema.js';
-import { type Candidate, countSearchMatches, type Finder } from './filters.js';
+import { type Candidate, countSearchMatches, type Finder, sortOut } from './filters.js';
 import {
   buildSearchQuery,
   type SearchQuery,
@@ -28,6 +28,8 @@ import {
 const MIN_LETTERS = 4;
 /** Letters a word needs before two changes still leave it recognizable. */
 const LONG_WORD = 8;
+/** Characters a finder's `query` can have. A longer spelling couldn't be passed back. */
+const MAX_QUERY_LENGTH = 200;
 
 /** Words as the index compares them, without case or accents. */
 const tokensOf = (text: string) =>
@@ -39,6 +41,9 @@ const tokensOf = (text: string) =>
 
 /** A text's words. One with an apostrophe inside is one word, as it is when typed without. */
 const wordsOf = (text: string) => tokensOf(joinApostrophes(foldApostrophes(text)));
+
+/** A term's words run together, as names are compared. */
+const runTogether = ({ text }: SearchTerm) => wordsOf(text).join('');
 
 /** Insertions, deletions, substitutions, and swaps of neighbours that turn one word into another. */
 function editDistance(a: string, b: string): number {
@@ -127,49 +132,165 @@ function nearestWord(word: string, { words }: Vocabulary): string | undefined {
   return best?.word;
 }
 
-function respell(text: string, vocabulary: Vocabulary): string | undefined {
-  const word = wordsOf(text).join('');
+function respell(term: SearchTerm, vocabulary: Vocabulary): string | undefined {
+  const word = runTogether(term);
   return vocabulary.joined.get(word) ?? nearestWord(word, vocabulary);
 }
 
-/** A query in another spelling, and how many records it matches. */
+/**
+ * Every record the same call finds for another query, hidden and unplaced ones
+ * included. With `none` its other filters are left out, and what isn't a filter
+ * stays: the usage of the sites and `include_unlisted`.
+ */
+export type Rerun = (query: SearchQuery, filters?: 'none') => readonly Candidate[];
+
+/** A search, and the way to ask the same call for another query. */
+export interface QuerySearch {
+  directory: Directory;
+  finder: Finder;
+  query: SearchQuery;
+  rerun: Rerun;
+}
+
+/** A query in another spelling, and how many records the same call shows for it. */
 export interface Respelling {
   count: number;
   text: string;
 }
 
+/** A spelling for a query that matched nothing. */
+export interface MissRespelling extends Respelling {
+  /**
+   * The records `count` is of: those the same call shows; when it shows none,
+   * those it shows without its other filters; or else those it leaves out
+   * whatever the filters, such as unlisted ones and those with sites of another
+   * usage.
+   */
+  counted: 'filtered' | 'left out' | 'shown';
+}
+
+/** Some neighbouring terms of a query, written another way. */
+interface Change {
+  /** The place of the first. */
+  at: number;
+  /** How many terms it replaces. */
+  terms: number;
+  text: string;
+}
+
+/** The query's texts with the changes made. One that overlaps an earlier one is left out of `made`. */
+function rewrite(
+  texts: readonly string[],
+  changes: readonly Change[],
+): { made: Change[]; text: string } {
+  const made: Change[] = [];
+  const written: string[] = [];
+  for (let at = 0; at < texts.length; ) {
+    const change = changes.find((one) => one.at === at);
+    if (change) made.push(change);
+    written.push(change?.text ?? (texts[at] as string));
+    at += change?.terms ?? 1;
+  }
+  return { made, text: written.join(' ') };
+}
+
+/** Two neighbouring words as one. */
+const joinsOf = (words: readonly string[], isInUse: (word: string) => boolean): Change[] =>
+  words.slice(0, -1).flatMap((word, at) => {
+    const text = word + (words[at + 1] as string);
+    return isInUse(text) ? [{ at, terms: 2, text }] : [];
+  });
+
+/** One word as the two that names have side by side. */
+const splitsOf = (words: readonly string[], { joined }: Vocabulary): Change[] =>
+  words.flatMap((word, at) => {
+    const text = joined.get(word);
+    return text === undefined ? [] : [{ at, terms: 1, text }];
+  });
+
 /**
- * The query with each unmatched word respelled, and how many of the finder's
- * records match it whatever the other filters say. Undefined when a word has no
- * near spelling, or when the respelled query matches nothing either.
+ * The query with words run together or split, when the same call then shows
+ * something. One change is tried at a time, and then several at once.
+ */
+function rejoinQuery({ directory, finder, query, rerun }: QuerySearch): MissRespelling | undefined {
+  const { terms } = query;
+  const { handle } = directory;
+  const vocabulary = vocabularyOf(directory, finder);
+  const isInUse = (word: string) => {
+    // Two numbers side by side are two numbers.
+    const search = /\P{N}/u.test(word) ? buildSearchQuery(word) : undefined;
+    return search !== undefined && countSearchMatches(handle, finder, search.match) > 0;
+  };
+  const texts = terms.map(({ text }) => text);
+  const words = terms.map(runTogether);
+  const joins = [
+    ...joinsOf(words, isInUse),
+    // `cotton-wood` is one term of two words.
+    ...terms.flatMap(({ text }, at): Change[] => {
+      const word = words[at] as string;
+      return wordsOf(text).length > 1 && isInUse(word) ? [{ at, terms: 1, text: word }] : [];
+    }),
+  ];
+  const splits = splitsOf(words, vocabulary).filter(({ at }) => !terms[at]?.isGeneric);
+  const trials = [
+    ...[...joins, ...splits].map((change) => [change]),
+    ...[joins, splits, [...joins, ...splits]].filter(({ length }) => length > 1),
+  ];
+  for (const changes of trials) {
+    const { made, text } = rewrite(texts, changes);
+    const search = text.length > MAX_QUERY_LENGTH ? undefined : buildSearchQuery(text);
+    if (!search) continue;
+    // A name written as two words has them side by side. Far apart in a text they are two other words.
+    const apart = made.filter((change) => splits.includes(change));
+    const named = rowidsOf(
+      handle,
+      finder.search,
+      [search.match, ...apart.map((change) => `"${change.text}"`)].join(' AND '),
+    );
+    // Far cheaper than the call, which may go through the sites of every match.
+    if (named.size === 0) continue;
+    const { shown } = sortOut(rerun(search));
+    if (shown.some(({ rowid }) => named.has(rowid))) {
+      return { count: shown.length, counted: 'shown', text };
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Another spelling for a query that matched nothing: with words run together or
+ * split, or with each unmatched word put right. Undefined when no form of it
+ * matches, or when an unmatched word has no near spelling.
  */
 export function respellQuery(
-  directory: Directory,
-  finder: Finder,
-  terms: readonly SearchTerm[],
+  search: QuerySearch,
   isUnmatched: (term: SearchTerm) => boolean,
-): Respelling | undefined {
+): MissRespelling | undefined {
+  const { directory, finder, query, rerun } = search;
+  const rejoined = rejoinQuery(search);
+  if (rejoined || !query.terms.some(isUnmatched)) return rejoined;
+
   const vocabulary = vocabularyOf(directory, finder);
-  const respelled = terms.map((term) =>
-    isUnmatched(term) ? respell(term.text, vocabulary) : term.text,
+  const texts = query.terms.map((term) =>
+    isUnmatched(term) ? respell(term, vocabulary) : term.text,
   );
-  if (respelled.includes(undefined)) return undefined;
-  const text = respelled.join(' ');
-  const query = buildSearchQuery(text);
-  if (!query) return undefined;
-  const count = countSearchMatches(directory.handle, finder, query.match);
-  return count > 0 ? { count, text } : undefined;
+  const text = texts.join(' ');
+  const respelled = buildSearchQuery(text);
+  if (texts.includes(undefined) || text.length > MAX_QUERY_LENGTH || !respelled) return undefined;
+  const { shown } = sortOut(rerun(respelled));
+  if (shown.length > 0) return { count: shown.length, counted: 'shown', text };
+  const both = rejoinQuery({ ...search, query: respelled });
+  if (both) return both;
+  const unfiltered = sortOut(rerun(respelled, 'none')).shown.length;
+  if (unfiltered > 0) return { count: unfiltered, counted: 'filtered', text };
+  const count = countSearchMatches(directory.handle, finder, respelled.match);
+  return count > 0 ? { count, counted: 'left out', text } : undefined;
 }
 
 /** A search that matched something, for {@link respellName}. */
-export interface NameSearch {
-  directory: Directory;
-  finder: Finder;
+export interface NameSearch extends QuerySearch {
   /** Every record that matched, hidden and unplaced ones included. */
   matched: readonly Candidate[];
-  query: SearchQuery;
-  /** What the same call shows for another query. */
-  rerun: (query: SearchQuery) => readonly Candidate[];
 }
 
 /** The rows an FTS5 expression matches. */
@@ -208,7 +329,7 @@ export function respellName(search: NameSearch): Respelling | undefined {
       `(${within(identityColumns, matches.join(' AND '))}) AND (${within(['name'], matches.join(' OR '))})`,
     );
     if (named.size === 0) continue;
-    const found = rerun(respelled);
+    const found = sortOut(rerun(respelled)).shown;
     if (found.some(({ rowid }) => named.has(rowid) && !answered.has(rowid))) {
       return { count: found.length, text };
     }
@@ -221,16 +342,10 @@ function* otherSpellings({ directory, finder, query }: NameSearch): Generator<st
   const { terms } = query;
   const vocabulary = vocabularyOf(directory, finder);
   const texts = terms.map(({ text }) => text);
-  const words = texts.map((text) => wordsOf(text).join(''));
-  for (const [i, word] of words.entries()) {
-    const together = word + (words[i + 1] ?? '');
-    if (i + 1 < words.length && vocabulary.words.has(together)) {
-      yield texts.toSpliced(i, 2, together).join(' ');
-    }
-  }
-  for (const [i, word] of words.entries()) {
-    const apart = vocabulary.joined.get(word);
-    if (apart) yield texts.with(i, apart).join(' ');
+  const words = terms.map(runTogether);
+  const joins = joinsOf(words, (word) => vocabulary.words.has(word));
+  for (const change of [...joins, ...splitsOf(words, vocabulary)]) {
+    yield rewrite(texts, [change]).text;
   }
   const { columns: all, identityColumns, townColumns } = SEARCH_INDEXES[finder.search];
   // Keywords hold agency codes such as POCA, which no name has and nobody misspelled.

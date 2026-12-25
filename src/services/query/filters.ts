@@ -15,7 +15,7 @@ import type { SearchTable } from '@/services/directory/schema.js';
 import { parseState, STATES, type StateCode } from '@/services/directory/state-locator.js';
 import type { ActivityRow, AgencyRow, ListedKind, SqlBoolean } from '@/services/directory/types.js';
 import { totalBookings } from '@/services/history/booking-history.js';
-import { buildSearchQuery, type SearchQuery } from './fts-query.js';
+import { buildSearchQuery, type SearchQuery, shortFormsIn } from './fts-query.js';
 import { joinNames, quoteName } from './phrasing.js';
 import { relevanceOf } from './relevance.js';
 
@@ -212,6 +212,18 @@ export function addListFilter(
 }
 
 /**
+ * A short form that is a state's code as well: `Las Vegas NM` also finds national
+ * monuments, wherever they are, and nothing in the rows says why.
+ */
+const describeStateCodes = (search: SearchQuery): string[] =>
+  [...shortFormsIn(search)].flatMap(([word, written]) => {
+    const state = STATES.find(({ code }) => code === parseState(word));
+    return state
+      ? `${state.code} in the query is read as "${written}" too. For ${state.name}, leave it out of the query and pass state: ${state.code}.`
+      : [];
+  });
+
+/**
  * Resolves the shared place inputs and turns them into conditions.
  *
  * @throws {McpError} `unknown_state`, `unknown_agency`, or `unknown_activity`.
@@ -235,6 +247,9 @@ export function placeFilters(
     filters.search = buildSearchQuery(input.query);
     if (filters.search) filters.applied.query = input.query;
     else filters.notices.push('The query holds no letters or digits, so it was left out.');
+  }
+  if (filters.search && input.state === undefined) {
+    filters.notices.push(...describeStateCodes(filters.search));
   }
   if (input.near) filters.applied.near = { ...input.near };
   if (input.state !== undefined) add('state', resolveState(input.state));
@@ -381,12 +396,19 @@ function byBookings(facilities: readonly Candidate[]) {
  * distance, else relevance, else name. Ties go by ID, compared as text. Hidden
  * records are included and marked, and with `near` so are the ones without a
  * point, which come last by distance.
+ *
+ * @param options.isSorted False when only which records pass matters. It saves
+ *   a search the ranking, which costs far more than the match.
  */
 export function readCandidates(
   directory: Directory,
   finder: Finder,
   filters: PlaceFilters,
-  { includeUnlisted, order }: { includeUnlisted: boolean; order?: RecordOrder | undefined },
+  {
+    includeUnlisted,
+    isSorted = true,
+    order,
+  }: { includeUnlisted: boolean; isSorted?: boolean; order?: RecordOrder | undefined },
 ): Candidate[] {
   const { from, place, scope, search, table } = finder;
   const { near } = filters;
@@ -395,7 +417,10 @@ export function readCandidates(
   let source = from;
   // Records RIDB left unnamed come last; by their placeholder they would come first.
   let orderBy = `${table}.name = '${UNNAMED}', ${table}.name COLLATE NOCASE, ${table}.id`;
-  if (filters.search) {
+  if (filters.search && !isSorted) {
+    conditions.push(searchSql(finder));
+    params.push(filters.search.match);
+  } else if (filters.search) {
     const relevance = relevanceOf(search, table, filters.search);
     source += relevance.joins;
     params.unshift(...relevance.params);
@@ -407,17 +432,18 @@ export function readCandidates(
     params.push(near.latitude - degrees, near.latitude + degrees);
   }
   // SQL knows neither distances nor booking counts, so it leaves those orders to the sort below.
-  const isSortedHere = near !== undefined || order !== undefined;
+  const isSortedBySql = isSorted && near === undefined && order === undefined;
   const candidates = directory.handle
     .prepare<CandidateRow>(
       `SELECT ${candidateColumns(finder, '0')} FROM ${source}
-       WHERE ${conditions.join(' AND ')} ${isSortedHere ? '' : `ORDER BY ${orderBy}`}`,
+       WHERE ${conditions.join(' AND ')} ${isSortedBySql ? `ORDER BY ${orderBy}` : ''}`,
     )
     .all(...params)
     .map((row) => toCandidate(directory, finder, row, near, includeUnlisted))
     .filter(
       ({ distanceMiles: miles }) => !near || miles === undefined || miles <= near.radius_miles,
     );
+  if (!isSorted) return candidates;
   if (order) return candidates.sort(byBookings(candidates));
   return near ? candidates.sort(byDistance) : candidates;
 }

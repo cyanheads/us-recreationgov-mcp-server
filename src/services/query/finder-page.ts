@@ -18,6 +18,7 @@ import {
   sortedBy,
   sortOut,
 } from './filters.js';
+import type { Rerun } from './spelling.js';
 import {
   asNearMisses,
   describeHidden,
@@ -76,6 +77,12 @@ export function readFinderPage(
   const candidates = run.candidates ?? readCandidates(directory, finder, filters, run);
   const { hidden, shown, unplaced } = sortOut(candidates);
   const { page: records, nextOffset } = slicePage(shown, offset, limit);
+  // A finder that passes `candidates` keeps just those that pass `filters`, so this finds what it would.
+  const rerun: Rerun = (search, others) => {
+    const kept = others === 'none' ? { ...filters, near: undefined, sql: [] } : filters;
+    const searched = { ...kept, search };
+    return readCandidates(directory, finder, searched, { includeUnlisted, isSorted: false });
+  };
   return {
     applied: { ...filters.applied, ...(includeUnlisted && { include_unlisted: true }) },
     hiddenUnlisted: hidden.length,
@@ -87,25 +94,19 @@ export function readFinderPage(
     notices: [
       ...filters.notices,
       ...describeHidden(directory, finder, hidden, noun),
-      ...(shown.length === 0 && !isExplained ? explainNoMatch(directory, run) : []),
+      ...(shown.length === 0 && !isExplained ? explainNoMatch(directory, run, rerun) : []),
       ...(shown.length > 0 && records.length === 0
         ? [describePastEnd(offset, shown.length, noun)]
         : []),
       ...(shown.length > 0
-        ? describeOtherName(filters, noun, {
-            directory,
-            finder,
-            matched: candidates,
-            rerun: (search) =>
-              sortOut(readCandidates(directory, finder, { ...filters, search }, run)).shown,
-          })
+        ? describeOtherName(filters, noun, { directory, finder, matched: candidates, rerun })
         : []),
       ...describeUnplaced(unplaced, noun),
     ],
   };
 }
 
-function explainNoMatch(directory: Directory, run: FinderRun): string[] {
+function explainNoMatch(directory: Directory, run: FinderRun, rerun: Rerun): string[] {
   const { filters, finder, noun, pinned } = run;
   const misses = readNearMisses(directory, finder, filters, run);
   return describeZeroHit({
@@ -115,5 +116,6 @@ function explainNoMatch(directory: Directory, run: FinderRun): string[] {
     misses: asNearMisses(misses.filter(({ isHidden }) => !isHidden)),
     noun,
     pinned,
+    rerun,
   });
 }

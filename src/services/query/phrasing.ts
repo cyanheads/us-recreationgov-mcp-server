@@ -8,6 +8,10 @@
 export const plural = (count: number, one: string, many: string) =>
   `${count.toLocaleString('en-US')} ${count === 1 ? one : many}`;
 
+/** `a 30 ft trailer`, `an 8 ft tent`, `an 18 ft van`: a number takes the article it is read with. */
+export const withArticle = (text: string) =>
+  `${/^(?:8|1[18](?!\d))/.test(text) ? 'an' : 'a'} ${text}`;
+
 /** `A`, `A and B`, `A, B, and C`. */
 export const joinNames = (names: readonly string[], conjunction: 'and' | 'or' = 'and') =>
   new Intl.ListFormat('en', {

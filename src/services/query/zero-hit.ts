@@ -19,9 +19,15 @@ import {
   type PlaceFilters,
   readNames,
 } from './filters.js';
-import type { SearchQuery, SearchTerm } from './fts-query.js';
 import { joinNames, plural, roundMiles } from './phrasing.js';
-import { type NameSearch, respellName, respellQuery } from './spelling.js';
+import {
+  type MissRespelling,
+  type NameSearch,
+  type QuerySearch,
+  type Rerun,
+  respellName,
+  respellQuery,
+} from './spelling.js';
 
 /** What a finder's records are called. */
 export interface Noun {
@@ -75,13 +81,10 @@ function bestRemedy(
 /** Whole miles that reach a record: rounding up keeps the printed radius from missing it. */
 const reachingRadius = (miles: number) => Math.ceil(miles);
 
-/** What each term matches alone, among the finder's records, and another spelling for one that matches nothing. */
-function describeTerms(
-  directory: Directory,
-  finder: Finder,
-  { terms }: SearchQuery,
-  noun: Noun,
-): string[] {
+/** What each term matches alone, among the finder's records, and another spelling that matches. */
+function describeTerms(search: QuerySearch, noun: Noun): string[] {
+  const { directory, finder, query } = search;
+  const { terms } = query;
   const checked = terms.slice(0, TERMS_CHECKED);
   const matches = new Map(
     checked.map((term) => [term, countSearchMatches(directory.handle, finder, term.match)]),
@@ -90,20 +93,25 @@ function describeTerms(
     ([{ text }, n], i) =>
       `"${text}" matches ${i === 0 ? plural(n, noun.one, noun.many) : n.toLocaleString('en-US')}`,
   );
-  const isUnmatched = (term: SearchTerm) => matches.get(term) === 0;
-  const respelled = terms.some(isUnmatched)
-    ? respellQuery(directory, finder, terms, isUnmatched)
-    : undefined;
+  const respelled = respellQuery(search, (term) => matches.get(term) === 0);
   const scopeNote =
     terms.length > checked.length ? ` (the first ${checked.length} of ${terms.length} words)` : '';
   return [
     `Alone, ${joinNames(counts)}${scopeNote}.`,
-    ...(respelled
-      ? [
-          `Spelled "${respelled.text}", the query matches ${plural(respelled.count, noun.one, noun.many)}.`,
-        ]
-      : []),
+    ...(respelled ? [describeRespelling(respelled, noun)] : []),
   ];
+}
+
+function describeRespelling({ count, counted, text }: MissRespelling, noun: Noun): string {
+  const matches = `Spelled "${text}", the query matches ${plural(count, noun.one, noun.many)}`;
+  switch (counted) {
+    case 'shown':
+      return `${matches}.`;
+    case 'filtered':
+      return `${matches}, but ${count === 1 ? "it doesn't" : 'none that'} pass the other filters.`;
+    case 'left out':
+      return `${matches} that this search leaves out.`;
+  }
 }
 
 export interface ZeroHitContext {
@@ -121,6 +129,7 @@ export interface ZeroHitContext {
    * helps, `query` included, and never when it is the only filter.
    */
   pinned?: string | undefined;
+  rerun: Rerun;
   /** A sentence on what was in reach, after "No campground matched." */
   scope?: string;
 }
@@ -134,9 +143,10 @@ export function describeZeroHit({
   names = filterNames(filters),
   noun,
   pinned,
+  rerun,
   scope,
 }: ZeroHitContext): string[] {
-  const { near, search } = filters;
+  const { near, search: query } = filters;
   // `near` is never offered: the nearest record and its distance say more.
   // The words and the IDs go last: without them, most of what comes back is something else.
   const named = ['query', pinned];
@@ -174,7 +184,7 @@ export function describeZeroHit({
     sentences.push(`Dropping any one filter${near ? ' but near' : ''} still leaves none.`);
   }
   if (near) sentences.push(...describeNearest(near, nearest, nameOf, noun, names.length > 1));
-  if (search) sentences.push(...describeTerms(directory, finder, search, noun));
+  if (query) sentences.push(...describeTerms({ directory, finder, query, rerun }, noun));
   return sentences;
 }
 

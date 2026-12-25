@@ -483,6 +483,11 @@ describe('recreation_find_campgrounds', () => {
         'it has no site confirmed for a 110 ft motorhome. Without rig, 1 matches.',
       ],
       [
+        'a length read with a vowel',
+        { query: 'pigr', rig: { type: 'motorhome', length_ft: 80 } },
+        'it has no site confirmed for an 80 ft motorhome. Without rig, 1 matches.',
+      ],
+      [
         'amps below the highest there are',
         { query: 'pigr', min_amps: 30 },
         'it has no site recorded with 30-amp service or more. Without min_amps, 1 matches.',

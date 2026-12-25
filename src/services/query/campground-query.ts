@@ -26,7 +26,7 @@ import {
 } from './filters.js';
 import { slicePage } from './finder-page.js';
 import { type Fit, isTowed, nameRig, type Rig } from './fit.js';
-import { joinNames, plural } from './phrasing.js';
+import { joinNames, plural, withArticle } from './phrasing.js';
 import {
   describeFlagOnly,
   describeOtherUsage,
@@ -39,6 +39,7 @@ import {
   siteIndexOf,
   USAGE_NAMES,
 } from './site-filters.js';
+import type { Rerun } from './spelling.js';
 import {
   describeHidden,
   describeOtherName,
@@ -59,6 +60,14 @@ const CAMPGROUND_FINDER: Finder = {
   search: 'facility_fts',
   page: { kind: 'facility', id: 'facility.id' },
 };
+
+/** Site criteria that leave out nothing. */
+const NO_CRITERIA = {
+  drivewayEntries: [],
+  hookups: [],
+  siteTypes: [],
+  waterProximities: [],
+} satisfies Omit<SiteCriteria, 'usage'>;
 
 export interface CampgroundSearch extends PlaceInput {
   includeUnknownFit: boolean;
@@ -124,6 +133,8 @@ class CampgroundScan {
   readonly #includeUnknownFit: boolean;
   readonly #index: SiteIndex;
   readonly #sites: SiteColumns;
+  /** By `facility.rowid`. One call meets a campground again for each spelling it tries. */
+  readonly #tallies = new Map<number, SiteTally>();
 
   constructor(sites: SiteColumns, { includeUnknownFit, sites: criteria }: CampgroundSearch) {
     this.#sites = sites;
@@ -133,7 +144,10 @@ class CampgroundScan {
   }
 
   judge(candidate: Candidate): Judged {
-    return { ...candidate, tally: this.#tally(candidate.rowid) };
+    const { rowid } = candidate;
+    const tally = this.#tallies.get(rowid) ?? this.#tally(rowid);
+    this.#tallies.set(rowid, tally);
+    return { ...candidate, tally };
   }
 
   #accepts(fit: Fit | undefined): boolean {
@@ -243,12 +257,22 @@ export function findCampgrounds(directory: Directory, search: CampgroundSearch):
     addFilter(filters, 'reservable', reservable, 'facility.reservable = ?', reservable ? 1 : 0);
   }
   const scan = new CampgroundScan(directory.siteColumns(), search);
-  const judge = (admitted: PlaceFilters) =>
-    readCandidates(directory, CAMPGROUND_FINDER, admitted, { includeUnlisted, order }).map(
-      (candidate) => scan.judge(candidate),
-    );
-  const judged = judge(filters);
+  const judged = readCandidates(directory, CAMPGROUND_FINDER, filters, {
+    includeUnlisted,
+    order,
+  }).map((candidate) => scan.judge(candidate));
   const { hidden, shown, unplaced } = sortOut(judged.filter((record) => scan.isMatch(record)));
+  const rerun: Rerun = (query, others) => {
+    const isBare = others === 'none';
+    const kept = isBare ? { ...filters, near: undefined, sql: [] } : filters;
+    const sites = { ...NO_CRITERIA, usage: search.sites.usage };
+    const by = isBare ? new CampgroundScan(directory.siteColumns(), { ...search, sites }) : scan;
+    const searched = { ...kept, search: query };
+    return readCandidates(directory, CAMPGROUND_FINDER, searched, {
+      includeUnlisted,
+      isSorted: false,
+    }).filter((candidate) => by.isMatch(by.judge(candidate)));
+  };
   const inScope = sortOut(judged).shown;
   const unknownOnly = inScope.filter(
     ({ tally }) => tally.matching === 0 && tally.unknownFit > 0,
@@ -281,7 +305,7 @@ export function findCampgrounds(directory: Directory, search: CampgroundSearch):
     notices: [
       ...filters.notices,
       ...describeHidden(directory, CAMPGROUND_FINDER, hidden, CAMPGROUNDS),
-      ...(shown.length === 0 ? explainNoMatch(directory, search, filters, scan) : []),
+      ...(shown.length === 0 ? explainNoMatch(directory, search, filters, scan, rerun) : []),
       ...(shown.length > 0 && page.length === 0
         ? [describePastEnd(offset, shown.length, CAMPGROUNDS)]
         : []),
@@ -291,9 +315,7 @@ export function findCampgrounds(directory: Directory, search: CampgroundSearch):
             finder: CAMPGROUND_FINDER,
             // One left out by its sites still shows that the name is spelled right.
             matched: judged,
-            rerun: (query) =>
-              sortOut(judge({ ...filters, search: query }).filter((record) => scan.isMatch(record)))
-                .shown,
+            rerun,
           })
         : []),
       ...describeUnknownFit(unknownOnly, shown.length, search),
@@ -352,6 +374,7 @@ function explainNoMatch(
   search: CampgroundSearch,
   filters: PlaceFilters,
   scan: CampgroundScan,
+  rerun: Rerun,
 ): string[] {
   const placeNames = filterNames(filters);
   const misses = readNearMisses(directory, CAMPGROUND_FINDER, filters, search)
@@ -363,6 +386,7 @@ function explainNoMatch(
     filters,
     finder: CAMPGROUND_FINDER,
     noun: CAMPGROUNDS,
+    rerun,
     names: [...placeNames, ...scan.filters.names],
     misses: misses.map((record): NearMiss => {
       if (record.failed === 0) {
@@ -412,7 +436,7 @@ function describeReach(
 function describeLack(name: string, criteria: SiteCriteria): string {
   switch (name) {
     case 'rig':
-      return `confirmed for a ${nameRig(criteria.rig as Rig)}`;
+      return `confirmed for ${withArticle(nameRig(criteria.rig as Rig))}`;
     case 'min_amps':
       return criteria.minAmps === 50
         ? 'recorded with 50-amp service'
