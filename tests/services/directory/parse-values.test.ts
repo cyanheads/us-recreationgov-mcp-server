@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import {
   cleanText,
   isPhrase,
+  parseAddress,
   parseAmps,
   parseClearanceFt,
   parseDate,
@@ -579,6 +580,48 @@ describe('parsePhone', () => {
     'No direct line, see park number',
   ])('keeps %j as published', (raw) => {
     expect(parsePhone(raw)).toBe(raw.trim());
+  });
+});
+
+describe('parseAddress', () => {
+  it.each([
+    [
+      'Shenandoah National Park Headquarters,<br>3655 U.S. Highway 211 East',
+      'Shenandoah National Park Headquarters, 3655 U.S. Highway 211 East',
+    ],
+    [
+      'c/o Cades Cove Ranger Station<p>10042 Campground Drive</p>',
+      'c/o Cades Cove Ranger Station, 10042 Campground Drive',
+    ],
+    [
+      'Price Field Office - Desolation River  <br />    125 South 600 West ',
+      'Price Field Office - Desolation River, 125 South 600 West',
+    ],
+    ['Suite 10 - Savannah, GA   331405 <br>', 'Suite 10 - Savannah, GA   331405'],
+  ])('sets the parts of %j apart with one comma', (raw, address) => {
+    expect(parseAddress(raw)).toBe(address);
+  });
+
+  it('sets its lines apart with one comma, and leaves out blanks and placeholders', () => {
+    expect(parseAddress('3860 Tollgate Blvd., ', 'Suite 300', '')).toBe(
+      '3860 Tollgate Blvd., Suite 300',
+    );
+    expect(parseAddress('PO BOX 577', ' N/A ', undefined, 'Lee Vining')).toBe(
+      'PO BOX 577, Lee Vining',
+    );
+  });
+
+  it.each([
+    'EPHRAIM,',
+    '115 WEST CANYON ROAD,',
+    'Jarbidge Field Office\nBurley Field Office',
+    'Highway 12 & 5th Street',
+  ])('keeps %j as published', (raw) => {
+    expect(parseAddress(raw)).toBe(raw);
+  });
+
+  it.each([undefined, ' ', 'N/A', '<br>', '<p> </p>'])('reads %j as none', (raw) => {
+    expect(parseAddress(raw)).toBeNull();
   });
 });
 

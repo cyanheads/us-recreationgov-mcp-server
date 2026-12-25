@@ -16,6 +16,7 @@ import {
 import {
   cleanText,
   isPhrase,
+  parseAddress,
   parseAmps,
   parseDate,
   parseEmail,
@@ -42,6 +43,7 @@ const READERS: Record<string, (text: string) => unknown> = {
   isPhrase,
   joinApostrophes,
   mergeDescriptions: (text) => mergeDescriptions('A cave tour.', text),
+  parseAddress: (text) => parseAddress(text),
   parseAmps,
   parseDate,
   parseEmail,

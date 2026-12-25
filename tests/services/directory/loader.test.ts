@@ -210,6 +210,29 @@ describe('points and states', () => {
     ]);
   });
 
+  it('read an address without its tags, the parts on one line', async () => {
+    const { db } = await loadEdited({
+      // The markup is what the export has for other addresses.
+      FacilityAddresses: (csv) =>
+        csv.replace(
+          '232447,Mailing,PO BOX 577,,,Yosemite National Park,CA,95389,USA',
+          '232447,Mailing,"Upper Pines,<br>PO BOX 577","Suite 3,",<p>Rear</p>,Yosemite<br>Valley<br />,CA,95389,<p>USA</p>',
+        ),
+    });
+    const mailing =
+      "SELECT street, city, country FROM address WHERE entity_id = '232447' AND type = 'Mailing'";
+    expect(all(loaded.db, mailing)).toEqual([
+      { street: 'PO BOX 577', city: 'Yosemite National Park', country: 'USA' },
+    ]);
+    expect(all(db, mailing)).toEqual([
+      {
+        street: 'Upper Pines, PO BOX 577, Suite 3, Rear',
+        city: 'Yosemite, Valley',
+        country: 'USA',
+      },
+    ]);
+  });
+
   it('drop an address whose state is broken', async () => {
     const { db } = await loadEdited({
       FacilityAddresses: (csv) =>

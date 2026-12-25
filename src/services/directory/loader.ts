@@ -15,6 +15,7 @@ import { insertInto } from './insert.js';
 import {
   cleanText,
   isPhrase,
+  parseAddress,
   parseDate,
   parseDurationMinutes,
   parseEffort,
@@ -267,11 +268,11 @@ class DirectoryLoader {
       const published = cleanText(state && !parseState(first) ? first : second);
       // One row holds `STATE MAPPING BROKEN` here and another only dashes.
       const postalCode = published && /\d/.test(published) ? published : null;
-      const street = [street1, street2, street3].map(cleanText).filter(Boolean).join(', ');
-      const city = cleanText(rawCity);
+      const street = parseAddress(street1, street2, street3);
+      const city = parseAddress(rawCity);
       const type = this.#pool.keep(cleanText(rawType) ?? 'Default');
       if (!street && !city && !state && !postalCode) return;
-      insert([entityId, type, street || null, city, state ?? null, postalCode, cleanText(country)]);
+      insert([entityId, type, street, city, state ?? null, postalCode, parseAddress(country)]);
 
       let summary = summaries.get(entityId);
       if (!summary) {

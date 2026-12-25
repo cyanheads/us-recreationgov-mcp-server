@@ -53,17 +53,26 @@ export function isPhrase(text: string): boolean {
   return !/^\W*(?:(?:n|no|y|yes|none|undefined)\W*)?$/i.test(text);
 }
 
+/** The parts of a value that the source sets apart with HTML tags. */
+const taggedParts = (raw: string | undefined): string[] =>
+  raw?.split(/<[^<>]*>/).flatMap((part) => part.trim() || []) ?? [];
+
+/** Joins parts with a mark and a space, and doesn't repeat a mark that a part already ends in. */
+const joinParts = (parts: readonly string[], mark: ',' | ';'): string =>
+  parts
+    .map((part, i) => (i === parts.length - 1 || part.endsWith(mark) ? part : `${part}${mark}`))
+    .join(' ');
+
+/** An address field, or several as one, on one line: a comma stands where the source has a tag or a new field. */
+export function parseAddress(...fields: (string | undefined)[]): string | null {
+  const parts = fields.flatMap(taggedParts).flatMap((part) => cleanText(part) ?? []);
+  return parts.length > 0 ? joinParts(parts, ',') : null;
+}
+
 /** A phone number as published, or null for what publishers type when they have none, such as `1111111111` or `TBD`. */
 export function parsePhone(raw: string | undefined): string | null {
   // Some hold several numbers, with tags between them.
-  const text = unlessNone(
-    cleanText(
-      raw
-        ?.split(/<[^<>]*>/)
-        .flatMap((part) => part.trim() || [])
-        .join('; '),
-    ),
-  );
+  const text = unlessNone(cleanText(joinParts(taggedParts(raw), ';')));
   if (text === null || /^tbd$/i.test(text)) return null;
   // Of its letters and digits, a number has more than one kind.
   return new Set(text.match(/[\p{L}\p{N}]/gu)).size > 1 ? text : null;
