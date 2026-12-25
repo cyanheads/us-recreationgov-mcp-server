@@ -2,6 +2,10 @@
 
 All notable changes to this project. Each entry links to its full per-version file in [changelog/](changelog/).
 
+## [0.1.3](changelog/0.1.x/0.1.3.md) — 2026-12-24
+
+Searches read unit abbreviations such as NRA and NM and suggest joined or split names, and a list of IDs over its cap is answered up to the cap instead of rejected.
+
 ## [0.1.2](changelog/0.1.x/0.1.2.md) — 2026-12-22
 
 Look up campsites by ID, filter by driveway and water, order by bookings, and search by a record's kind or a plain spelling of its name.
