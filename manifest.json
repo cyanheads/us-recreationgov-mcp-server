@@ -51,8 +51,8 @@
     },
     "recreation_clamp_limits": {
       "type": "string",
-      "title": "Clamp page sizes",
-      "description": "Lower a limit above 500 to 500 and say so. Set to false to reject it instead.",
+      "title": "Clamp page sizes and ID lists",
+      "description": "Lower a limit above 500 to 500, read only the first IDs of a list that is too long, and say so. Set to false to reject both instead.",
       "default": "true",
       "required": false
     }

@@ -16,9 +16,11 @@ import {
   nextOffsetSchema,
   offsetSchema,
   wholeNumber,
+  wrongType,
 } from './_page-limit.js';
 import { blocks, body, facts, pageLine, pageLink, record, renderCounts } from './_render.js';
 import {
+  applyIdCap,
   areaIdSchema,
   choiceList,
   idList,
@@ -28,6 +30,7 @@ import {
   optionalText,
   stateSchema,
   stateSourceSchema,
+  unreadIds,
 } from './_shared-schemas.js';
 
 const tourSchema = z
@@ -78,6 +81,9 @@ const tourSchema = z
     'One tour. A trait RIDB does not record is absent, and so is a text that sections leaves out.',
   );
 
+/** The most facilities one call reads by ID. */
+const MAX_FACILITIES = 10;
+
 export const findToursTool = tool('recreation_find_tours', {
   title: 'Find tours',
   description:
@@ -90,11 +96,13 @@ export const findToursTool = tool('recreation_find_tours', {
     near: nearSchema,
     state: stateSchema,
     area_id: areaIdSchema,
-    facility_ids: idList(
-      0,
-      10,
-      'Only tours of these facilities: up to 10 IDs of kind ticket or timed_entry, from recreation_find_facilities.',
-    ),
+    get facility_ids() {
+      return idList(
+        0,
+        MAX_FACILITIES,
+        `Only tours of these facilities: up to ${MAX_FACILITIES} IDs of kind ticket or timed_entry, from recreation_find_facilities.`,
+      );
+    },
     tour_type: optionalText(
       'Kind of tour, such as Cave Tour, Boat Tour, Historic Tour, Nature Tour, Hike, or Entry Ticket.',
     ),
@@ -103,7 +111,7 @@ export const findToursTool = tool('recreation_find_tours', {
       'Longest acceptable tour, in minutes.',
     ),
     max_distance_miles: blankAsUnset(
-      z.number('Must be a number.').nonnegative().optional(),
+      z.number(wrongType('Must be a number.')).nonnegative().optional(),
     ).describe('Longest acceptable walk, in miles.'),
     max_steps: blankAsUnset(wholeNumber(0).optional()).describe(
       'Most steps acceptable. A tour marked accessible also passes when it records no step count.',
@@ -133,6 +141,7 @@ export const findToursTool = tool('recreation_find_tours', {
       .describe(
         "By filter: tours that pass every filter they can be judged by, but don't record this value. A tour missing two values counts under both. Empty without effort, max_minutes, max_distance_miles, or max_steps.",
       ),
+    unread_facility_ids: unreadIds('facility_ids'),
   }),
   enrichment: finderEnrichment,
   enrichmentTrailer: finderTrailer,
@@ -182,13 +191,14 @@ export const findToursTool = tool('recreation_find_tours', {
 
   async handler(input, ctx) {
     const { limit, notices } = applyLimit(ctx, input.limit);
+    const asked = applyIdCap(ctx, 'facility_ids', input.facility_ids, MAX_FACILITIES);
     using directory = await getDirectory(ctx.signal);
     const page = findTours(directory, {
       query: input.query,
       near: input.near,
       state: input.state,
       area_id: input.area_id,
-      facilityIds: input.facility_ids,
+      facilityIds: asked.ids,
       tourType: input.tour_type,
       effort: input.effort,
       maxMinutes: input.max_minutes,
@@ -200,13 +210,17 @@ export const findToursTool = tool('recreation_find_tours', {
       limit,
       offset: input.offset,
     });
-    enrichFinder(ctx, directory, { ...page, notices: [...page.notices, ...notices] });
+    enrichFinder(ctx, directory, {
+      ...page,
+      notices: [...page.notices, ...asked.notices, ...notices],
+    });
     return {
       tours: page.tours,
       total: page.total,
       ...(page.nextOffset !== undefined && { next_offset: page.nextOffset }),
       hidden_unlisted: page.hiddenUnlisted,
       left_out_unrecorded: page.leftOutUnrecorded,
+      ...(asked.unread.length > 0 && { unread_facility_ids: asked.unread }),
     };
   },
 
@@ -216,6 +230,7 @@ export const findToursTool = tool('recreation_find_tours', {
       facts(
         ['Hidden as unlisted', result.hidden_unlisted],
         ['Left out, value not recorded', renderCounts(result.left_out_unrecorded) || undefined],
+        ['Unread facility IDs', result.unread_facility_ids],
       ),
     ].join('  \n');
     const rows = result.tours.map((tour) =>

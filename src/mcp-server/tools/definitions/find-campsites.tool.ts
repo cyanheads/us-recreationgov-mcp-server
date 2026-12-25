@@ -20,6 +20,7 @@ import {
 import { applyLimit, limitSchema, nextOffsetSchema, offsetSchema } from './_page-limit.js';
 import { facts, pageLine, pageLink, record, renderText } from './_render.js';
 import {
+  applyIdCap,
   choice,
   choiceList,
   idList,
@@ -27,6 +28,7 @@ import {
   SITE_USAGES,
   siteFilterInputs,
   toSiteCriteria,
+  unreadIds,
 } from './_shared-schemas.js';
 
 const campsiteSchema = z
@@ -53,7 +55,9 @@ const campsiteSchema = z
     equipment_limit_ft: z
       .number()
       .optional()
-      .describe('Published limit in feet for the rig asked about.'),
+      .describe(
+        'Published limit in feet for the rig asked about. Absent when none is stated for it, as where a trailer is asked about and the site lists only RVs.',
+      ),
     amps: z.array(z.number()).optional().describe('Amperages published for the site.'),
     electric: z.boolean().describe('Whether the site has electricity.'),
     water: z.boolean().optional().describe('Water hookup. Absent when not stated.'),
@@ -103,23 +107,31 @@ const campsiteSchema = z
   })
   .describe('One site.');
 
+/** The most campgrounds one call reads. */
+const MAX_FACILITIES = 10;
+/** The most sites one call reads by ID: as many as one page of results holds. */
+const MAX_CAMPSITES = 500;
+
 export const findCampsitesTool = tool('recreation_find_campsites', {
   title: 'Find campsites',
   description:
     "List the individual sites in up to 10 campgrounds that pass the same filters as recreation_find_campgrounds, or look up single sites by campsite_id, with each site's limits and the reason for its fit verdict. Facility IDs come from recreation_find_campgrounds.",
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   input: z.object({
-    facility_ids: idList(
-      0,
-      10,
-      'Up to 10 facility IDs, from recreation_find_campgrounds. Needed unless campsite_ids is given.',
-    ),
-    // As many as one page of results holds.
-    campsite_ids: idList(
-      0,
-      500,
-      'Up to 500 campsite IDs, to check single sites: from an earlier result, or the number that ends a recreation.gov/camping/campsites/ link. With facility_ids too, only the sites at those facilities.',
-    ),
+    get facility_ids() {
+      return idList(
+        0,
+        MAX_FACILITIES,
+        `Up to ${MAX_FACILITIES} facility IDs, from recreation_find_campgrounds. Needed unless campsite_ids is given.`,
+      );
+    },
+    get campsite_ids() {
+      return idList(
+        0,
+        MAX_CAMPSITES,
+        `Up to ${MAX_CAMPSITES} campsite IDs, to check single sites: from an earlier result, or the number that ends a recreation.gov/camping/campsites/ link. With facility_ids too, only the sites at those facilities.`,
+      );
+    },
     ...siteFilterInputs,
     usage: choice(
       SITE_USAGES,
@@ -172,10 +184,12 @@ export const findCampsitesTool = tool('recreation_find_campsites', {
           .describe('One facility.'),
       )
       .describe(
-        'One entry per ID in facility_ids, or without it, per facility the sites in campsite_ids are at.',
+        'One entry per ID read from facility_ids, or without it, per facility the sites read from campsite_ids are at.',
       ),
     total: z.number().describe('Sites that match, across all pages.'),
     next_offset: nextOffsetSchema,
+    unread_facility_ids: unreadIds('facility_ids'),
+    unread_campsite_ids: unreadIds('campsite_ids'),
   }),
   enrichment: { ...directoryEnrichment, applied_filters: finderEnrichment.applied_filters },
   enrichmentTrailer: { ...directoryTrailer, applied_filters: finderTrailer.applied_filters },
@@ -240,16 +254,19 @@ export const findCampsitesTool = tool('recreation_find_campsites', {
   ],
 
   async handler(input, ctx) {
-    const { campsite_ids: campsiteIds, facility_ids: facilityIds } = input;
-    if (campsiteIds.length === 0 && facilityIds.length === 0) {
+    if (input.campsite_ids.length === 0 && input.facility_ids.length === 0) {
       throw ctx.fail('scope_missing', 'Neither facility_ids nor campsite_ids was given.');
     }
     const sites = toSiteCriteria(input);
     const { limit, notices } = applyLimit(ctx, input.limit);
+    const facilities = applyIdCap(ctx, 'facility_ids', input.facility_ids, MAX_FACILITIES);
+    const campsites = applyIdCap(ctx, 'campsite_ids', input.campsite_ids, MAX_CAMPSITES);
     using directory = await getDirectory(ctx.signal);
     const page = findCampsites(directory, {
-      campsiteIds,
-      facilityIds,
+      campsiteIds: campsites.ids,
+      unreadCampsiteIds: campsites.unread,
+      facilityIds: facilities.ids,
+      unreadFacilityIds: facilities.unread,
       loop: input.loop,
       fits: input.fits.length > 0 ? input.fits : undefined,
       include: input.include,
@@ -258,16 +275,32 @@ export const findCampsitesTool = tool('recreation_find_campsites', {
       sites,
     });
     ctx.enrich({ applied_filters: page.applied });
-    enrichDirectory(ctx, directory, [...page.notices, ...notices]);
+    enrichDirectory(ctx, directory, [
+      ...page.notices,
+      ...facilities.notices,
+      ...campsites.notices,
+      ...notices,
+    ]);
     return {
       campsites: page.campsites,
       per_facility: page.facilities,
       total: page.total,
       ...(page.nextOffset !== undefined && { next_offset: page.nextOffset }),
+      ...(facilities.unread.length > 0 && { unread_facility_ids: facilities.unread }),
+      ...(campsites.unread.length > 0 && { unread_campsite_ids: campsites.unread }),
     };
   },
 
   format: (result) => {
+    const summary = [
+      pageLine(result.campsites.length, result.total, result.next_offset),
+      facts(
+        ['Unread facility IDs', result.unread_facility_ids],
+        ['Unread campsite IDs', result.unread_campsite_ids],
+      ),
+    ]
+      .filter(Boolean)
+      .join('  \n');
     const facilities = result.per_facility.map(
       (facility) =>
         `- ${facts(
@@ -286,7 +319,7 @@ export const findCampsitesTool = tool('recreation_find_campsites', {
         type: 'text',
         text: [
           '## Campsites',
-          pageLine(result.campsites.length, result.total, result.next_offset),
+          summary,
           ...(facilities.length > 0 ? [facilities.join('\n')] : []),
           ...rows,
         ].join('\n\n'),

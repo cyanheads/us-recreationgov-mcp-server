@@ -12,11 +12,13 @@ import { enrichFinder, finderEnrichment, finderTrailer } from './_enrichment.js'
 import { applyLimit, limitSchema, nextOffsetSchema, offsetSchema } from './_page-limit.js';
 import { blocks, body, facts, pageLine, pageLink, record } from './_render.js';
 import {
+  applyIdCap,
   choiceList,
   idList,
   includeUnlistedSchema,
   optionalText,
   stateSchema,
+  unreadIds,
 } from './_shared-schemas.js';
 
 const entrySchema = z
@@ -44,17 +46,22 @@ const entrySchema = z
   })
   .describe('One entry. A text is absent when RIDB publishes none or sections leaves it out.');
 
+/** The most permits one call reads by ID. */
+const MAX_PERMITS = 10;
+
 export const findPermitEntriesTool = tool('recreation_find_permit_entries', {
   title: 'Find permit entries',
   description:
     'List the entry points, trailheads, zones, launch segments, and backcountry sites RIDB publishes under a permit, with their rules. Most permits publish none; the result says so per permit.',
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   input: z.object({
-    facility_ids: idList(
-      0,
-      10,
-      'Up to 10 permit IDs, from recreation_find_facilities. Needed unless query or state is given.',
-    ),
+    get facility_ids() {
+      return idList(
+        0,
+        MAX_PERMITS,
+        `Up to ${MAX_PERMITS} permit IDs, from recreation_find_facilities. Needed unless query or state is given.`,
+      );
+    },
     query: optionalText(
       'Words from the name, type, district, town, permit name, or description. Every word must appear.',
     ),
@@ -88,12 +95,13 @@ export const findPermitEntriesTool = tool('recreation_find_permit_entries', {
           })
           .describe('One facility.'),
       )
-      .describe('One entry per ID in facility_ids. Empty without facility_ids.'),
+      .describe('One entry per ID read from facility_ids. Empty without facility_ids.'),
     total: z.number().describe('Entries that match, across all pages.'),
     next_offset: nextOffsetSchema,
     hidden_unlisted: z
       .number()
       .describe('Matches left out because their permit is reservable and has no page today.'),
+    unread_facility_ids: unreadIds('facility_ids'),
   }),
   enrichment: finderEnrichment,
   enrichmentTrailer: finderTrailer,
@@ -161,9 +169,10 @@ export const findPermitEntriesTool = tool('recreation_find_permit_entries', {
       );
     }
     const { limit, notices } = applyLimit(ctx, input.limit);
+    const asked = applyIdCap(ctx, 'facility_ids', facilityIds, MAX_PERMITS);
     using directory = await getDirectory(ctx.signal);
     const page = findPermitEntries(directory, {
-      facilityIds,
+      facilityIds: asked.ids,
       query,
       state,
       sections: input.sections,
@@ -171,20 +180,27 @@ export const findPermitEntriesTool = tool('recreation_find_permit_entries', {
       limit,
       offset: input.offset,
     });
-    enrichFinder(ctx, directory, { ...page, notices: [...page.notices, ...notices] });
+    enrichFinder(ctx, directory, {
+      ...page,
+      notices: [...page.notices, ...asked.notices, ...notices],
+    });
     return {
       entries: page.entries,
       per_facility: page.facilities,
       total: page.total,
       ...(page.nextOffset !== undefined && { next_offset: page.nextOffset }),
       hidden_unlisted: page.hiddenUnlisted,
+      ...(asked.unread.length > 0 && { unread_facility_ids: asked.unread }),
     };
   },
 
   format: (result) => {
     const summary = [
       pageLine(result.entries.length, result.total, result.next_offset),
-      facts(['Hidden as unlisted', result.hidden_unlisted]),
+      facts(
+        ['Hidden as unlisted', result.hidden_unlisted],
+        ['Unread facility IDs', result.unread_facility_ids],
+      ),
     ].join('  \n');
     const facilities = result.per_facility.map(
       (facility) =>

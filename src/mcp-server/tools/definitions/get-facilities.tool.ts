@@ -25,11 +25,13 @@ import {
 } from './_render.js';
 import {
   activitiesOutput,
+  applyIdCap,
   choiceList,
   contactOutput,
   idList,
   linksOutput,
   typedFacilityOutput,
+  unreadIds,
 } from './_shared-schemas.js';
 
 const facilitySchema = z
@@ -72,17 +74,22 @@ const facilitySchema = z
   })
   .describe('One facility. A field RIDB leaves blank is absent.');
 
+/** The most facilities one call reads. */
+const MAX_FACILITIES = 50;
+
 export const getFacilitiesTool = tool('recreation_get_facilities', {
   title: 'Get facilities',
   description:
-    'Read full records for up to 50 facilities: description, directions, fees, contacts, addresses, activities, links, and a summary of sites, entries, and tours. Use it for fees, stay limits, directions, and road or height limits in the description, none of which recreation_find_campgrounds or recreation_find_facilities returns.',
+    'Read full records of facilities by ID: description, directions, fees, contacts, addresses, activities, links, and a summary of sites, entries, and tours. Use it for fees, stay limits, directions, and road or height limits in the description, none of which recreation_find_campgrounds or recreation_find_facilities returns.',
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   input: z.object({
-    facility_ids: idList(
-      1,
-      50,
-      'Up to 50 facility IDs, from recreation_find_campgrounds or recreation_find_facilities.',
-    ),
+    get facility_ids() {
+      return idList(
+        1,
+        MAX_FACILITIES,
+        `Up to ${MAX_FACILITIES} facility IDs, from recreation_find_campgrounds or recreation_find_facilities.`,
+      );
+    },
     sections: choiceList(
       FACILITY_SECTIONS,
       'Parts of the record to return. Default all; name a few when reading many facilities, since a full record can run to several thousand words.',
@@ -91,6 +98,7 @@ export const getFacilitiesTool = tool('recreation_get_facilities', {
   output: z.object({
     facilities: z.array(facilitySchema).describe('Records in the order asked.'),
     not_found: z.array(z.string()).describe('IDs no facility has.'),
+    unread_facility_ids: unreadIds('facility_ids'),
   }),
   enrichment: { ...directoryEnrichment, ...bookingsEnrichment },
   enrichmentTrailer: { ...directoryTrailer, ...bookingsTrailer },
@@ -132,14 +140,19 @@ export const getFacilitiesTool = tool('recreation_get_facilities', {
   ],
 
   async handler(input, ctx) {
+    const asked = applyIdCap(ctx, 'facility_ids', input.facility_ids, MAX_FACILITIES);
     using directory = await getDirectory(ctx.signal);
     const { facilities, notFound, notices } = getFacilities(directory, {
-      facilityIds: input.facility_ids,
+      facilityIds: asked.ids,
       sections: input.sections,
     });
     enrichBookings(ctx);
-    enrichDirectory(ctx, directory, notices);
-    return { facilities, not_found: notFound };
+    enrichDirectory(ctx, directory, [...notices, ...asked.notices]);
+    return {
+      facilities,
+      not_found: notFound,
+      ...(asked.unread.length > 0 && { unread_facility_ids: asked.unread }),
+    };
   },
 
   format: (result) => {
@@ -156,6 +169,7 @@ export const getFacilitiesTool = tool('recreation_get_facilities', {
     const summary = facts(
       ['Found', result.facilities.length],
       ['Not found', result.not_found.length > 0 ? result.not_found : 'none'],
+      ['Unread facility IDs', result.unread_facility_ids],
     );
     return [{ type: 'text', text: blocks('## Facilities', summary, ...records) }];
   },

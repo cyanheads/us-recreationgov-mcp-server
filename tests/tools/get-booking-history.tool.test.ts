@@ -45,6 +45,11 @@ const noticeOf = async (input: Input) => (await read(input)).data.notice ?? '';
 
 const PINEGROVE = '232147';
 const ADVANCED_LOTTERY = '233273';
+const ZION_SUBWAY = '4251917';
+/** The Wave, drawn every day. */
+const COYOTE_BUTTES = '4251909';
+/** Drawn for two days a year apart, so ten of its months have no row. */
+const TWO_DAY_LOTTERY = '5171717';
 const DAILY_LOTTERY = '445863';
 const ROGUE_RIVER = '251982';
 const MAMMOTH_CAVE = '234640';
@@ -94,6 +99,8 @@ const LOTTERY_FACILITIES = [
 const SMALL_COUNT_NOTICE = 'A month with under 10 bookings gives only its count.';
 const ISSUED_NOTICE =
   'permits_issued includes walk-ups and rebooked cancellations, so applications divided by permits compares months but is not a chance of winning.';
+const NO_APPLICATIONS_NOTICE =
+  "Nobody put the dates in dates_without_applications first, or they weren't offered; the source doesn't say which. A month asked for without a by_month row has no applications on record.";
 const EARLY_ACCESS_NOTICE =
   'An early-access lottery gives a time to book, not a permit or a site; bookings made then are counted in reservations.';
 /** Where to find this year's window, for facilities that have a page. */
@@ -124,6 +131,10 @@ function packedFacility(id: string) {
   if (!facility) throw new Error(`The packaged file has no ${id}.`);
   return facility;
 }
+/** Dates of one month, `YYYY-MM`, by day. */
+const daysOf = (month: string, days: readonly number[]) =>
+  days.map((day) => `${month}-${String(day).padStart(2, '0')}`);
+const oneTo = (last: number) => Array.from({ length: last }, (_, i) => i + 1);
 const sum = (counts: readonly number[]) => counts.reduce((total, count) => total + count, 0);
 /** First-choice dates of a lottery, sorted by `compare`, ties in date order. */
 const packedDates = (id: string, compare: (a: number, b: number) => number = () => 0) =>
@@ -260,27 +271,34 @@ describe('recreation_get_booking_history', () => {
       // The design's table.
       expect(facility.lottery?.by_month).toEqual(
         [
-          ['2024-10', 1_877, 753, '2024-02-15', '2024-03-01'],
-          ['2025-05', 954, 524, '2025-02-15', '2025-03-02'],
+          ['2024-10', 1_877, 753, '2024-02-15', '2024-03-01', daysOf('2024-10', [30, 31])],
+          // The permit season opens on May 15.
+          ['2025-05', 954, 524, '2025-02-15', '2025-03-02', daysOf('2025-05', oneTo(14))],
           ['2025-06', 4_260, 865, '2025-02-15', '2025-03-02'],
           ['2025-07', 11_920, 767, '2025-02-15', '2025-03-02'],
           ['2025-08', 12_214, 774, '2025-02-15', '2025-03-02'],
           ['2025-09', 6_626, 773, '2025-02-15', '2025-03-02'],
-        ].map(([month, applications, permits_issued, first_applied, last_applied]) => ({
+        ].map(([month, applications, permits_issued, first_applied, last_applied, without]) => ({
           month,
           applications,
           permits_issued,
           first_applied,
           last_applied,
+          dates_without_applications: without,
         })),
       );
       expect(facility.lottery?.by_date_total).toBe(168);
       expect(facility.lottery?.by_date).toHaveLength(25);
       expect(facility.lottery?.by_date[0]).toEqual({ date: '2024-10-01', applications: 191 });
       expect(data.next_offset).toBe(25);
-      expect(data.notice).toBe(`${ISSUED_NOTICE} ${windowNotice(ADVANCED_LABEL)}`);
+      expect(data.notice).toBe(
+        `${ISSUED_NOTICE} ${NO_APPLICATIONS_NOTICE} ${windowNotice(ADVANCED_LABEL)}`,
+      );
       expect(text).toContain('**Lottery applications in the fiscal year:** 37851');
-      expect(text).toContain('| 2025-06 | 4260 | 865 | 2025-02-15 | 2025-03-02 |');
+      expect(text).toContain(
+        '| 2024-10 | 1877 | 753 | 2024-02-15 | 2024-03-01 | 2024-10-30, 2024-10-31 |',
+      );
+      expect(text).toContain('| 2025-06 | 4260 | 865 | 2025-02-15 | 2025-03-02 | – |');
       expect(text).toContain('**Lottery dates:** 168 · **Shown:** 25');
       expect(text).toContain('**Next offset of lottery dates:** 25');
     });
@@ -295,20 +313,32 @@ describe('recreation_get_booking_history', () => {
         applications: 124,
         first_applied: '2023-12-01',
         last_applied: '2024-02-01',
+        // The 15th has one application.
+        dates_without_applications: daysOf('2024-10', [14, ...oneTo(31).slice(15)]),
       });
       for (const month of facility.lottery?.by_month ?? []) {
         expect(month).not.toHaveProperty('permits_issued');
       }
       expect(data.notice).toBe(
-        `The reservation file has no permit rows for ${ROGUE_RIVER_LABEL} in these months, so permits_issued is absent. ${windowNotice(ROGUE_RIVER_LABEL)}`,
+        `The reservation file has no permit rows for ${ROGUE_RIVER_LABEL} in these months, so permits_issued is absent. ${NO_APPLICATIONS_NOTICE} ${windowNotice(ROGUE_RIVER_LABEL)}`,
       );
-      expect(text).toContain('| 2024-10 | 124 | – | 2023-12-01 | 2024-02-01 |');
+      expect(text).toContain('| 2024-10 | 124 | – | 2023-12-01 | 2024-02-01 | 2024-10-14, ');
       expect(factsOf(records(text)[0] ?? '')).toMatchObject({ 'Months with bookings': '0' });
     });
 
     it('gives only the count under 10 applications', async () => {
       const { data, facility } = await readOne(MYSTERY_CANYON, { arrival_months: [12] });
-      expect(facility.lottery?.by_month).toEqual([{ month: '2024-12', applications: 4 }]);
+      expect(facility.lottery?.by_month).toEqual([
+        {
+          month: '2024-12',
+          applications: 4,
+          // All but the 8th, 13th, 15th, and 21st.
+          dates_without_applications: daysOf(
+            '2024-12',
+            oneTo(31).filter((day) => ![8, 13, 15, 21].includes(day)),
+          ),
+        },
+      ]);
       expect(data.notice).toContain('so permits_issued is absent.');
       expect(data.notice).not.toContain('walk-ups');
     });
@@ -320,8 +350,96 @@ describe('recreation_get_booking_history', () => {
         arrival_months: [10, 12],
       });
       expect(notice).toBe(
-        `${ISSUED_NOTICE} The reservation file has no permit rows for ${ROGUE_RIVER_LABEL} in these months, so permits_issued is absent. ${windowNotice(`${ADVANCED_LABEL}, ${ROGUE_RIVER_LABEL}, and "Zion Mystery Canyon Seasonal Lottery" (${MYSTERY_CANYON})`)}`,
+        `${ISSUED_NOTICE} The reservation file has no permit rows for ${ROGUE_RIVER_LABEL} in these months, so permits_issued is absent. ${NO_APPLICATIONS_NOTICE} ${windowNotice(`${ADVANCED_LABEL}, ${ROGUE_RIVER_LABEL}, and "Zion Mystery Canyon Seasonal Lottery" (${MYSTERY_CANYON})`)}`,
       );
+    });
+  });
+
+  describe('dates nobody put first', () => {
+    const withoutOf = async (facilityId: string, input: Partial<Input> = {}) => {
+      const { facility } = await readOne(facilityId, input);
+      return (facility.lottery?.by_month ?? []).flatMap(
+        ({ dates_without_applications: dates }) => dates ?? [],
+      );
+    };
+    /** Last day of each month; the year's February is 2025's. */
+    const LAST_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    const SUBWAY_FEBRUARY = daysOf('2025-02', [3, 4, 6, 18, 23, 25, 26]);
+
+    it('are listed with their month, on both surfaces, and never as rows of 0', async () => {
+      const { data, facility, text } = await readOne(ZION_SUBWAY, {
+        arrival_months: [2],
+        order: 'fewest',
+        limit: 5,
+      });
+      expect(facility.lottery?.by_month).toHaveLength(1);
+      expect(facility.lottery?.by_month[0]?.dates_without_applications).toEqual(SUBWAY_FEBRUARY);
+      expect(facility.lottery?.by_date_total).toBe(21);
+      expect(facility.lottery?.by_date.map(({ applications }) => applications)).toEqual([
+        1, 1, 1, 1, 1,
+      ]);
+      expect(data.next_offset).toBe(5);
+      expect(data.notice).toContain(NO_APPLICATIONS_NOTICE);
+      expect(text).toContain(`| ${SUBWAY_FEBRUARY.join(', ')} |`);
+    });
+
+    it('are the same for every order, limit, and offset', async () => {
+      for (const input of [
+        {},
+        { order: 'most', limit: 1 },
+        { order: 'fewest', limit: 7, offset: 14 },
+        { offset: 400 },
+      ] satisfies Partial<Input>[]) {
+        expect(await withoutOf(ZION_SUBWAY, { arrival_months: [2], ...input })).toEqual(
+          SUBWAY_FEBRUARY,
+        );
+      }
+    });
+
+    it('include a run of days between two that people chose', async () => {
+      expect(await withoutOf(COYOTE_BUTTES)).toEqual(daysOf('2025-02', oneTo(19).slice(8)));
+    });
+
+    it('start after the lottery’s first date and end before its last', async () => {
+      // Its dates run from 2024-10-01 to 2024-10-26.
+      expect(await withoutOf(DAILY_LOTTERY)).toEqual(
+        daysOf('2024-10', [6, 7, 13, 14, 15, 17, 20, 21, 22, 25]),
+      );
+    });
+
+    it('leave out a month with no applications at all, which the notice covers', async () => {
+      const { data, facility } = await readOne(TWO_DAY_LOTTERY);
+      expect(facility.lottery?.by_month.map(({ month }) => month)).toEqual(['2024-10', '2025-09']);
+      expect(await withoutOf(TWO_DAY_LOTTERY)).toEqual([
+        ...daysOf('2024-10', oneTo(31).slice(1)),
+        ...daysOf('2025-09', oneTo(26)),
+      ]);
+      expect(data.notice).toContain(NO_APPLICATIONS_NOTICE);
+    });
+
+    it('are left out, and not explained, where every date has an application', async () => {
+      const june = await readOne(ADVANCED_LOTTERY, { arrival_months: [6] });
+      expect(june.facility.lottery?.by_month[0]).not.toHaveProperty('dates_without_applications');
+      expect(june.data.notice).toBe(`${ISSUED_NOTICE} ${windowNotice(ADVANCED_LABEL)}`);
+      // Its lottery lacks the same dates in October and May, which weren't asked for.
+      expect(await withoutOf(ADVANCED_LOTTERY)).toHaveLength(16);
+    });
+
+    it('are every calendar day the packaged file lacks, at every lottery', async () => {
+      let lotteries = 0;
+      for (const { id, lottery } of packed.facilities) {
+        if (!lottery) continue;
+        const chosen = lottery.dates.map(([date]) => date);
+        const [first = '', last = ''] = [chosen[0], chosen.at(-1)];
+        const expected = lottery.months.flatMap(([month]) =>
+          daysOf(month, oneTo(LAST_DAYS[Number(month.slice(5)) - 1] ?? 0)).filter(
+            (date) => date > first && date < last && !chosen.includes(date),
+          ),
+        );
+        expect(await withoutOf(id, { limit: 1 }), id).toEqual(expected);
+        if (expected.length > 0) lotteries += 1;
+      }
+      expect(lotteries).toBe(26);
     });
   });
 
@@ -383,7 +501,7 @@ describe('recreation_get_booking_history', () => {
         limit: 1,
       });
       expect(notice).toBe(
-        `${ISSUED_NOTICE} ${EARLY_ACCESS_NOTICE} ${windowNotice(`${NORTH_PINES_LABEL} and ${ADVANCED_LABEL}`)}`,
+        `${ISSUED_NOTICE} ${NO_APPLICATIONS_NOTICE} ${EARLY_ACCESS_NOTICE} ${windowNotice(`${NORTH_PINES_LABEL} and ${ADVANCED_LABEL}`)}`,
       );
     });
   });
@@ -597,13 +715,34 @@ describe('recreation_get_booking_history', () => {
     ]);
   });
 
-  const ELEVEN = Array.from({ length: 11 }, (_, i) => `x${i}`);
-  it('takes ten IDs', async () => {
-    expect((await read({ facility_ids: ELEVEN.slice(1) })).data.facilities).toHaveLength(10);
+  it('reads ten IDs', async () => {
+    const ten = Array.from({ length: 10 }, (_, i) => `x${i}`);
+    const { data, text } = await read({ facility_ids: [...ten, 'x3', ''] });
+    expect(data.facilities.map(({ facility_id }) => facility_id)).toEqual(ten);
+    expect(data).not.toHaveProperty('unread_facility_ids');
+    expect(text).not.toContain('Unread facility IDs');
+    expect(data.notice).not.toContain('were read');
+  });
+
+  it('reads the first ten of a longer list, and names the rest on every page', async () => {
+    const ten = [...Array.from({ length: 9 }, (_, i) => `x${i}`), ADVANCED_LOTTERY];
+    const facility_ids = [...ten, ROGUE_RIVER, 'x9'];
+    for (const offset of [0, 100]) {
+      const { data, text } = await read({ facility_ids, limit: 100, offset });
+      expect(data.facilities.map(({ facility_id }) => facility_id)).toEqual(ten);
+      expect(data.unread_facility_ids).toEqual([ROGUE_RIVER, 'x9']);
+      expect(data.notice).toContain(
+        `The first 10 of 12 facility_ids were read. Pass the other 2 in another call: ${ROGUE_RIVER}, x9.`,
+      );
+      // An ID that wasn't read is never called unknown.
+      expect(data.notice).toMatch(/No facility has the ID x0, .*, or x8;/);
+      expect(text).toContain(`**Unread facility IDs:** ${ROGUE_RIVER}, x9`);
+    }
+    const { data } = await read({ facility_ids: [ROGUE_RIVER, 'x9'] });
+    expect(data.facilities.map(({ found }) => found)).toEqual([true, false]);
   });
 
   it.each<[what: string, input: unknown, field: string]>([
-    ['an eleventh ID', { facility_ids: ELEVEN }, 'facility_ids'],
     ['no facility', {}, 'facility_ids'],
     ['a list of blanks', { facility_ids: ['', ' '] }, 'facility_ids'],
     ['month 0', { facility_ids: [PINEGROVE], arrival_months: [0] }, 'arrival_months'],
@@ -652,7 +791,7 @@ describe('recreation_get_booking_history', () => {
       expect(facility).not.toHaveProperty('booking_url');
       expect(facility.lottery?.applications).toBe(631);
       expect(data.notice).toBe(
-        `${SMALL_COUNT_NOTICE} ${ISSUED_NOTICE} These lottery windows are from fiscal year 2025. No booking page is listed today for ${FLOYD_COLLINS_LABEL}.`,
+        `${SMALL_COUNT_NOTICE} ${ISSUED_NOTICE} ${NO_APPLICATIONS_NOTICE} These lottery windows are from fiscal year 2025. No booking page is listed today for ${FLOYD_COLLINS_LABEL}.`,
       );
       expect(text).not.toContain('booking_url');
       expect(factsOf(records(text)[0] ?? '')).not.toHaveProperty('Booking page');
@@ -662,7 +801,7 @@ describe('recreation_get_booking_history', () => {
       // Glacier's page is in none of the lists above.
       const facility_ids = [GLACIER, NORTH_PINES, FLOYD_COLLINS, ADVANCED_LOTTERY, PINEGROVE];
       expect(await noticeOf({ facility_ids, limit: 1 })).toBe(
-        `${SMALL_COUNT_NOTICE} ${ISSUED_NOTICE} ${EARLY_ACCESS_NOTICE} ${windowNotice(`${NORTH_PINES_LABEL} and ${ADVANCED_LABEL}`)} No booking page is listed today for "Glacier National Park Wilderness Permits" (${GLACIER}) or ${FLOYD_COLLINS_LABEL}.`,
+        `${SMALL_COUNT_NOTICE} ${ISSUED_NOTICE} ${NO_APPLICATIONS_NOTICE} ${EARLY_ACCESS_NOTICE} ${windowNotice(`${NORTH_PINES_LABEL} and ${ADVANCED_LABEL}`)} No booking page is listed today for "Glacier National Park Wilderness Permits" (${GLACIER}) or ${FLOYD_COLLINS_LABEL}.`,
       );
     });
 
@@ -722,7 +861,7 @@ describe('recreation_get_booking_history without a directory', () => {
     expect(data).not.toHaveProperty('sitemap_date');
     expect(text).not.toContain('Directory as of');
     expect(data.notice).toBe(
-      `${ISSUED_NOTICE} ${EARLY_ACCESS_NOTICE} These lottery windows are from fiscal year 2025; check the current window on Recreation.gov.`,
+      `${ISSUED_NOTICE} ${NO_APPLICATIONS_NOTICE} ${EARLY_ACCESS_NOTICE} These lottery windows are from fiscal year 2025; check the current window on Recreation.gov.`,
     );
   });
 

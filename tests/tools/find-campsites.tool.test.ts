@@ -7,8 +7,10 @@
  */
 
 import type { z } from '@cyanheads/mcp-ts-core';
+import { createMockContext } from '@cyanheads/mcp-ts-core/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { findCampsitesTool } from '@/mcp-server/tools/definitions/find-campsites.tool.js';
+import type { RigType } from '@/services/query/fit.js';
 import {
   addCampgrounds,
   call,
@@ -876,12 +878,126 @@ describe('recreation_find_campsites', () => {
     expect(failure.text).toContain(recovery);
   });
 
-  it('takes up to 10 distinct facility IDs', async () => {
-    const { data } = await find({ facility_ids: [...ALL, LOOK_ROCK, ' '] });
-    expect(data.per_facility).toHaveLength(10);
-    const { code, message } = await fail(findCampsitesTool, { facility_ids: [...ALL, '238992'] });
-    expect(code).toBe(-32602);
-    expect(message).toContain('facility_ids');
+  describe('more facility_ids than one call reads', () => {
+    /** Ten to read, then one with two sites. */
+    const ELEVEN = ['nope', ...ALL];
+    const EARL_COOK_1 = '10004590';
+    /** What the notice says of every site there is. */
+    const DAY_USE =
+      '3 of the matches are day-use sites, not for an overnight stay; usage: overnight leaves them out.';
+    const facilityIds = ({ per_facility: rows }: { per_facility: { facility_id: string }[] }) =>
+      rows.map(({ facility_id }) => facility_id);
+
+    it('reads ten distinct ones, and says nothing of the count', async () => {
+      const facility_ids = [...ALL, LOOK_ROCK, ' ', Number(PINEGROVE), ''] as string[];
+      const { data, text } = await find({ facility_ids });
+      expect(facilityIds(data)).toEqual(ALL);
+      expect(data.applied_filters).toEqual({ facility_ids: ALL, usage: 'any' });
+      expect(data).not.toHaveProperty('unread_facility_ids');
+      expect(data).not.toHaveProperty('unread_campsite_ids');
+      expect(data.notice).toBe(DAY_USE);
+      expect(text).not.toContain('Unread');
+      expect(text).toMatch(/^\*\*Shown:\*\* 25 · \*\*Total:\*\* 177 · \*\*Next offset:\*\* 25$/m);
+    });
+
+    it('reads the first ten, and names the others in a field, the text, and the notice', async () => {
+      const { data, text } = await find({ facility_ids: ELEVEN });
+      expect(facilityIds(data)).toEqual(ELEVEN.slice(0, 10));
+      // Two of the 177 are at the eleventh.
+      expect(data.total).toBe(175);
+      expect(data.applied_filters?.facility_ids).toEqual(ELEVEN.slice(0, 10));
+      expect(data.unread_facility_ids).toEqual([EARL_COOK]);
+      expect(data).not.toHaveProperty('unread_campsite_ids');
+      expect(data.notice).toBe(
+        `No facility has the ID nope; recreation_find_campgrounds returns the IDs to pass. 1 of the matches is a day-use site, not for an overnight stay; usage: overnight leaves it out. The first 10 of 11 facility_ids were read. Pass the other one in another call: ${EARL_COOK}.`,
+      );
+      expect(text).toContain(
+        `**Shown:** 25 · **Total:** 175 · **Next offset:** 25  \n**Unread facility IDs:** ${EARL_COOK}\n`,
+      );
+      const rest = (await find({ facility_ids: data.unread_facility_ids as string[] })).data;
+      expect(rest).toMatchObject({ total: 2 });
+      expect(rest).not.toHaveProperty('notice');
+    });
+
+    it('names the same others on every page, past the end too', async () => {
+      const made = Array.from({ length: 30 }, (_, i) => `x${i}`);
+      // Blanks, repeats, and numbers in between don't count toward the ten.
+      const facility_ids = [
+        ...ALL.flatMap((id) => [Number(id), ' ', id]),
+        ...made,
+        LOOK_ROCK,
+      ] as string[];
+      const seen = new Set<string>();
+      let offset: number | undefined = 0;
+      while (offset !== undefined) {
+        const { data }: Awaited<ReturnType<typeof find>> = await find({
+          facility_ids,
+          limit: 80,
+          offset,
+        });
+        expect(data.unread_facility_ids).toEqual(made);
+        expect(data.notice).toBe(
+          `${DAY_USE} The first 10 of 40 facility_ids were read. Pass the other 30 in another call: ${made.join(', ')}.`,
+        );
+        for (const { campsite_id } of data.campsites) seen.add(campsite_id);
+        offset = data.next_offset;
+      }
+      expect(seen.size).toBe(177);
+      const past = (await find({ facility_ids, offset: 177 })).data;
+      expect(past.unread_facility_ids).toEqual(made);
+      expect(past.notice).toContain('Offset 177 is past the end: 177 sites match. ');
+      expect(past.notice).toContain('The first 10 of 40 facility_ids were read.');
+    });
+
+    it('says which named sites wait on one, apart from those elsewhere and those that don’t exist', async () => {
+      // Pinegrove isn't asked for at all.
+      const facility_ids = ['nope', 'nada', ...ALL.filter((id) => id !== PINEGROVE)];
+      const inLookRockToo = String(Number(LOOK_ROCK) + 45);
+      const { data } = await find({
+        facility_ids,
+        campsite_ids: [EARL_COOK_1, '53617', 'ghost', inLookRockToo, '10158220'],
+        hookups: ['electric'],
+      });
+      expect(data.campsites.map(({ campsite_id }) => campsite_id)).toEqual(['10158220']);
+      expect(data.unread_facility_ids).toEqual([EARL_COOK]);
+      expect(data.notice).toBe(
+        `No facility has the ID nope or nada; recreation_find_campgrounds returns the IDs to pass. The directory has no public campsite with the ID ghost. Sites asked for that are not at a facility in facility_ids: 53617 (facility ${PINEGROVE}). Sites asked for that wait on a facility in unread_facility_ids: ${EARL_COOK_1} (facility ${EARL_COOK}). Pass them with those facilities in another call. Sites asked for but left out: ${inLookRockToo} by hookups. The first 10 of 11 facility_ids were read. Pass the other one in another call: ${EARL_COOK}.`,
+      );
+      const next = await find({
+        facility_ids: data.unread_facility_ids as string[],
+        campsite_ids: [EARL_COOK_1],
+      });
+      expect(next.data.campsites.map(({ campsite_id }) => campsite_id)).toEqual([EARL_COOK_1]);
+      expect(next.data).not.toHaveProperty('notice');
+    });
+
+    it('answers when every named site waits', async () => {
+      const { data } = await find({
+        facility_ids: ELEVEN.map((id) => (id === 'nope' ? '238992' : id)),
+        campsite_ids: [EARL_COOK_1],
+        rig: TRAILER_30,
+        loop: 'A',
+      });
+      expect(data).toMatchObject({ campsites: [], total: 0 });
+      expect(data.notice).toContain(
+        `Sites asked for that wait on a facility in unread_facility_ids: ${EARL_COOK_1} (facility ${EARL_COOK}).`,
+      );
+      expect(data.notice).not.toContain('not at a facility');
+      expect(data.notice).not.toContain('No site matched');
+    });
+
+    it('doesn’t say that a loop is missing from a campground it didn’t read', async () => {
+      const made = Array.from({ length: 9 }, (_, i) => `x${i}`);
+      const loop = 'A';
+      expect(await noticeOf({ facility_ids: [...made, PINEGROVE, EARL_COOK], loop })).toContain(
+        'No loop is named "A" at the facilities read; the only loop is "PINE".',
+      );
+      expect((await find({ facility_ids: [EARL_COOK], loop })).data.total).toBe(1);
+      // With every one read, there is nothing to qualify.
+      expect(await noticeOf({ facility_ids: [...made, PINEGROVE], loop })).toContain(
+        'No loop is named "A"; the only loop is "PINE".',
+      );
+    });
   });
 
   describe('notices', () => {
@@ -1170,6 +1286,101 @@ describe('recreation_find_campsites over made-up sites', () => {
           { id: 'm2', name: '2', type: 'PICNIC', use: 'Day', equipment: { Trailer: 40 } },
         ],
       },
+      // Each site states its limit another way. An equipment length of 0 is a row without one.
+      {
+        id: 'limits',
+        name: 'Limits',
+        sites: [
+          {
+            id: 'own',
+            name: '1',
+            equipment: {
+              RV: 31,
+              Trailer: 32,
+              'FIFTH WHEEL': 33,
+              'POP UP': 34,
+              'PICKUP CAMPER': 35,
+              'CARAVAN/CAMPER VAN': 36,
+            },
+          },
+          { id: 'coarse', name: '2', equipment: { Tent: 0, RV: 41, Trailer: 42 } },
+          { id: 'rvs', name: '3', equipment: { Tent: 0, RV: 51 } },
+          {
+            id: 'rvs-unstated',
+            name: '4',
+            equipment: { RV: 0 },
+            attributes: { 'Max Vehicle Length': '60' },
+          },
+          { id: 'cars', name: '5', equipment: { VEHICLE: 21, CAR: 22 } },
+          {
+            id: 'cars-unstated',
+            name: '6',
+            equipment: { VEHICLE: 0 },
+            attributes: { 'Max Vehicle Length': '61' },
+          },
+          {
+            id: 'maximum',
+            name: '7',
+            equipment: { RV: 0, Trailer: 0 },
+            attributes: { 'Max Vehicle Length': '62' },
+          },
+          { id: 'nothing', name: '8' },
+        ],
+      },
+      {
+        id: 'limits2',
+        name: 'More Limits',
+        sites: [
+          { id: 'rvs-long', name: '1', equipment: { 'RV/MOTORHOME': 75 } },
+          { id: 'cars-long', name: '2', equipment: { CAR: 45 } },
+          { id: 'rvs-on-foot', name: '3', type: 'WALK TO', equipment: { RV: 56 } },
+          { id: 'cars-on-foot', name: '4', type: 'WALK TO', equipment: { VEHICLE: 26 } },
+          {
+            id: 'cars-on-foot2',
+            name: '5',
+            type: 'WALK TO',
+            equipment: { VEHICLE: 0 },
+            attributes: { 'Max Vehicle Length': '63' },
+          },
+        ],
+      },
+      {
+        // Lists that tell more kinds of rig apart, and leave some out.
+        id: 'detailed',
+        name: 'Longer Lists',
+        sites: [
+          {
+            id: 'pickups',
+            name: '1',
+            equipment: { Trailer: 44, RV: 43, VEHICLE: 25, 'PICKUP CAMPER': 45 },
+          },
+          {
+            id: 'pickups-unstated',
+            name: '2',
+            equipment: { Trailer: 0, RV: 0, 'PICKUP CAMPER': 0 },
+            attributes: { 'Max Vehicle Length': '58' },
+          },
+          {
+            // Rules a towed rig out, and gives RVs and pickup campers a limit.
+            id: 'no-trailers',
+            name: '5',
+            equipment: { RV: 40, 'PICKUP CAMPER': 38 },
+            attributes: { 'Max Vehicle Length': '70' },
+          },
+          { id: 'no-list', name: '6', attributes: { 'Max Vehicle Length': '64' } },
+          {
+            id: 'pop-ups',
+            name: '3',
+            equipment: { Trailer: 47, RV: 46, 'POP UP': 27, 'CARAVAN/CAMPER VAN': 26 },
+          },
+          {
+            id: 'pickups-on-foot',
+            name: '4',
+            type: 'WALK TO',
+            equipment: { Trailer: 29, RV: 28, 'PICKUP CAMPER': 30 },
+          },
+        ],
+      },
     ]),
   );
 
@@ -1291,6 +1502,214 @@ describe('recreation_find_campsites over made-up sites', () => {
     );
   });
 
+  describe('the limit for a rig', () => {
+    const LABEL = 'Limit for this rig (ft)';
+
+    it.each<[type: RigType, limits: Record<string, number>]>([
+      ['van', { own: 36, coarse: 41, rvs: 51, 'rvs-long': 75, 'rvs-on-foot': 56 }],
+      ['truck_camper', { own: 35, coarse: 41, rvs: 51, 'rvs-long': 75, 'rvs-on-foot': 56 }],
+      ['popup', { own: 34, coarse: 42 }],
+      ['trailer', { own: 32, coarse: 42 }],
+      ['fifth_wheel', { own: 33, coarse: 42 }],
+      ['motorhome', { own: 31, coarse: 41, rvs: 51, 'rvs-long': 75, 'rvs-on-foot': 56 }],
+      ['tent', {}],
+    ])('for a %s is on the rows that state one for it, and no others', async (type, limits) => {
+      const { data, text } = await find({
+        facility_ids: ['limits', 'limits2'],
+        rig: { type, length_ft: 20 },
+        fits: ['yes', 'unknown', 'no'],
+      });
+      expect(data.campsites).toHaveLength(13);
+      const stated = data.campsites.flatMap(({ campsite_id: id, equipment_limit_ft: limit }) =>
+        limit === undefined ? [] : [[id, limit]],
+      );
+      expect(Object.fromEntries(stated)).toEqual(limits);
+      const printed = records(text).flatMap((record) => {
+        const facts = factsOf(record);
+        return LABEL in facts ? [[facts['Campsite ID'], Number(facts[LABEL])]] : [];
+      });
+      expect(Object.fromEntries(printed)).toEqual(limits);
+    });
+
+    /** What the notice says between the verdicts and the note on what a fit compares. */
+    const limitsIn = async (input: Input) => {
+      const notice = await noticeOf(input);
+      const found = /No site is confirmed for an? [^:]+: [^.]+\. (.*?) ?Fit compares/.exec(notice);
+      if (!found) throw new Error(`No verdicts in: ${notice}`);
+      return found[1];
+    };
+    const MAXIMUM = (feet: number) =>
+      `Where only a maximum vehicle length is published, which counts the tow vehicle too, the longest is ${feet} ft.`;
+
+    it.each<[type: RigType, rigs: string]>([
+      ['trailer', 'trailers'],
+      ['fifth_wheel', 'fifth wheels'],
+      ['popup', 'pop-ups'],
+    ])('for a %s never comes from an RV row', async (type, rigs) => {
+      const say = (...campsite_ids: string[]) =>
+        limitsIn({ campsite_ids, rig: { type, length_ft: 70 } });
+      // On its own, and beside one that states no length.
+      expect(await say('rvs-long')).toBe(
+        `1 of these sites lists RVs, up to 75 ft, and doesn't say whether ${rigs} are allowed.`,
+      );
+      expect(await say('rvs', 'rvs-long')).toBe(
+        `2 of these sites list RVs, up to 75 ft, and don't say whether ${rigs} are allowed.`,
+      );
+      expect(await say('rvs', 'rvs-unstated')).toBe(
+        `2 of these sites list RVs, up to 51 ft where a limit is given, and don't say whether ${rigs} are allowed. ${MAXIMUM(60)}`,
+      );
+      expect(await say('rvs-unstated')).toBe(MAXIMUM(60));
+      // Beside the limits that are for the rig.
+      expect(await say('coarse', 'rvs-long')).toBe(
+        `1 of these sites lists RVs, up to 75 ft, and doesn't say whether ${rigs} are allowed. The longest limit the other site publishes for the rig alone is 42 ft.`,
+      );
+      expect(await say('own', 'coarse', 'rvs', 'rvs-long', 'maximum')).toBe(
+        `2 of these sites list RVs, up to 75 ft, and don't say whether ${rigs} are allowed. The longest limit the other sites publish for the rig alone is 42 ft. ${MAXIMUM(62)}`,
+      );
+      expect(await say('coarse')).toBe(
+        'The longest limit these sites publish for the rig alone is 42 ft.',
+      );
+      // People walk in, so the site does say that no rig is allowed.
+      expect(await say('rvs-on-foot')).toBe(
+        '1 of these sites takes no rig but lists RVs, up to 56 ft.',
+      );
+      expect(await say('rvs', 'rvs-on-foot', 'coarse')).toBe(
+        `1 of these sites lists RVs, up to 51 ft, and doesn't say whether ${rigs} are allowed. 1 of these sites takes no rig but lists RVs, up to 56 ft. The longest limit the other site publishes for the rig alone is 42 ft.`,
+      );
+      expect(await say('nothing', 'cars')).toBe('');
+      // Its list leaves the rig out for good, so no length there is a limit for one.
+      expect(await say('no-trailers')).toBe('');
+      expect(await say('no-trailers', 'maximum')).toBe(MAXIMUM(62));
+      // One without a list says nothing about rigs, so its maximum is all there is to go by.
+      expect(await say('no-trailers', 'no-list')).toBe(MAXIMUM(64));
+      expect(await say('no-trailers', 'coarse')).toBe(
+        'The longest limit these sites publish for the rig alone is 42 ft.',
+      );
+    });
+
+    it.each<[type: RigType, rigs: string]>([
+      ['van', 'camper vans'],
+      ['truck_camper', 'truck campers'],
+    ])('for a %s never comes from a vehicle row', async (type, rigs) => {
+      const say = (...campsite_ids: string[]) =>
+        limitsIn({ campsite_ids, rig: { type, length_ft: 80 } });
+      expect(await say('cars')).toBe(
+        `1 of these sites lists vehicles, up to 22 ft, and doesn't say whether ${rigs} are allowed.`,
+      );
+      expect(await say('cars', 'cars-long')).toBe(
+        `2 of these sites list vehicles, up to 45 ft, and don't say whether ${rigs} are allowed.`,
+      );
+      expect(await say('cars', 'cars-unstated')).toBe(
+        `2 of these sites list vehicles, up to 22 ft where a limit is given, and don't say whether ${rigs} are allowed.`,
+      );
+      // A maximum vehicle length is for whatever drives in.
+      expect(await say('cars-unstated')).toBe('The longest limit these sites publish is 61 ft.');
+      expect(await say('coarse', 'cars-long')).toBe(
+        `1 of these sites lists vehicles, up to 45 ft, and doesn't say whether ${rigs} are allowed. The longest limit the other site publishes is 41 ft.`,
+      );
+      expect(await say('coarse', 'rvs', 'cars-long')).toBe(
+        `1 of these sites lists vehicles, up to 45 ft, and doesn't say whether ${rigs} are allowed. The longest limit the other sites publish is 51 ft.`,
+      );
+      expect(await say('coarse', 'cars-on-foot', 'cars-on-foot2')).toBe(
+        '2 of these sites take no rig but list vehicles, up to 26 ft where a limit is given. The longest limit the other site publishes is 41 ft.',
+      );
+      // A group without any limit isn't spoken of, so its maximum counts among the others.
+      expect(await say('cars', 'cars-on-foot2')).toBe(
+        `1 of these sites lists vehicles, up to 22 ft, and doesn't say whether ${rigs} are allowed. The longest limit the other site publishes is 63 ft.`,
+      );
+      expect(await say('rvs', 'rvs-long')).toBe('The longest limit these sites publish is 75 ft.');
+    });
+
+    // The site's `fit_basis` says the same: it lists trailers but not fifth wheels.
+    it.each<[type: RigType, rigs: string, listed: string, feet: Record<string, number>]>([
+      ['fifth_wheel', 'fifth wheels', 'trailers', { pickups: 44, 'pop-ups': 47, foot: 29 }],
+      ['popup', 'pop-ups', 'trailers', { pickups: 44, foot: 29 }],
+      ['van', 'camper vans', 'RVs', { pickups: 43, foot: 28 }],
+      ['truck_camper', 'truck campers', 'RVs', { 'pop-ups': 46 }],
+    ])('for a %s never comes from a list that leaves it out', async (type, rigs, listed, feet) => {
+      const say = (...campsite_ids: string[]) =>
+        limitsIn({ campsite_ids, rig: { type, length_ft: 80 } });
+      const { foot, ...open } = feet;
+      for (const [id, limit] of Object.entries(open)) {
+        expect(await say(id)).toBe(
+          `1 of these sites lists ${listed}, up to ${limit} ft, and doesn't say whether ${rigs} are allowed.`,
+        );
+        const { data, text } = await find({
+          campsite_ids: [id],
+          rig: { type, length_ft: 20 },
+          include: ['equipment'],
+        });
+        expect(data.campsites[0]).toMatchObject({
+          fit: 'unknown',
+          fit_basis: `The site lists ${listed} but not ${rigs}, so it doesn't say whether one is allowed.`,
+        });
+        expect(data.campsites[0]).not.toHaveProperty('equipment_limit_ft');
+        expect(text).not.toContain(LABEL);
+      }
+      if (foot !== undefined) {
+        expect(await say('pickups-on-foot')).toBe(
+          `1 of these sites takes no rig but lists ${listed}, up to ${foot} ft.`,
+        );
+        expect(await say('pickups', 'pickups-unstated')).toContain(
+          `2 of these sites list ${listed}, up to ${feet.pickups} ft where a limit is given, and don't say whether ${rigs} are allowed.`,
+        );
+      }
+    });
+
+    it('is told apart by what each list names instead of the rig', async () => {
+      const say = (...campsite_ids: string[]) =>
+        limitsIn({ campsite_ids, rig: { type: 'fifth_wheel', length_ft: 80 } });
+      expect(await say('pickups', 'rvs', 'coarse', 'maximum')).toBe(
+        `1 of these sites lists trailers, up to 44 ft, and doesn't say whether fifth wheels are allowed. 1 of these sites lists RVs, up to 51 ft, and doesn't say whether fifth wheels are allowed. The longest limit the other sites publish for the rig alone is 42 ft. ${MAXIMUM(62)}`,
+      );
+      // A list that names the rig, or a plain one with trailers, gives a limit of its own.
+      expect(await say('own', 'coarse')).toBe(
+        'The longest limit these sites publish for the rig alone is 42 ft.',
+      );
+    });
+
+    it('for a motorhome comes from an RV row or a maximum, never from another', async () => {
+      const say = (...campsite_ids: string[]) =>
+        limitsIn({ campsite_ids, rig: { type: 'motorhome', length_ft: 80 } });
+      expect(await say('coarse', 'rvs-long', 'cars')).toBe(
+        'The longest limit these sites publish is 75 ft.',
+      );
+      expect(await say('cars', 'cars-unstated')).toBe(
+        'The longest limit these sites publish is 61 ft.',
+      );
+      expect(await say('cars')).toBe('');
+    });
+
+    it('is told apart over several campgrounds, the ruled-out sites included', async () => {
+      const facility_ids = ['limits', 'limits2'];
+      expect(await noticeOf({ facility_ids, rig: { type: 'trailer', length_ft: 70 } })).toContain(
+        "No site is confirmed for a 70 ft trailer: 2 are unknown and 11 are no. 3 of these sites list RVs, up to 75 ft where a limit is given, and don't say whether trailers are allowed. 1 of these sites takes no rig but lists RVs, up to 56 ft. The longest limit the other sites publish for the rig alone is 42 ft. Where only a maximum vehicle length is published, which counts the tow vehicle too, the longest is 62 ft. Repeat with fits: [no] for the reason at each.",
+      );
+      expect(await noticeOf({ facility_ids, rig: { type: 'van', length_ft: 80 } })).toContain(
+        "No site is confirmed for an 80 ft camper van: 1 is unknown and 12 are no. 3 of these sites list vehicles, up to 45 ft where a limit is given, and don't say whether camper vans are allowed. 2 of these sites take no rig but list vehicles, up to 26 ft where a limit is given. The longest limit the other sites publish is 75 ft. Repeat with fits: [no] for the reason at each.",
+      );
+    });
+
+    it('leaves the verdict and its reason as the equipment list settles them', async () => {
+      const judge = async (rig: Input['rig'], id: string) => {
+        const { data } = await find({ campsite_ids: [id], rig });
+        return data.campsites.map(({ fit, fit_basis }) => [fit, fit_basis])[0];
+      };
+      expect(await judge({ type: 'trailer', length_ft: 60 }, 'rvs-long')).toEqual([
+        'unknown',
+        "The site lists RVs but not trailers, so it doesn't say whether one is allowed.",
+      ]);
+      expect(await judge({ type: 'trailer', length_ft: 76 }, 'rvs-long')).toEqual([
+        'no',
+        "The 76 ft trailer is longer than the site's 75 ft limit for RVs.",
+      ]);
+      expect(await judge({ type: 'van', length_ft: 20 }, 'cars')).toEqual([
+        'unknown',
+        "The site lists vehicles but not camper vans, so it doesn't say whether one is allowed.",
+      ]);
+    });
+  });
+
   it('lists the sites of a permit', async () => {
     const { data } = await find({ facility_ids: ['river'] });
     expect(data.campsites).toEqual([
@@ -1314,17 +1733,111 @@ describe('recreation_find_campsites over made-up sites', () => {
     );
   });
 
-  it('takes back every site of a full page, and no more than that', async () => {
-    const page = (await find({ facility_ids: ['five01'], limit: 500 })).data;
-    const campsite_ids = page.campsites.map(({ campsite_id }) => campsite_id);
-    const again = (await find({ campsite_ids, limit: 500 })).data;
-    expect(again.campsites).toEqual(page.campsites);
-    expect(again).not.toHaveProperty('next_offset');
-    const { code, message } = await fail(findCampsitesTool, {
-      campsite_ids: [...campsite_ids, 'r1'],
+  describe('more campsite_ids than one call reads', () => {
+    const FIVE01 = Array.from({ length: 501 }, (_, i) => `b${i}`);
+
+    it('reads every site of a full page, and says nothing', async () => {
+      const page = (await find({ facility_ids: ['five01'], limit: 500 })).data;
+      const campsite_ids = page.campsites.map(({ campsite_id }) => campsite_id);
+      const { data, text } = await find({
+        campsite_ids: [...campsite_ids, ` ${campsite_ids[0]} `, ''],
+        limit: 500,
+      });
+      expect(data.campsites).toEqual(page.campsites);
+      for (const field of ['next_offset', 'unread_campsite_ids', 'notice']) {
+        expect(data).not.toHaveProperty(field);
+      }
+      expect(text).not.toContain('Unread');
     });
-    expect(code).toBe(-32602);
-    expect(message).toContain('campsite_ids');
+
+    it('reads the first 500, and never calls another unknown', async () => {
+      const { data, text } = await find({ campsite_ids: [...FIVE01, 'ghost', 'r1'], limit: 1 });
+      expect(data.total).toBe(500);
+      expect(data.per_facility).toMatchObject([{ facility_id: 'five01', matching: 500 }]);
+      expect(data.applied_filters?.campsite_ids).toEqual(FIVE01.slice(0, 500));
+      expect(data.unread_campsite_ids).toEqual(['b500', 'ghost', 'r1']);
+      expect(data).not.toHaveProperty('unread_facility_ids');
+      expect(data.notice).toBe(
+        'The first 500 of 503 campsite_ids were read. Pass the other 3 in another call: b500, ghost, r1.',
+      );
+      expect(text).toContain('**Unread campsite IDs:** b500, ghost, r1\n');
+      const rest = (await find({ campsite_ids: data.unread_campsite_ids as string[] })).data;
+      expect(rest.campsites.map(({ campsite_id }) => campsite_id)).toEqual(['b500', 'r1']);
+      expect(rest.notice).toBe('The directory has no public campsite with the ID ghost.');
+    });
+
+    it('says to keep facility_ids with the others, which decides the sites returned', async () => {
+      const input = { facility_ids: ['five01', 'river'], limit: 500 };
+      const { data } = await find({ ...input, campsite_ids: [...FIVE01, 'r1', 'm1'] });
+      expect(data.total).toBe(500);
+      expect(data.notice).toBe(
+        'Pass unread_campsite_ids with the same facility_ids as in this call. The first 500 of 503 campsite_ids were read. Pass the other 3 in another call: b500, r1, m1.',
+      );
+      const campsite_ids = data.unread_campsite_ids as string[];
+      const rest = (await find({ ...input, campsite_ids })).data;
+      expect(rest.campsites.map(({ campsite_id }) => campsite_id)).toEqual(['b500', 'r1']);
+      expect(rest.notice).toBe(
+        'Sites asked for that are not at a facility in facility_ids: m1 (facility mixed).',
+      );
+    });
+
+    it('doesn’t say that a loop is missing from sites it didn’t read', async () => {
+      const campsite_ids = [...FIVE01.slice(0, 499), 'x1', 'o5'];
+      expect(await noticeOf({ campsite_ids, loop: 'Loop 10' })).toContain(
+        'No loop is named "Loop 10" at the facilities read; the loops are "Loop *A*" and "Loop B".',
+      );
+    });
+
+    it('answers for every ID of two long lists when each notice is followed', async () => {
+      const made = Array.from({ length: 9 }, (_, i) => `none${i}`);
+      const facility_ids = [...made, 'five01', 'river', 'order', ' ', 'river'];
+      const ask = async (input: Input) => {
+        const { data } = await find({ ...input, limit: 500 });
+        return { data, ids: data.campsites.map(({ campsite_id }) => campsite_id) };
+      };
+      const first = await ask({
+        facility_ids,
+        campsite_ids: ['r1', ...FIVE01, 'o5', 't2', 'm1', 'ghost', 'r1', ''],
+      });
+      expect(first.ids).toHaveLength(499);
+      expect(first.data.unread_facility_ids).toEqual(['river', 'order']);
+      expect(first.data.unread_campsite_ids).toEqual(['b499', 'b500', 'o5', 't2', 'm1', 'ghost']);
+      expect(first.data.notice).toContain(
+        'Sites asked for that wait on a facility in unread_facility_ids: r1 (facility river). Pass them with those facilities in another call. Pass unread_campsite_ids with the same facility_ids as in this call. The first 10 of 12 facility_ids were read. Pass the other 2 in another call: river, order. The first 500 of 506 campsite_ids were read. Pass the other 6 in another call: b499, b500, o5, t2, m1, ghost.',
+      );
+      expect(first.data.notice).not.toContain('not at a facility');
+
+      const waiting = await ask({ facility_ids: ['river', 'order'], campsite_ids: ['r1'] });
+      expect(waiting.ids).toEqual(['r1']);
+      expect(waiting.data).not.toHaveProperty('notice');
+
+      const others = await ask({
+        facility_ids,
+        campsite_ids: first.data.unread_campsite_ids as string[],
+      });
+      expect(others.ids).toEqual(['b500', 'b499']);
+      expect(others.data.notice).toContain(
+        'The directory has no public campsite with the ID ghost. Sites asked for that are not at a facility in facility_ids: m1 (facility mixed). Sites asked for that wait on a facility in unread_facility_ids: o5 (facility order) and t2 (facility order).',
+      );
+      expect((await ask({ facility_ids: ['order'], campsite_ids: ['o5', 't2'] })).ids).toEqual([
+        't2',
+        'o5',
+      ]);
+    });
+
+    it('logs each cut', async () => {
+      const ctx = createMockContext();
+      const info = vi.spyOn(ctx.log, 'info');
+      const facility_ids = Array.from({ length: 12 }, (_, i) => `none${i}`);
+      await findCampsitesTool.handler(
+        findCampsitesTool.input.parse({ facility_ids, campsite_ids: FIVE01 }),
+        ctx as Parameters<typeof findCampsitesTool.handler>[1],
+      );
+      expect(info.mock.calls).toEqual([
+        ['Cut a list of IDs.', { input: 'facility_ids', requested: 12, applied: 10 }],
+        ['Cut a list of IDs.', { input: 'campsite_ids', requested: 501, applied: 500 }],
+      ]);
+    });
   });
 
   it('counts an electric site that publishes no amps', async () => {

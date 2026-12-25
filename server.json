@@ -36,7 +36,7 @@
         },
         {
           "name": "RECREATION_CLAMP_LIMITS",
-          "description": "Lower a limit above 500 to 500 and say so. Set to false to reject it instead.",
+          "description": "Lower a limit above 500 to 500, read only the first IDs of a list that is too long, and say so. Set to false to reject both instead.",
           "format": "string",
           "isRequired": false,
           "default": "true"
@@ -81,7 +81,7 @@
         },
         {
           "name": "RECREATION_CLAMP_LIMITS",
-          "description": "Lower a limit above 500 to 500 and say so. Set to false to reject it instead.",
+          "description": "Lower a limit above 500 to 500, read only the first IDs of a list that is too long, and say so. Set to false to reject both instead.",
           "format": "string",
           "isRequired": false,
           "default": "true"

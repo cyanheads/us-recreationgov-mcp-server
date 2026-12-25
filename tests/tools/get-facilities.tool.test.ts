@@ -278,13 +278,30 @@ describe('recreation_get_facilities', () => {
     expect(data.facilities[0]).toMatchObject({ facility_id: '232147', name: 'PINEGROVE' });
   });
 
-  it('takes 50 IDs, counted once repeats and blanks are gone, and no more', async () => {
+  it('reads 50 IDs, counted once repeats and blanks are gone', async () => {
     const fifty = Array.from({ length: 50 }, (_, i) => `x${i}`);
-    const { data } = await get([...fifty, 'x0', '', '  ']);
+    const { data, text } = await get([...fifty, 'x0', '', '  ']);
     expect(data.not_found).toEqual(fifty);
-    const { code, message } = await fail(getFacilitiesTool, { facility_ids: [...fifty, 'x50'] });
-    expect(code).toBe(-32602);
-    expect(message).toContain('facility_ids');
+    expect(data).not.toHaveProperty('unread_facility_ids');
+    expect(text).not.toContain('Unread facility IDs');
+    expect(data.notice).not.toContain('were read');
+  });
+
+  it('reads the first 50 of a longer list, and names the rest for another call', async () => {
+    const unknown = Array.from({ length: 49 }, (_, i) => `x${i}`);
+    const asked = [...unknown, WILD_COW, 'x0', '', MAMMOTH_CAVE, 'x49'];
+    const { data, text } = await get(asked, ['fees']);
+    expect(data.facilities.map(({ facility_id }) => facility_id)).toEqual([WILD_COW]);
+    // An ID that wasn't read is never called unknown.
+    expect(data.not_found).toEqual(unknown);
+    expect(data.unread_facility_ids).toEqual([MAMMOTH_CAVE, 'x49']);
+    expect(data.notice).toContain(
+      `The first 50 of 52 facility_ids were read. Pass the other 2 in another call: ${MAMMOTH_CAVE}, x49.`,
+    );
+    expect(text).toContain(`**Unread facility IDs:** ${MAMMOTH_CAVE}, x49`);
+    const rest = await get(data.unread_facility_ids ?? [], ['fees']);
+    expect(rest.data.facilities.map(({ facility_id }) => facility_id)).toEqual([MAMMOTH_CAVE]);
+    expect(rest.data.not_found).toEqual(['x49']);
   });
 
   it.each<[what: string, input: unknown, field: string]>([

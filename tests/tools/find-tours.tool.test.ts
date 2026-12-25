@@ -613,12 +613,38 @@ describe('recreation_find_tours', () => {
       expect(data.notice).toContain('RIDB publishes no tours for "Look Rock Campground"');
     });
 
-    it('may be ten, and no more', async () => {
-      const ten = Array.from({ length: 10 }, (_, i) => `x${i}`);
-      expect((await find({ facility_ids: [...ten.slice(1), MAMMOTH_CAVE] })).data.total).toBe(20);
-      const { code, message } = await fail(findToursTool, { facility_ids: [...ten, 'x10'] });
-      expect(code).toBe(-32602);
-      expect(message).toContain('facility_ids');
+    it('are all read up to ten', async () => {
+      const ten = [...Array.from({ length: 9 }, (_, i) => `x${i}`), MAMMOTH_CAVE];
+      const { data, text } = await find({ facility_ids: [...ten, 'x0', ' '] });
+      expect(data.total).toBe(20);
+      expect(data).not.toHaveProperty('unread_facility_ids');
+      expect(text).not.toContain('Unread facility IDs');
+      expect(data.notice).not.toContain('were read');
+    });
+
+    it('are read up to the tenth, and the rest named for another call', async () => {
+      const ten = [...Array.from({ length: 9 }, (_, i) => `x${i}`), MAMMOTH_CAVE];
+      const facility_ids = [...ten, BLANCHARD_SPRINGS, 'x9'];
+      const pages = [
+        await find({ facility_ids, limit: 15 }),
+        await find({ facility_ids, limit: 15, offset: 15 }),
+      ];
+      for (const { data, text } of pages) {
+        expect(data.total).toBe(20);
+        expect(new Set(data.tours.map(({ facility_id }) => facility_id))).toEqual(
+          new Set([MAMMOTH_CAVE]),
+        );
+        expect(data.applied_filters).toEqual({ facility_ids: ten });
+        expect(data.unread_facility_ids).toEqual([BLANCHARD_SPRINGS, 'x9']);
+        expect(data.notice).toContain(
+          `The first 10 of 12 facility_ids were read. Pass the other 2 in another call: ${BLANCHARD_SPRINGS}, x9.`,
+        );
+        expect(data.notice).not.toContain(`ID x9`);
+        expect(text).toContain(`**Unread facility IDs:** ${BLANCHARD_SPRINGS}, x9`);
+      }
+      const rest = await find({ facility_ids: [BLANCHARD_SPRINGS, 'x9'] });
+      expect(rest.data.total).toBeGreaterThan(0);
+      expect(rest.data).not.toHaveProperty('unread_facility_ids');
     });
   });
 

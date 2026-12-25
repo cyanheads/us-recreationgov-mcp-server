@@ -17,6 +17,8 @@ import {
   isTowed,
   RIG_TYPES,
   type Rig,
+  statedLimitFt,
+  type VehicleRig,
 } from '@/services/query/fit.js';
 import { type SiteSpec, siteColumns } from './site-columns.js';
 
@@ -424,6 +426,35 @@ describe('the equipment row that speaks for a rig', () => {
     expect(limitOf({ Trailer: null }, 'trailer')).toBeNaN();
     expect(limitOf({ Tent: 40 }, 'trailer')).toBeNaN();
   });
+
+  it.each<[type: VehicleRig['type'], list: SiteSpec['list'], limit: number]>([
+    ['motorhome', { RV: 30, Trailer: 40, VEHICLE: 50 }, 30],
+    ['trailer', { RV: 30, Trailer: 40, VEHICLE: 50 }, 40],
+    ['fifth_wheel', { 'FIFTH WHEEL': 20, Trailer: 40 }, 20],
+    ['fifth_wheel', { RV: 30, Trailer: 40 }, 40],
+    ['popup', { RV: 30, Trailer: 40 }, 40],
+    ['truck_camper', { RV: 30, VEHICLE: 50 }, 30],
+    ['van', { 'RV/MOTORHOME': 30, CAR: 50 }, 30],
+    // A listed row without a length takes that of the plain one.
+    ['fifth_wheel', { 'FIFTH WHEEL': null, Trailer: 40 }, 40],
+    // Rows of other equipment alone.
+    ['trailer', { RV: 30 }, Number.NaN],
+    ['fifth_wheel', { 'RV/MOTORHOME': 30 }, Number.NaN],
+    ['popup', { RV: 30, VEHICLE: 50 }, Number.NaN],
+    ['truck_camper', { VEHICLE: 50 }, Number.NaN],
+    ['van', { VEHICLE: 50, CAR: 45 }, Number.NaN],
+    ['motorhome', { Trailer: 40, VEHICLE: 50 }, Number.NaN],
+    // Detailed lists that leave the rig out.
+    ['fifth_wheel', { 'POP UP': 20, Trailer: 40 }, Number.NaN],
+    ['popup', { 'FIFTH WHEEL': 20, Trailer: 40 }, Number.NaN],
+    ['truck_camper', { 'POP UP': 20, RV: 30, VEHICLE: 50 }, Number.NaN],
+    ['van', { 'POP UP': 20, RV: 30, CAR: 50 }, Number.NaN],
+    // A row for the rig that states no length, and no list at all.
+    ['trailer', { RV: 30, Trailer: null }, Number.NaN],
+    ['van', undefined, Number.NaN],
+  ])('states for a %s, of %j, only a limit of its own or of a coarse list', (type, list, limit) => {
+    expect(statedLimitFt(siteColumns([{ list }]), 0, type)).toBe(limit);
+  });
 });
 
 describe('the type of a site', () => {
@@ -535,6 +566,8 @@ describe('a tent', () => {
       fit: 'no',
       basis: 'The site lists only small tents, and a 13 ft tent is over 12 ft.',
     });
+    expect(judge({ list }, tent(8)).basis).toContain('and an 8 ft tent counts as one.');
+    expect(judge({ list }, tent(18)).basis).toContain('and an 18 ft tent is over 12 ft.');
     expect(verdict({ list: { ...list, 'LARGE TENT OVER 9X12`': null } }, tent(30))).toBe('yes');
   });
 });

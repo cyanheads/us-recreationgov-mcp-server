@@ -5,8 +5,9 @@
  * @module mcp-server/tools/definitions/_shared-schemas
  */
 
-import { z } from '@cyanheads/mcp-ts-core';
+import { type Context, z } from '@cyanheads/mcp-ts-core';
 import { validationError } from '@cyanheads/mcp-ts-core/errors';
+import { getServerConfig } from '@/config/server-config.js';
 import {
   DRIVEWAY_ENTRIES,
   FACILITY_KINDS,
@@ -15,7 +16,7 @@ import {
 } from '@/services/directory/types.js';
 import { RIG_TYPES, type Rig } from '@/services/query/fit.js';
 import { HOOKUPS, type SiteCriteria } from '@/services/query/site-filters.js';
-import { blankAsUnset, wholeNumber } from './_page-limit.js';
+import { blankAsUnset, wholeNumber, wrongType } from './_page-limit.js';
 
 // ── Building blocks ─────────────────────────────────────────────────────
 
@@ -61,15 +62,58 @@ export const optionalId = (description: string) =>
   z.preprocess(tidyId, z.string().max(MAX_ID_LENGTH).optional()).describe(description);
 
 /**
- * Between `min` and `max` record IDs, counted once blanks and repeats are gone.
- * With a `min` of 0 the list is optional, and none means unset.
+ * At least `min` record IDs, counted once blanks and repeats are gone. With a
+ * `min` of 0 the list is optional, and none means unset. One call reads `max` of
+ * them: {@link applyIdCap} sets the rest aside, unless RECREATION_CLAMP_LIMITS is
+ * off and the schema refuses them. Tools return it from a getter on their input
+ * shape, as they do `limitSchema`.
+ *
+ * @param description - Has to name the most one call reads.
  */
-export const idList = (min: number, max: number, description: string) => {
-  const ids = z.array(z.string().max(MAX_ID_LENGTH)).max(max);
+export function idList(min: number, max: number, description: string) {
+  const ids = z.array(z.string().max(MAX_ID_LENGTH));
+  const { clampLimits } = getServerConfig();
+  const capped = clampLimits ? ids : ids.max(max);
   return z
-    .preprocess((value) => tidyList(value, tidyId), min > 0 ? ids.min(min) : ids.default([]))
-    .describe(description);
-};
+    .preprocess((value) => tidyList(value, tidyId), min > 0 ? capped.min(min) : capped.default([]))
+    .describe(
+      clampLimits ? `${description} The rest of a longer list is named, not read.` : description,
+    );
+}
+
+/**
+ * The IDs one call reads, the ones it leaves, and what to say about those.
+ *
+ * @param input - The input's name, as the notice repeats it.
+ */
+export function applyIdCap(
+  ctx: Context,
+  input: string,
+  ids: string[],
+  max: number,
+): { ids: string[]; notices: string[]; unread: string[] } {
+  const unread = ids.slice(max);
+  if (unread.length === 0) return { ids, notices: [], unread };
+  ctx.log.info('Cut a list of IDs.', { input, requested: ids.length, applied: max });
+  const [read, asked] = [max, ids.length].map((count) => count.toLocaleString('en-US'));
+  const others = unread.length === 1 ? 'one' : unread.length.toLocaleString('en-US');
+  return {
+    ids: ids.slice(0, max),
+    notices: [
+      `The first ${read} of ${asked} ${input} were read. Pass the other ${others} in another call: ${unread.join(', ')}.`,
+    ],
+    unread,
+  };
+}
+
+/** For a tool's output: the IDs {@link applyIdCap} left. */
+export const unreadIds = (input: string) =>
+  z
+    .array(z.string())
+    .optional()
+    .describe(
+      `The ${input} this call didn't read, to pass in another one. Absent when it read them all.`,
+    );
 
 const tidyNumber = (value: unknown) => {
   const text = tidy(value);
@@ -121,11 +165,6 @@ const tidyObject = (value: unknown) => {
   return filled.length > 0 ? Object.fromEntries(filled) : undefined;
 };
 
-/** Says what to send in place of a value that isn't an object. Zod words every other problem. */
-const objectExpected = (advice: string) => ({
-  error: ({ code }: { code: string }) => (code === 'invalid_type' ? advice : undefined),
-});
-
 // ── Place filters ───────────────────────────────────────────────────────
 
 export const nearSchema = z
@@ -146,7 +185,7 @@ export const nearSchema = z
             .default(50)
             .describe('Straight-line distance in miles. Default 50.'),
         },
-        objectExpected(
+        wrongType(
           'Send an object of coordinates, such as {"latitude": 35.2, "longitude": -111.65}. Geocode a place name first.',
         ),
       )
@@ -201,7 +240,7 @@ const rigSchema = z
               'Whole length with the tow vehicle or towed car attached. Pass it to require that everything fits hitched. Without it only the rig is checked, and where a site publishes just one maximum for the whole vehicle, a towed rig matches only with 25 ft to spare.',
             ),
         },
-        objectExpected('Send an object, such as {"type": "trailer", "length_ft": 30}.'),
+        wrongType('Send an object, such as {"type": "trailer", "length_ft": 30}.'),
       )
       .optional(),
   )

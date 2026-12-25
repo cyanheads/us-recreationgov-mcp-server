@@ -6,8 +6,10 @@
  */
 
 import { type AnyToolDefinition, z } from '@cyanheads/mcp-ts-core';
-import { describe, expect, it } from 'vitest';
+import { createMockContext } from '@cyanheads/mcp-ts-core/testing';
+import { describe, expect, it, vi } from 'vitest';
 import {
+  applyIdCap,
   choice,
   choiceList,
   idList,
@@ -39,14 +41,13 @@ describe('idList', () => {
     ['one ID on its own', '1', ['1']],
     ['one number on its own', 1, ['1']],
     ['the largest whole number JSON keeps', [Number.MAX_SAFE_INTEGER], ['9007199254740991']],
-    ['more than the maximum before repeats go', ['1', '2', '3', '3', ''], ['1', '2', '3']],
+    ['more than one call reads', ['1', '2', '3', '4'], ['1', '2', '3', '4']],
     ['IDs that aren’t numbers', ['AP22173', 'a-b'], ['AP22173', 'a-b']],
   ])('reads %s', (_what, sent, ids) => {
     expect(upToThree.parse(sent)).toEqual(ids);
   });
 
   it.each<[what: string, sent: unknown]>([
-    ['more than the maximum', ['1', '2', '3', '4']],
     ['nothing', undefined],
     ['an empty list', []],
     ['only blanks', ['', ' ']],
@@ -60,7 +61,43 @@ describe('idList', () => {
 
   it('is empty when it is optional and holds none', () => {
     for (const sent of [undefined, [], [''], ' ']) expect(optional.parse(sent)).toEqual([]);
-    expect(accepts(optional, ['1', '2', '3', '4'])).toBe(false);
+  });
+});
+
+describe('applyIdCap', () => {
+  it('reads every ID up to the cap, and says nothing', () => {
+    for (const ids of [[], ['1'], ['1', '2', '3']]) {
+      const ctx = createMockContext();
+      const info = vi.spyOn(ctx.log, 'info');
+      expect(applyIdCap(ctx, 'facility_ids', ids, 3)).toEqual({ ids, unread: [], notices: [] });
+      expect(info).not.toHaveBeenCalled();
+    }
+  });
+
+  it('reads the first IDs of a longer list, in order, and names every other one', () => {
+    const ctx = createMockContext();
+    const info = vi.spyOn(ctx.log, 'info');
+    expect(applyIdCap(ctx, 'facility_ids', ['9', 'AP7', '5', '3', '1'], 2)).toEqual({
+      ids: ['9', 'AP7'],
+      unread: ['5', '3', '1'],
+      notices: [
+        'The first 2 of 5 facility_ids were read. Pass the other 3 in another call: 5, 3, 1.',
+      ],
+    });
+    expect(info).toHaveBeenCalledExactlyOnceWith('Cut a list of IDs.', {
+      input: 'facility_ids',
+      requested: 5,
+      applied: 2,
+    });
+  });
+
+  it('counts past a thousand and a single one left as a sentence does', () => {
+    const ids = Array.from({ length: 1501 }, (_, index) => String(index));
+    const { notices, unread } = applyIdCap(createMockContext(), 'campsite_ids', ids, 1500);
+    expect(unread).toEqual(['1500']);
+    expect(notices).toEqual([
+      'The first 1,500 of 1,501 campsite_ids were read. Pass the other one in another call: 1500.',
+    ]);
   });
 });
 
@@ -305,6 +342,25 @@ describe('through a tool', () => {
     }
   });
 
+  it('names the range when a number is outside it', async () => {
+    for (const [tool, input, range] of [
+      [findCampgroundsTool, { limit: 0 }, 'limit: Too small: expected number to be >=1'],
+      [findCampgroundsTool, { limit: '-3' }, 'limit: Too small: expected number to be >=1'],
+      [findCampgroundsTool, { offset: -1 }, 'offset: Too small: expected number to be >=0'],
+      [findCampgroundsTool, { min_people: 0 }, 'min_people: Too small: expected number to be >=1'],
+      [
+        findToursTool,
+        { max_distance_miles: -1 },
+        'max_distance_miles: Too small: expected number to be >=0',
+      ],
+    ] as const) {
+      const error = await fail(tool as typeof findCampgroundsTool, input as never);
+      expect(error.data.reason).toBe('invalid_arguments');
+      expect(error.message).toContain(range);
+      expect(error.message).not.toContain('Must be');
+    }
+  });
+
   it('folds a reference topic like any other choice', async () => {
     const { data } = await call(listReferenceTool, { topic: 'Facility Kinds' } as never);
     expect(data.topic).toBe('facility_kinds');
@@ -386,8 +442,14 @@ describe('what a client is told', () => {
 
   it('publishes the bounds a caller can hit, and no maximum it would lower', () => {
     const { properties } = published(findCampsitesTool.input);
-    expect(properties.facility_ids).toMatchObject({ type: 'array', maxItems: 10, default: [] });
-    expect(properties.campsite_ids).toMatchObject({ type: 'array', maxItems: 500, default: [] });
+    for (const [ids, cap] of [
+      [properties.facility_ids, 10],
+      [properties.campsite_ids, 500],
+    ] as const) {
+      expect(ids).toMatchObject({ type: 'array', default: [] });
+      expect(ids).not.toHaveProperty('maxItems');
+      expect(ids?.description).toContain(`Up to ${cap} `);
+    }
     expect(properties.limit).toMatchObject({ type: 'integer', minimum: 1, default: 25 });
     expect(properties.limit).not.toHaveProperty('maximum');
     expect(properties.offset).toMatchObject({ type: 'integer', minimum: 0, default: 0 });

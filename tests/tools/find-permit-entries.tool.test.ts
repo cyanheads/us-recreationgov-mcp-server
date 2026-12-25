@@ -369,12 +369,27 @@ describe('recreation_find_permit_entries', () => {
     expect(failure.text).toContain(recovery);
   });
 
-  it('refuses an eleventh ID, and takes ten', async () => {
+  it('reads ten IDs', async () => {
     const ten = Array.from({ length: 10 }, (_, i) => `x${i}`);
-    expect((await find({ facility_ids: ten })).data.per_facility).toHaveLength(10);
-    const { code, message } = await fail(findPermitEntriesTool, { facility_ids: [...ten, 'x10'] });
-    expect(code).toBe(-32602);
-    expect(message).toContain('facility_ids');
+    const { data, text } = await find({ facility_ids: [...ten, 'x9', ''] });
+    expect(data.per_facility.map(({ facility_id }) => facility_id)).toEqual(ten);
+    expect(data).not.toHaveProperty('unread_facility_ids');
+    expect(text).not.toContain('Unread facility IDs');
+    expect(data.notice).not.toContain('were read');
+  });
+
+  it('reads the first ten of a longer list, and names the rest for another call', async () => {
+    const ten = [...Array.from({ length: 9 }, (_, i) => `x${i}`), ADVANCED_LOTTERY];
+    const { data, text } = await find({ facility_ids: [...ten, OLD_WHITNEY] });
+    expect(data.total).toBe(5);
+    expect(data.per_facility.map(({ facility_id }) => facility_id)).toEqual(ten);
+    expect(data.applied_filters).toEqual({ facility_ids: ten });
+    expect(data.unread_facility_ids).toEqual([OLD_WHITNEY]);
+    expect(data.notice).toContain(
+      `The first 10 of 11 facility_ids were read. Pass the other one in another call: ${OLD_WHITNEY}.`,
+    );
+    expect(text).toContain(`**Unread facility IDs:** ${OLD_WHITNEY}`);
+    expect((await find({ facility_ids: [OLD_WHITNEY] })).data.total).toBe(3);
   });
 
   // Last, since they change the page lists the suite serves.

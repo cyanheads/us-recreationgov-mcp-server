@@ -25,7 +25,9 @@ const ServerConfigSchema = z.object({
   clampLimits: z
     .stringbool()
     .default(true)
-    .describe('Clamp a limit above 500 instead of rejecting it.'),
+    .describe(
+      'Lower a limit above 500, and cut a list of IDs over its cap, instead of rejecting them.',
+    ),
 });
 
 /** Parsed server settings. `mirrorDir` is always absolute. */

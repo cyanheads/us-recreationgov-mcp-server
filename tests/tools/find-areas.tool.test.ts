@@ -319,12 +319,27 @@ describe('recreation_find_areas', () => {
       expect(await ids({ area_ids: [273] as unknown as string[] })).toEqual([POMONA_LAKE]);
     });
 
-    it('may be fifty, and no more', async () => {
+    it('are all read up to fifty', async () => {
       const fifty = Array.from({ length: 50 }, (_, i) => `x${i}`);
-      expect((await find({ area_ids: fifty })).data.not_found).toHaveLength(50);
-      const { code, message } = await fail(findAreasTool, { area_ids: [...fifty, 'x50'] });
-      expect(code).toBe(-32602);
-      expect(message).toContain('area_ids');
+      const { data, text } = await find({ area_ids: [...fifty, 'x7', ''] });
+      expect(data.not_found).toEqual(fifty);
+      expect(data).not.toHaveProperty('unread_area_ids');
+      expect(text).not.toContain('Unread area IDs');
+      expect(data.notice).not.toContain('were read');
+    });
+
+    it('are read up to the fiftieth, and the rest named for another call', async () => {
+      const unknown = Array.from({ length: 49 }, (_, i) => `x${i}`);
+      const { data, text } = await find({ area_ids: [...unknown, YOSEMITE, INYO, 'x49'] });
+      expect(data.areas.map(({ area_id }) => area_id)).toEqual([YOSEMITE]);
+      expect(data.not_found).toEqual(unknown);
+      expect(data.applied_filters).toEqual({ area_ids: [...unknown, YOSEMITE] });
+      expect(data.unread_area_ids).toEqual([INYO, 'x49']);
+      expect(data.notice).toContain(
+        `The first 50 of 52 area_ids were read. Pass the other 2 in another call: ${INYO}, x49.`,
+      );
+      expect(text).toContain(`**Unread area IDs:** ${INYO}, x49`);
+      expect(await ids({ area_ids: [INYO, 'x49'] })).toEqual([INYO]);
     });
   });
 

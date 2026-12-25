@@ -13,12 +13,25 @@ import { getServerConfig } from '@/config/server-config.js';
 const MAX_LIMIT = 500;
 const DEFAULT_LIMIT = 25;
 
-/** Said instead of Zod's "expected number, received string", which names no value to send. */
+/**
+ * Says what to send in place of a value of the wrong type, where Zod names no
+ * value to send ("expected number, received string"). Zod words every other
+ * problem: a plain message would also replace those of the `.min()` and `.max()`
+ * chained on the schema, which name the range.
+ */
+export const wrongType = (advice: string) => ({
+  error: ({ code }: { code: string }) => (code === 'invalid_type' ? advice : undefined),
+});
+
 const NOT_WHOLE = 'Must be a whole number.';
 
 /** Zod's own integer check would advertise a safe-integer maximum. */
 export const wholeNumber = (minimum: number) =>
-  z.number(NOT_WHOLE).min(minimum).refine(Number.isInteger, NOT_WHOLE).meta({ type: 'integer' });
+  z
+    .number(wrongType(NOT_WHOLE))
+    .min(minimum)
+    .refine(Number.isInteger, NOT_WHOLE)
+    .meta({ type: 'integer' });
 
 /** A number, true, or false written as text as that value, and blank text as undefined. */
 const readScalar = (value: unknown) => {
@@ -51,9 +64,9 @@ export function limitSchema(defaultLimit = DEFAULT_LIMIT, rows = 'Rows') {
     ? blankAsUnset(wholeNumber(1).default(defaultLimit)).describe(
         `${rows} to return. Default ${defaultLimit}; a larger value returns at most ${MAX_LIMIT} and says so.`,
       )
-    : blankAsUnset(z.int(NOT_WHOLE).min(1).max(MAX_LIMIT).default(defaultLimit)).describe(
-        `${rows} to return, 1 to ${MAX_LIMIT}. Default ${defaultLimit}.`,
-      );
+    : blankAsUnset(
+        z.int(wrongType(NOT_WHOLE)).min(1).max(MAX_LIMIT).default(defaultLimit),
+      ).describe(`${rows} to return, 1 to ${MAX_LIMIT}. Default ${defaultLimit}.`);
 }
 
 export const offsetSchema = blankAsUnset(wholeNumber(0).default(0)).describe(

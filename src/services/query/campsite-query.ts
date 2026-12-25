@@ -34,12 +34,17 @@ import {
   FITS,
   type Fit,
   fitOf,
+  isLeftOut,
   isTowed,
+  limitedRigs,
   nameRig,
+  RIG_NAMES,
   type Rig,
+  statedLimitFt,
+  type VehicleRig,
 } from './fit.js';
 import { campsiteUrl, facilityPage, type RecordPage } from './page-url.js';
-import { joinNames, plural, printedName, quoteName } from './phrasing.js';
+import { joinNames, plural, printedName, quoteName, withArticle } from './phrasing.js';
 import { present } from './present.js';
 import {
   describeFlagOnly,
@@ -70,6 +75,10 @@ export interface CampsiteSearch {
   loop?: string | undefined;
   offset: number;
   sites: SiteCriteria;
+  /** Sites also asked for, which this call leaves for another one. */
+  unreadCampsiteIds: readonly string[];
+  /** Facilities also asked for and left. A site in `campsiteIds` can be at one. */
+  unreadFacilityIds: readonly string[];
 }
 
 export interface CampsiteResult {
@@ -368,9 +377,7 @@ function readSites(
         fit_basis: rig && reason && describeFit(columns, index, rig, reason),
         max_vehicle_ft: site.v_ft,
         equipment_limit_ft:
-          rig && rig.type !== 'tent'
-            ? orNull(equipmentFor(columns, index, rig.type).limitFt)
-            : null,
+          rig && rig.type !== 'tent' ? orNull(statedLimitFt(columns, index, rig.type)) : null,
         amps: amps.length > 0 ? amps : null,
         electric: site.electric === 1,
         water: asBoolean(site.water),
@@ -438,12 +445,18 @@ function describeFacilities({ columns, directory, facilities, rows }: NoticeCont
   return notices;
 }
 
-/** Named sites that don't exist, and those that are at none of the facilities asked for. */
+/**
+ * Named sites that don't exist, those at none of the facilities asked for, those
+ * at one this call didn't read, and how to ask for the unread ones.
+ */
 function describeNamed({ directory, facilities, named, search }: NoticeContext): string[] {
   if (!named) return [];
   const known = new Set(named.map(({ id }) => id));
-  const asked = new Set(facilities.map(({ facility_id: id }) => id));
-  const elsewhere = named.filter(({ facility_id: id }) => !asked.has(id));
+  const read = new Set(facilities.map(({ facility_id: id }) => id));
+  const unread = new Set(search.unreadFacilityIds);
+  const beyond = named.filter(({ facility_id: id }) => !read.has(id));
+  const waiting = beyond.filter(({ facility_id: id }) => unread.has(id));
+  const elsewhere = beyond.filter(({ facility_id: id }) => !unread.has(id));
   return [
     ...describeUnknownCampsites(
       directory,
@@ -451,15 +464,26 @@ function describeNamed({ directory, facilities, named, search }: NoticeContext):
     ),
     ...(elsewhere.length > 0
       ? [
-          `Sites asked for that are not at a facility in facility_ids: ${joinNames(elsewhere.map(({ facility_id, id }) => `${id} (facility ${facility_id})`))}.`,
+          `Sites asked for that are not at a facility in facility_ids: ${listWithFacilities(elsewhere)}.`,
         ]
+      : []),
+    ...(waiting.length > 0
+      ? [
+          `Sites asked for that wait on a facility in unread_facility_ids: ${listWithFacilities(waiting)}. Pass them with those facilities in another call.`,
+        ]
+      : []),
+    ...(search.unreadCampsiteIds.length > 0 && search.facilityIds.length > 0
+      ? ['Pass unread_campsite_ids with the same facility_ids as in this call.']
       : []),
   ];
 }
 
+const listWithFacilities = (sites: readonly SiteLabel[]) =>
+  joinNames(sites.map(({ facility_id, id }) => `${id} (facility ${facility_id})`));
+
 /**
  * Which named sites the filters left out, and by what. With this and
- * {@link describeNamed}, every ID asked for is in the rows or in the notice.
+ * {@link describeNamed}, every ID read is in the rows or in the notice.
  */
 function describeLeftOut({
   entries,
@@ -537,7 +561,7 @@ function describeVerdicts({ columns, entries, filters, fits }: NoticeContext): s
   const isAnyYes = verdicts[0]?.fit === 'yes';
   const unseen = verdicts.map(({ fit }) => fit).filter((fit) => !fits.includes(fit));
   return [
-    `${isAnyYes ? 'For' : 'No site is confirmed for'} a ${nameRig(rig)}${isAnyYes ? ',' : ':'} ${joinNames(counts)}.`,
+    `${isAnyYes ? 'For' : 'No site is confirmed for'} ${withArticle(nameRig(rig))}${isAnyYes ? ',' : ':'} ${joinNames(counts)}.`,
     ...describeLongest(
       columns,
       judged.map(({ index }) => index),
@@ -550,30 +574,79 @@ function describeVerdicts({ columns, entries, filters, fits }: NoticeContext): s
 }
 
 /**
- * The longest limit these sites publish. For a towed rig, a maximum that stands
- * alone counts the tow vehicle, so it is given apart from the rig's own limits:
- * as one number, 48 ft would read as room for a 30 ft trailer.
+ * The longest limits these sites publish, each for what it is a limit of. A
+ * limit for related equipment is given under that equipment's name. For a towed
+ * rig, a maximum that stands alone counts the tow vehicle, so it is given apart
+ * too: as one number, 48 ft would read as room for a 30 ft trailer.
  */
 function describeLongest(columns: SiteColumns, indexes: readonly number[], rig: Rig): string[] {
   if (rig.type === 'tent') return [];
-  const { type } = rig;
-  const isOwn = (index: number) => !Number.isNaN(equipmentFor(columns, index, type).limitFt);
-  const longestOf = (sites: readonly number[]) =>
-    sites.reduce((top, index) => Math.max(top, limitFt(columns, index, rig) || 0), 0);
+  const { notices, sites } = describeRelated(columns, indexes, rig);
+  const others = indexes.filter((index) => !sites.has(index));
+  const published = sites.size === 0 ? 'these sites publish' : publishedByOthers(others.length);
+  const longest = (of: readonly number[]) =>
+    of.reduce((top, index) => Math.max(top, limitFt(columns, index, rig) || 0), 0);
   if (!isTowed(rig)) {
-    const longest = longestOf(indexes);
-    return longest > 0 ? [`The longest limit these sites publish is ${longest} ft.`] : [];
+    const limit = longest(others);
+    return [...notices, ...(limit > 0 ? [`The longest limit ${published} is ${limit} ft.`] : [])];
   }
-  const own = longestOf(indexes.filter(isOwn));
-  const whole = longestOf(indexes.filter((index) => !isOwn(index)));
+  const isUnstated = (index: number) =>
+    Number.isNaN(equipmentFor(columns, index, rig.type).limitFt);
+  // Where the list rules the rig out, no maximum would let one in.
+  const isLone = (index: number) => isUnstated(index) && !isLeftOut(columns, index, rig.type);
+  const alone = longest(others.filter((index) => !isUnstated(index)));
+  const whole = longest(indexes.filter(isLone));
   return [
-    ...(own > 0 ? [`The longest limit these sites publish for the rig alone is ${own} ft.`] : []),
+    ...notices,
+    ...(alone > 0 ? [`The longest limit ${published} for the rig alone is ${alone} ft.`] : []),
     ...(whole > 0
       ? [
           `Where only a maximum vehicle length is published, which counts the tow vehicle too, the longest is ${whole} ft.`,
         ]
       : []),
   ];
+}
+
+const publishedByOthers = (count: number) =>
+  count === 1 ? 'the other site publishes' : 'the other sites publish';
+
+/**
+ * What the sites whose list leaves the rig out allow instead, and up to what
+ * length: RVs, where a trailer is asked about, or trailers, where a fifth wheel
+ * is. Also returns the sites it speaks of, none when no limit is stated.
+ */
+function describeRelated(
+  columns: SiteColumns,
+  indexes: readonly number[],
+  rig: VehicleRig,
+): { notices: string[]; sites: ReadonlySet<number> } {
+  const entryOf = (index: number) => equipmentFor(columns, index, rig.type);
+  // A site for tents only, or one people walk in to, does say that no rig is allowed.
+  const isRuledOut = (index: number) => evaluateFit(columns, index, rig) === 'site_type_excludes';
+  const unsettled = indexes.filter((index) => entryOf(index).status === 'unsettled');
+  const notices: string[] = [];
+  const sites = new Set<number>();
+  for (const limitFrom of ['fallback', 'related'] as const) {
+    const listing = unsettled.filter((index) => entryOf(index).limitFrom === limitFrom);
+    const equipment = limitedRigs(rig.type, limitFrom);
+    for (const isOpen of [true, false]) {
+      const group = listing.filter((index) => isRuledOut(index) !== isOpen);
+      const limits = group
+        .map((index) => entryOf(index).limitFt)
+        .filter((limit) => !Number.isNaN(limit));
+      if (limits.length === 0) continue;
+      for (const index of group) sites.add(index);
+      const some = limits.length < group.length ? ' where a limit is given' : '';
+      const listed = `${equipment}, up to ${Math.max(...limits)} ft${some}`;
+      const dont = group.length === 1 ? "doesn't" : "don't";
+      notices.push(
+        isOpen
+          ? `${plural(group.length, 'of these sites lists', 'of these sites list')} ${listed}, and ${dont} say whether ${RIG_NAMES[rig.type].many} are allowed.`
+          : `${plural(group.length, 'of these sites takes no rig but lists', 'of these sites take no rig but list')} ${listed}.`,
+      );
+    }
+  }
+  return { notices, sites };
 }
 
 /**
@@ -599,7 +672,9 @@ function explainNoSites(context: NoticeContext): string[] {
   if (!named && !ofUsage.some(({ failed }) => failed === 0)) {
     notices.push(...describeSiteRemedy(ofUsage.filter(isFitWanted), names));
   }
-  if (search.loop !== undefined) notices.push(...describeLoops(directory, facilities, search.loop));
+  if (search.loop !== undefined) {
+    notices.push(...describeLoops(directory, facilities, search.loop, leavesFacilities(search)));
+  }
   // For named sites, what left each one out is said instead.
   if (named) return notices;
   const others = entries.filter(
@@ -619,11 +694,20 @@ function describeSiteRemedy(entries: readonly Entry[], names: readonly string[])
   return names.length > 1 ? ['Dropping any one filter still leaves none.'] : [];
 }
 
-/** The loops of these facilities, whatever the sites' usage, when none has the name asked for. */
+/** Whether a facility the caller asked about, by its ID or by a site's, may not have been read. */
+const leavesFacilities = ({ facilityIds, unreadCampsiteIds, unreadFacilityIds }: CampsiteSearch) =>
+  unreadFacilityIds.length > 0 || (facilityIds.length === 0 && unreadCampsiteIds.length > 0);
+
+/**
+ * The loops of these facilities, whatever the sites' usage, when none has the name asked for.
+ *
+ * @param isPartial Whether the caller asked about more facilities than these.
+ */
 function describeLoops(
   { handle }: Directory,
   facilities: readonly CampsiteFacility[],
   loop: string,
+  isPartial: boolean,
 ): string[] {
   const loops = mergeLoops(
     handle
@@ -637,6 +721,6 @@ function describeLoops(
   if (loops.some((name) => loopKey(name) === loopKey(loop))) return [];
   if (loops.length === 0) return ['None of these sites names a loop.'];
   return [
-    `No loop is named "${loop}"; ${loops.length === 1 ? 'the only loop is' : 'the loops are'} ${joinNames(loops.map(quoteName))}.`,
+    `No loop is named "${loop}"${isPartial ? ' at the facilities read' : ''}; ${loops.length === 1 ? 'the only loop is' : 'the loops are'} ${joinNames(loops.map(quoteName))}.`,
   ];
 }

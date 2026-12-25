@@ -14,6 +14,7 @@ import {
   type SiteType,
   siteTypeBits,
 } from '@/services/directory/types.js';
+import { withArticle } from './phrasing.js';
 
 export const RIG_TYPES = [
   'tent',
@@ -210,6 +211,20 @@ export function equipmentFor(
     : { status: 'unsettled', limitFt: statedLimit(related), limitFrom: 'related' };
 }
 
+/**
+ * The equipment limit a site states for a rig, `NaN` when it states none. Where
+ * its list leaves the rig out, the limit found is another kind of equipment's: it
+ * can rule the rig out, and is never the rig's own.
+ */
+export function statedLimitFt(sites: FitColumns, index: number, type: VehicleRigType): number {
+  const { limitFt, status } = equipmentFor(sites, index, type);
+  return status === 'unsettled' ? Number.NaN : limitFt;
+}
+
+/** Whether a site has an equipment list that rules a rig out, at any length. One without a list doesn't. */
+export const isLeftOut = (sites: FitColumns, index: number, type: VehicleRigType): boolean =>
+  sites.listKind[index] !== NO_LIST && equipmentFor(sites, index, type).status === 'absent';
+
 /** The driveway's length, or the site's when no driveway length is stated; `NaN` when neither is. */
 function parkingFt(sites: FitColumns, index: number): number {
   const driveway = sites.drivewayFt[index] as number;
@@ -314,7 +329,7 @@ const SITE_WITHOUT_RIGS: Partial<Record<SiteType, string>> = {
 };
 
 /** What the rows behind a limit are called: a fifth wheel's limit can come from the trailer row. */
-function limitedRigs(type: VehicleRigType, limitFrom: EquipmentEntry['limitFrom']): string {
+export function limitedRigs(type: VehicleRigType, limitFrom: EquipmentEntry['limitFrom']): string {
   if (limitFrom === 'own') return RIG_NAMES[type].many;
   if (limitFrom === 'fallback') return RIG_ROWS[type].towed ? 'trailers' : 'RVs';
   return RIG_ROWS[type].towed ? 'RVs' : 'vehicles';
@@ -347,9 +362,9 @@ export function describeFit(
     case 'small_tent_length_unknown':
       return `The site lists only small tents, up to about ${SMALL_TENT_FT} ft.`;
     case 'small_tent_within':
-      return `The site lists only small tents, and a ${length} counts as one.`;
+      return `The site lists only small tents, and ${withArticle(length)} counts as one.`;
     case 'small_tent_exceeded':
-      return `The site lists only small tents, and a ${length} is over ${SMALL_TENT_FT} ft.`;
+      return `The site lists only small tents, and ${withArticle(length)} is over ${SMALL_TENT_FT} ft.`;
     case 'exceeds_maximum':
       return `The ${length} is longer than the site's ${maximum}.`;
     case 'no_vehicle_access':
@@ -359,7 +374,7 @@ export function describeFit(
     case 'maximum_leaves_towing_room':
       return `The site's ${maximum} leaves at least ${TOWING_ROOM_FT} ft beyond the ${length} for a tow vehicle and hitch.`;
     case 'maximum_counts_tow_vehicle':
-      return `The only published limit is a ${maximum}, which counts the trailer and tow vehicle together.`;
+      return `The only published limit is ${withArticle(maximum)}, which counts the trailer and tow vehicle together.`;
     case 'within_maximum':
       return `The ${length} is within the site's ${maximum}.`;
     case 'exceeds_parking':

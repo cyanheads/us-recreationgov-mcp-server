@@ -22,6 +22,7 @@ import {
   activitiesOutput,
   activitySchema,
   agencySchema,
+  applyIdCap,
   choiceList,
   contactOutput,
   idList,
@@ -30,6 +31,7 @@ import {
   optionalText,
   stateSchema,
   stateSourceSchema,
+  unreadIds,
 } from './_shared-schemas.js';
 
 const areaSchema = z
@@ -79,6 +81,9 @@ const areaSchema = z
   })
   .describe('One area.');
 
+/** The most areas one call reads by ID. */
+const MAX_AREAS = 50;
+
 export const findAreasTool = tool('recreation_find_areas', {
   title: 'Find areas',
   description:
@@ -86,7 +91,9 @@ export const findAreasTool = tool('recreation_find_areas', {
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   input: z.object({
     query: optionalText('Words from the name, keywords, or description. Every word must appear.'),
-    area_ids: idList(0, 50, 'Up to 50 area IDs, to read known areas.'),
+    get area_ids() {
+      return idList(0, MAX_AREAS, `Up to ${MAX_AREAS} area IDs, to read known areas.`);
+    },
     near: nearSchema.describe(
       "Only areas whose centre point is within a distance of a point, nearest first. A large forest's centre can be far from its edge. Geocode a place name first.",
     ),
@@ -107,6 +114,7 @@ export const findAreasTool = tool('recreation_find_areas', {
     total: z.number().describe('Areas that match, across all pages.'),
     next_offset: nextOffsetSchema,
     not_found: z.array(z.string()).describe('IDs in area_ids that no area has.'),
+    unread_area_ids: unreadIds('area_ids'),
   }),
   enrichment: finderEnrichment,
   enrichmentTrailer: finderTrailer,
@@ -172,10 +180,11 @@ export const findAreasTool = tool('recreation_find_areas', {
 
   async handler(input, ctx) {
     const { limit, notices } = applyLimit(ctx, input.limit);
+    const asked = applyIdCap(ctx, 'area_ids', input.area_ids, MAX_AREAS);
     using directory = await getDirectory(ctx.signal);
     const page = findAreas(directory, {
       query: input.query,
-      areaIds: input.area_ids,
+      areaIds: asked.ids,
       near: input.near,
       state: input.state,
       agency: input.agency,
@@ -184,19 +193,26 @@ export const findAreasTool = tool('recreation_find_areas', {
       limit,
       offset: input.offset,
     });
-    enrichFinder(ctx, directory, { ...page, notices: [...page.notices, ...notices] });
+    enrichFinder(ctx, directory, {
+      ...page,
+      notices: [...page.notices, ...asked.notices, ...notices],
+    });
     return {
       areas: page.areas,
       total: page.total,
       ...(page.nextOffset !== undefined && { next_offset: page.nextOffset }),
       not_found: page.notFound,
+      ...(asked.unread.length > 0 && { unread_area_ids: asked.unread }),
     };
   },
 
   format: (result) => {
     const summary = [
       pageLine(result.areas.length, result.total, result.next_offset),
-      facts(['Not found', result.not_found.length > 0 ? result.not_found : 'none']),
+      facts(
+        ['Not found', result.not_found.length > 0 ? result.not_found : 'none'],
+        ['Unread area IDs', result.unread_area_ids],
+      ),
     ].join('  \n');
     const rows = result.areas.map((area) =>
       blocks(record(area.name, areaLines(area)), ...detailBlocks(area)),

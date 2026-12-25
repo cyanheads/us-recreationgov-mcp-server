@@ -54,6 +54,7 @@ export interface LotteryResult {
   by_date_total: number;
   by_month: {
     applications: number;
+    dates_without_applications?: string[];
     first_applied?: string;
     last_applied?: string;
     month: string;
@@ -195,6 +196,7 @@ function toLottery(
   // The source is in date order and the sort is stable, so equal counts stay in it.
   const dates = byDate.filter(({ date }) => isAsked(date)).sort(DATE_ORDERS[order]);
   const page = dates.slice(offset, offset + limit);
+  const findUnchosen = unchosenDates(byDate);
   return {
     applications,
     by_month: byMonth
@@ -206,11 +208,36 @@ function toLottery(
           permits_issued: row.permitsIssued,
           first_applied: row.firstApplied,
           last_applied: row.lastApplied,
+          dates_without_applications: findUnchosen(row.month),
         }),
       ),
     by_date: page.map(({ count, date }) => ({ date, applications: count })),
     by_date_total: dates.length,
   };
+}
+
+/**
+ * Finds the days of a month that no application put first, only between the
+ * lottery's first and last date: past them nothing says it was still open.
+ *
+ * @param byDate - All of a lottery's dates, in date order.
+ */
+function unchosenDates(byDate: readonly DateCount[]): (month: string) => string[] | undefined {
+  const chosen = new Set(byDate.map(({ date }) => date));
+  const first = byDate.at(0)?.date ?? '';
+  const last = byDate.at(-1)?.date ?? '';
+  return (month) => {
+    const days = daysIn(month).filter((day) => day > first && day < last && !chosen.has(day));
+    return days.length > 0 ? days : undefined;
+  };
+}
+
+/** The days of a `YYYY-MM` month as `YYYY-MM-DD`. */
+function daysIn(month: string): string[] {
+  // Day 0 of the next month is the last of this one, and months count from 0 here.
+  const end = Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0);
+  const count = new Date(end).getUTCDate();
+  return Array.from({ length: count }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`);
 }
 
 const toEarlyAccess = (draw: EarlyAccessLottery): EarlyAccessResult =>
@@ -312,6 +339,8 @@ function describeLotteries(
   const isIssued = ({ lottery }: FacilityBookings) =>
     lottery?.by_month.some(({ permits_issued: issued }) => issued !== undefined);
   const unissued = drawn.filter((facility) => !isIssued(facility));
+  const hasUnchosen = ({ lottery }: FacilityBookings) =>
+    lottery?.by_month.some(({ dates_without_applications: dates }) => dates !== undefined);
   return [
     ...(unissued.length < drawn.length
       ? [
@@ -321,6 +350,11 @@ function describeLotteries(
     ...(unissued.length > 0
       ? [
           `The reservation file has no permit rows for ${joinNames(unissued.map(labelOf))} in these months, so permits_issued is absent.`,
+        ]
+      : []),
+    ...(drawn.some(hasUnchosen)
+      ? [
+          "Nobody put the dates in dates_without_applications first, or they weren't offered; the source doesn't say which. A month asked for without a by_month row has no applications on record.",
         ]
       : []),
     ...(facilities.some(hasEarlyAccess)

@@ -14,7 +14,7 @@ import { idsWithoutHistory, LOTTERY_ORDERS, readBookings } from '@/services/quer
 import { directoryEnrichment, directoryTrailer, enrichDirectory } from './_enrichment.js';
 import { applyLimit, limitSchema, nextOffsetSchema, offsetSchema } from './_page-limit.js';
 import { blocks, facts, pageLink, record, table } from './_render.js';
-import { choice, idList, monthList } from './_shared-schemas.js';
+import { applyIdCap, choice, idList, monthList, unreadIds } from './_shared-schemas.js';
 
 const reservationSchema = z
   .object({
@@ -75,6 +75,12 @@ const lotterySchema = z
               .string()
               .optional()
               .describe('Last day someone applied. In UTC, so it can read a day late.'),
+            dates_without_applications: z
+              .array(z.string())
+              .optional()
+              .describe(
+                "Dates in the month that no application put first, YYYY-MM-DD, between the lottery's first and last date. The source doesn't say whether they were offered. Absent when there are none.",
+              ),
           })
           .describe('One month.'),
       )
@@ -88,8 +94,10 @@ const lotterySchema = z
           })
           .describe('One date.'),
       )
-      .describe('Applications by first-choice date, one page in the order asked.'),
-    by_date_total: z.number().describe('Dates that match, across all pages.'),
+      .describe(
+        'Applications by first-choice date, one page in the order asked. Only dates with an application; by_month lists the others.',
+      ),
+    by_date_total: z.number().describe('Dates with an application that match, across all pages.'),
   })
   .describe('Lottery applications.');
 
@@ -138,24 +146,29 @@ const facilitySchema = z
   })
   .describe('One facility.');
 
+/** The most facilities one call reads. */
+const MAX_FACILITIES = 10;
+
 export const getBookingHistoryTool = tool('recreation_get_booking_history', {
   title: 'Get booking history',
   description:
     'Read how a facility was booked in one past fiscal year, which the result names: lead times by arrival month, the busiest booking days, and for lotteries applications by month and first-choice date, permits issued, and when people applied, early-access draws included. A past record, not current dates or odds.',
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   input: z.object({
-    facility_ids: idList(
-      1,
-      10,
-      'Up to 10 facility IDs, from recreation_find_campgrounds or recreation_find_facilities.',
-    ),
+    get facility_ids() {
+      return idList(
+        1,
+        MAX_FACILITIES,
+        `Up to ${MAX_FACILITIES} facility IDs, from recreation_find_campgrounds or recreation_find_facilities.`,
+      );
+    },
     arrival_months: monthList(
       'Only these calendar months of arrival, 1 to 12, for every month and lottery-date row. Default all.',
     ),
     order: choice(
       LOTTERY_ORDERS,
       'date',
-      'Order of lottery dates: by date, or by most or fewest applications. Default date.',
+      'Order of lottery dates: by date, or by most or fewest applications. Dates without any are in dates_without_applications instead. Default date.',
     ),
     get limit() {
       return limitSchema(undefined, 'Lottery dates per facility');
@@ -172,6 +185,7 @@ export const getBookingHistoryTool = tool('recreation_get_booking_history', {
     next_offset: nextOffsetSchema.describe(
       'Offset of the next page of lottery dates. Absent when no facility has more.',
     ),
+    unread_facility_ids: unreadIds('facility_ids'),
   }),
   enrichment: {
     ...directoryEnrichment,
@@ -219,18 +233,18 @@ export const getBookingHistoryTool = tool('recreation_get_booking_history', {
 
   async handler(input, ctx) {
     const { limit, notices } = applyLimit(ctx, input.limit);
-    const { facility_ids: facilityIds } = input;
+    const asked = applyIdCap(ctx, 'facility_ids', input.facility_ids, MAX_FACILITIES);
     // Only an ID the history lacks is worth failing for; a booking link is not.
-    const openDirectory = idsWithoutHistory(facilityIds).length > 0 ? getDirectory : findDirectory;
+    const openDirectory = idsWithoutHistory(asked.ids).length > 0 ? getDirectory : findDirectory;
     using directory = await openDirectory(ctx.signal);
     const history = readBookings(directory, {
-      facilityIds,
+      facilityIds: asked.ids,
       arrivalMonths: input.arrival_months,
       order: input.order,
       limit,
       offset: input.offset,
     });
-    enrichDirectory(ctx, directory, [...history.notices, ...notices]);
+    enrichDirectory(ctx, directory, [...history.notices, ...asked.notices, ...notices]);
     const { arrivalsFrom, arrivalsTo, fiscalYear } = historyPeriod();
     return {
       fiscal_year: fiscalYear,
@@ -238,6 +252,7 @@ export const getBookingHistoryTool = tool('recreation_get_booking_history', {
       arrivals_to: arrivalsTo,
       facilities: history.facilities,
       ...(history.nextOffset !== undefined && { next_offset: history.nextOffset }),
+      ...(asked.unread.length > 0 && { unread_facility_ids: asked.unread }),
     };
   },
 
@@ -247,6 +262,7 @@ export const getBookingHistoryTool = tool('recreation_get_booking_history', {
       ['Arrivals from', result.arrivals_from],
       ['Arrivals to', result.arrivals_to],
       ['Next offset of lottery dates', result.next_offset],
+      ['Unread facility IDs', result.unread_facility_ids],
     );
     const records = result.facilities.map((facility) =>
       blocks(
@@ -306,13 +322,21 @@ function lotteryBlocks(lottery: z.output<typeof lotterySchema> | undefined): str
     facts(['Lottery applications in the fiscal year', lottery.applications]),
     lottery.by_month.length > 0
       ? table(
-          ['Month', 'Applications', 'Permits issued', 'First applied (UTC)', 'Last applied (UTC)'],
+          [
+            'Month',
+            'Applications',
+            'Permits issued',
+            'First applied (UTC)',
+            'Last applied (UTC)',
+            'Dates without applications',
+          ],
           lottery.by_month.map((row) => [
             row.month,
             row.applications,
             row.permits_issued,
             row.first_applied,
             row.last_applied,
+            row.dates_without_applications,
           ]),
         )
       : '',
