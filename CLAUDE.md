@@ -63,15 +63,19 @@ One file per tool in `src/mcp-server/tools/definitions/`, listed in that folder'
 ```ts
 export const getFacilitiesTool = tool('recreation_get_facilities', {
   title: 'Get facilities',
-  description: 'Read full records for up to 50 facilities: …',
+  description: 'Read full records of facilities by ID: …',
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   input: z.object({
-    facility_ids: idList(1, 50, 'Up to 50 facility IDs, from …'),
+    // A getter, so that importing the file doesn't read the config.
+    get facility_ids() {
+      return idList(1, MAX_FACILITIES, `Up to ${MAX_FACILITIES} facility IDs, from …`);
+    },
     sections: choiceList(FACILITY_SECTIONS, 'Parts of the record to return. …'),
   }),
   output: z.object({
     facilities: z.array(facilitySchema).describe('Records in the order asked.'),
     not_found: z.array(z.string()).describe('IDs no facility has.'),
+    unread_facility_ids: unreadIds('facility_ids'),
   }),
   enrichment: { ...directoryEnrichment, ...bookingsEnrichment },
   enrichmentTrailer: { ...directoryTrailer, ...bookingsTrailer },
@@ -89,13 +93,18 @@ export const getFacilitiesTool = tool('recreation_get_facilities', {
 
   async handler(input, ctx) {
     using directory = await getDirectory(ctx.signal);
+    const asked = applyIdCap(ctx, 'facility_ids', input.facility_ids, MAX_FACILITIES);
     const { facilities, notFound, notices } = getFacilities(directory, {
-      facilityIds: input.facility_ids,
+      facilityIds: asked.ids,
       sections: input.sections,
     });
     enrichBookings(ctx);
-    enrichDirectory(ctx, directory, notices);
-    return { facilities, not_found: notFound };
+    enrichDirectory(ctx, directory, [...notices, ...asked.notices]);
+    return {
+      facilities,
+      not_found: notFound,
+      ...(asked.unread.length > 0 && { unread_facility_ids: asked.unread }),
+    };
   },
 
   // content[] carries the same data as structuredContent.
@@ -113,7 +122,7 @@ export const getFacilitiesTool = tool('recreation_get_facilities', {
 |:--------|:--------|:-------|
 | `RECREATION_MIRROR_DIR` | user cache folder | Where the directory lives |
 | `RECREATION_AUTO_BUILD` | `true` | Build when missing and refresh daily |
-| `RECREATION_CLAMP_LIMITS` | `true` | `false` rejects a `limit` above 500 instead of lowering it |
+| `RECREATION_CLAMP_LIMITS` | `true` | `false` rejects a `limit` above 500 and an ID list over its cap instead of cutting them |
 
 For env booleans use `z.stringbool()`, never `z.coerce.boolean()` — `Boolean("false")` is `true`.
 

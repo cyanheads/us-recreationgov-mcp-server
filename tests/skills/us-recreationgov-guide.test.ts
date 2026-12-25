@@ -88,6 +88,7 @@ const FIELDS: Record<string, { input?: string[]; output?: string[] }> = {
   important_information: { output: [TOURS] },
   description: { output: [TOURS] },
   permits_issued: { output: [HISTORY] },
+  dates_without_applications: { output: [HISTORY] },
   'lead_days.p50': { output: [HISTORY] },
   busiest_booking_dates: { output: [HISTORY] },
   early_access_lotteries: { output: [HISTORY] },

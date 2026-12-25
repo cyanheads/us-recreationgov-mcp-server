@@ -4,7 +4,7 @@ description: Gates and identifier chains for the recreation_* tools over the Rec
 license: Apache-2.0
 metadata:
   author: "cyanheads"
-  version: "1.1"
+  version: "1.2"
 ---
 
 ## Scope
@@ -56,7 +56,7 @@ Fees and seasons do appear inside descriptions. They are the agency's text and c
 
 1. Find the permit by the trail, peak, or river name with kind `permit`, then once more without `kinds`: overnight and day use can be separate permits filed under different kinds. Include the lottery and non-lottery versions.
 2. List its entry points. Most permits publish none, so look for them on the permit's own page; some have none there either. For a permit filed as a ticket, `recreation_find_tours` lists its trailheads.
-3. Read booking history for each permit. Compare months by applications against permits issued, then order the lottery dates by fewest applications to find quieter ones inside the chosen month.
+3. Read booking history for each permit. Compare months by applications against permits issued. For quieter dates inside the chosen month, read `dates_without_applications` in its row, then the lottery dates in order of fewest applications. The first list holds dates nobody put first, and the source doesn't say whether they were offered, so have the person check them on the booking page.
 4. If it has `early_access_lotteries`, plan for two dates: applying in the draw's window, then booking from `booking_from` on, at the time a winner is given. Anyone else books once booking opens to everyone.
 5. With neither kind of lottery on record, the lead days say how early to be ready. The booking page has the current rules.
 
