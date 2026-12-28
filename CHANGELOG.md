@@ -2,6 +2,10 @@
 
 All notable changes to this project. Each entry links to its full per-version file in [changelog/](changelog/).
 
+## [0.1.4](changelog/0.1.x/0.1.4.md) — 2026-12-28
+
+Check a group against both campsite occupancy limits and compare tent length with the published pad. Find permits by zone and revisit individual entries and tours by ID.
+
 ## [0.1.3](changelog/0.1.x/0.1.3.md) — 2026-12-24
 
 Searches read unit abbreviations such as NRA and NM and suggest joined or split names, and a list of IDs over its cap is answered up to the cap instead of rejected.

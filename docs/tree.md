@@ -1,6 +1,6 @@
 # us-recreationgov-mcp-server - Directory Structure
 
-Generated on: 2026-12-23 00:37:56
+Generated on: 2026-12-28 16:38:26
 
 ```text
 us-recreationgov-mcp-server/
@@ -138,7 +138,6 @@ us-recreationgov-mcp-server/
 │   ├── lint-mcp.ts
 │   ├── lint-packaging.ts
 │   ├── list-skills.ts
-│   ├── prune-musl-packages.ts
 │   ├── release-github.ts
 │   └── tree.ts
 ├── skills/
@@ -347,6 +346,7 @@ us-recreationgov-mcp-server/
 │       │   ├── RecAreas.csv
 │       │   ├── TourAttributes.csv
 │       │   └── Tours.csv
+│       ├── activity-names.test.ts
 │       ├── booking-links.test.ts
 │       ├── clamp-limits.test.ts
 │       ├── directory-errors.test.ts
@@ -366,6 +366,7 @@ us-recreationgov-mcp-server/
 │       ├── render.test.ts
 │       ├── search-order.test.ts
 │       ├── search-words.test.ts
+│       ├── search-zones.test.ts
 │       └── shared-schemas.test.ts
 ├── .dockerignore
 ├── .env.example
