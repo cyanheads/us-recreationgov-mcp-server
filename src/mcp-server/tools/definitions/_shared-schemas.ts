@@ -206,7 +206,7 @@ export const areaIdSchema = optionalId(
 );
 
 export const activitySchema = optionalText(
-  'Only places tagged with this activity, as a name or ID from recreation_list_reference.',
+  'Activity from recreation_list_reference. An ID selects one activity. A full name matches every ID with that name, ignoring case, punctuation and spacing.',
 );
 
 export const includeUnlistedSchema = offByDefault(
@@ -244,7 +244,9 @@ const rigSchema = z
       )
       .optional(),
   )
-  .describe('Only sites whose published limits admit this rig.');
+  .describe(
+    'Only sites whose published limits admit this rig. A tent longer than both sides of a published pad has an unknown fit unless already ruled out.',
+  );
 
 /** The filters on individual sites, for both campground tools. `usage` is each tool's own. */
 export const siteFilterInputs = {
@@ -266,7 +268,10 @@ export const siteFilterInputs = {
     'Water the site itself is on, or island for a site on an island; any one listed is enough. List them all for a site on any water. Few sites state it, and a campground beside a lake can have none that do.',
   ),
   min_people: blankAsUnset(wholeNumber(1).optional()).describe(
-    "Group size: the site's published maximum is at least this.",
+    "Capacity floor only: the site's published maximum is at least this, whatever minimum the site requires. For a group of people, use party_size.",
+  ),
+  party_size: blankAsUnset(wholeNumber(1).optional()).describe(
+    'Use this for a group of people: the site must take all of them and allow a group that small.',
   ),
   accessible: optionalFlag(
     'true: sites marked accessible. false: sites not marked, which says nothing about access.',
@@ -310,6 +315,7 @@ export function toSiteCriteria(input: {
   hookups: SiteCriteria['hookups'];
   min_amps?: number | undefined;
   min_people?: number | undefined;
+  party_size?: number | undefined;
   pets_allowed?: boolean | undefined;
   rig?: z.output<typeof rigSchema>;
   site_types: SiteCriteria['siteTypes'];
@@ -324,6 +330,7 @@ export function toSiteCriteria(input: {
     drivewayEntries: input.driveway_entry,
     waterProximities: input.water_proximity,
     minPeople: input.min_people,
+    partySize: input.party_size,
     accessible: input.accessible,
     petsAllowed: input.pets_allowed,
     usage: input.usage,
@@ -393,6 +400,14 @@ export const typedFacilityOutput = {
     .number()
     .describe('Tours recorded under it, unlisted ones included, for recreation_find_tours.'),
 };
+
+/** RIDB dates the record as a whole, including bulk changes. */
+export const lastUpdatedSchema = z
+  .string()
+  .optional()
+  .describe(
+    "RIDB's date for the record, YYYY-MM-DD. Most records share one bulk date, so it doesn't show how fresh the text is.",
+  );
 
 /** The fields a contact section adds to a facility or an area. */
 export const contactOutput = {

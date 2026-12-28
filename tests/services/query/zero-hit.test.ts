@@ -150,8 +150,8 @@ describe('describeZeroHit', () => {
   );
 
   it('offers a filter that names records only when nothing else helps', async () => {
-    const names = ['facility_ids', 'state'];
-    const pinned = 'facility_ids';
+    const pinned = ['facility_ids'];
+    const names = [...pinned, 'state'];
     const many = [miss('a', [0]), miss('b', [0])];
     expect(await explain({ names, pinned, misses: [...many, miss('c', [1])] })).toContain(
       'Without state, 1 matches.',
@@ -159,12 +159,12 @@ describe('describeZeroHit', () => {
     expect(await explain({ names, pinned, misses: many })).toContain(
       'Without facility_ids, 2 match.',
     );
-    expect(await explain({ names: [pinned], pinned, misses: many })).toBe('No campground matched.');
+    expect(await explain({ names: pinned, pinned, misses: many })).toBe('No campground matched.');
   });
 
   it('offers the query after the other filters, and before one that names records', async () => {
-    const pinned = 'facility_ids';
-    const names = [pinned, 'kinds', 'query'];
+    const pinned = ['facility_ids'];
+    const names = [...pinned, 'kinds', 'query'];
     const byIds = [miss('a', [0]), miss('b', [0]), miss('c', [0])];
     const byQuery = [miss('d', [2]), miss('e', [2])];
     expect(
@@ -182,9 +182,21 @@ describe('describeZeroHit', () => {
     );
   });
 
+  it('offers the parent before the individual IDs, even if more records have that parent', async () => {
+    const pinned = ['facility_ids', 'entry_ids'];
+    const names = ['entry_ids', 'facility_ids'];
+    const entries = [miss('a', [0]), miss('b', [0])];
+    expect(await explain({ names, pinned, misses: [...entries, miss('c', [1])] })).toContain(
+      'Without facility_ids, 1 matches.',
+    );
+    expect(await explain({ names, pinned, misses: entries })).toContain(
+      'Without entry_ids, 2 match.',
+    );
+  });
+
   it('says what each word matches alone, up to ten of them', async () => {
     expect(await explain({ names: ['query'], misses: [], query: 'pigr zebra' })).toBe(
-      'No campground matched. Alone, "pigr" matches 1 campground and "zebra" matches 0.',
+      'No campground matched. Alone, "pigr" matches 1 campground and "zebra" matches 0. Word counts cover the whole directory, including unlisted campgrounds and all site usages, regardless of filters.',
     );
     const words = Array.from({ length: 12 }, (_, i) => `w${i}`).join(' ');
     const text = await explain({ names: ['query'], misses: [], query: words });

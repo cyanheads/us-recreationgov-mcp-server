@@ -29,6 +29,7 @@ import {
   choiceList,
   contactOutput,
   idList,
+  lastUpdatedSchema,
   linksOutput,
   typedFacilityOutput,
   unreadIds,
@@ -38,12 +39,7 @@ const facilitySchema = z
   .object({
     ...typedFacilityOutput,
     stay_limit: z.string().optional().describe('Longest stay allowed, as published.'),
-    last_updated: z
-      .string()
-      .optional()
-      .describe(
-        "RIDB's date for the record, YYYY-MM-DD. Most records share one bulk date, so it doesn't show how fresh the text is.",
-      ),
+    last_updated: lastUpdatedSchema,
     description: z.string().optional().describe('What the place is, in Markdown.'),
     directions: z.string().optional().describe('How to get there, in Markdown.'),
     fees: z
@@ -72,6 +68,7 @@ const facilitySchema = z
       .optional()
       .describe('Its individual sites, counted. Absent when not asked for.'),
   })
+  .omit({ distance_miles: true })
   .describe('One facility. A field RIDB leaves blank is absent.');
 
 /** The most facilities one call reads. */

@@ -8,7 +8,7 @@
 import { EQUIPMENT } from './types.js';
 
 /** Raise on any change to the tables or to the meaning of a stored value; each version has its own folder. */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 /** Tables, without secondary indexes. `STRICT` turns a mistyped value into a failed build. */
 export const TABLES_SQL = `
@@ -123,6 +123,9 @@ CREATE TABLE campsite (
   water INTEGER,
   sewer INTEGER,
   max_people INTEGER,
+  required_min_people INTEGER,
+  tent_pad_length_ft REAL,
+  tent_pad_width_ft REAL,
   max_vehicles INTEGER,
   v_ft REAL,
   d_ft REAL,
@@ -224,8 +227,8 @@ export interface SearchIndex {
   /** Each column's weight in `bm25()`. `description` is indexed as plain text. */
   columns: Readonly<Record<string, number>>;
   /**
-   * The columns that say which record this is: its name, its place's name, and
-   * its kind. A search puts records that hold its words here first.
+   * The columns that say which record this is: name, place, permit zone and kind.
+   * A search puts records that hold its words here first.
    */
   identityColumns: readonly string[];
   /** The next rows as `doc` plus {@link columns}. Takes the last `doc` read and a row count. */
@@ -234,7 +237,7 @@ export interface SearchIndex {
   townColumns: readonly string[];
 }
 
-export type SearchTable = 'area_fts' | 'entry_fts' | 'facility_fts' | 'tour_fts';
+export type SearchTable = 'area_fts' | 'entry_fts' | 'entry_rank_fts' | 'facility_fts' | 'tour_fts';
 
 /**
  * The words for a facility's kind, which its own text may never say. The
@@ -250,6 +253,24 @@ const FACILITY_KIND_SQL = `CASE facility.kind
             SELECT 1 FROM tour WHERE facility_id = facility.id AND type LIKE '%tour%') THEN ' tour' ELSE '' END
           ELSE facility.kind END`;
 
+// Keep RIDB's placeholder on the record, but never use it to identify an entry or permit.
+const ZONE_SQL = "NULLIF(NULLIF(trim(permit_entry.zone), '') COLLATE NOCASE, 'Unknown')";
+
+/**
+ * BM25 counts every indexed token in document length, even in a zero-weight
+ * column. Keep a zone-free score so that publishing a zone doesn't demote
+ * one of two otherwise identical entry codes.
+ */
+const ENTRY_TEXT: SearchIndex = {
+  columns: { name: 10, district: 3, town: 2, facility_name: 2, kind: 1, description: 1 },
+  identityColumns: ['name', 'facility_name', 'kind'],
+  townColumns: ['district', 'town'],
+  rowsSql: `SELECT permit_entry.rowid AS doc, permit_entry.name, permit_entry.district, permit_entry.town, facility.name AS facility_name, permit_entry.description,
+        ${ZONE_SQL} AS zone, 'permit ' || permit_entry.type AS kind
+      FROM permit_entry JOIN facility ON facility.id = permit_entry.facility_id
+      WHERE permit_entry.rowid > ? ORDER BY permit_entry.rowid LIMIT ?`,
+};
+
 /**
  * The full-text tables. They are contentless: a generation never changes, so
  * they keep the index and no copy of the text. A match's `rowid` is the `rowid`
@@ -264,16 +285,18 @@ export const SEARCH_INDEXES: Readonly<Record<SearchTable, SearchIndex>> = {
       area_name: 3,
       city: 2,
       part_names: 2,
+      zones: 3,
       kind: 1,
       description: 1,
     },
-    identityColumns: ['name', 'area_name', 'kind'],
+    identityColumns: ['name', 'area_name', 'zones', 'kind'],
     townColumns: ['city'],
     rowsSql: `SELECT facility.rowid AS doc, facility.name, facility.keywords, area.name AS area_name, facility.city, facility.description,
         ${FACILITY_KIND_SQL} AS kind,
         (SELECT group_concat(part.name, ' ') FROM (
           SELECT name FROM tour WHERE facility_id = facility.id
-          UNION SELECT name FROM permit_entry WHERE facility_id = facility.id) AS part) AS part_names
+          UNION SELECT name FROM permit_entry WHERE facility_id = facility.id) AS part) AS part_names,
+        (SELECT group_concat(DISTINCT ${ZONE_SQL}) FROM permit_entry WHERE facility_id = facility.id) AS zones
       FROM facility LEFT JOIN area ON area.id = facility.area_id
       WHERE facility.rowid > ? ORDER BY facility.rowid LIMIT ?`,
   },
@@ -293,14 +316,11 @@ export const SEARCH_INDEXES: Readonly<Record<SearchTable, SearchIndex>> = {
       FROM tour JOIN facility ON facility.id = tour.facility_id
       WHERE tour.rowid > ? ORDER BY tour.rowid LIMIT ?`,
   },
+  entry_rank_fts: ENTRY_TEXT,
   entry_fts: {
-    columns: { name: 10, district: 3, town: 2, facility_name: 2, kind: 1, description: 1 },
-    identityColumns: ['name', 'facility_name', 'kind'],
-    townColumns: ['district', 'town'],
-    rowsSql: `SELECT permit_entry.rowid AS doc, permit_entry.name, permit_entry.district, permit_entry.town, facility.name AS facility_name, permit_entry.description,
-        'permit ' || permit_entry.type AS kind
-      FROM permit_entry JOIN facility ON facility.id = permit_entry.facility_id
-      WHERE permit_entry.rowid > ? ORDER BY permit_entry.rowid LIMIT ?`,
+    ...ENTRY_TEXT,
+    columns: { ...ENTRY_TEXT.columns, zone: 3 },
+    identityColumns: [...ENTRY_TEXT.identityColumns, 'zone'],
   },
 };
 

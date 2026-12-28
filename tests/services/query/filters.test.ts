@@ -117,7 +117,7 @@ describe('resolving names', () => {
     ['fire lookouts / cabins overnight', '30'],
     ['trails, horse', '100075'],
   ])('reads the activity %j as %s', (text, id) => {
-    expect(resolveActivity(directory.handle, text).id).toBe(id);
+    expect(resolveActivity(directory.handle, text).ids).toEqual([id]);
   });
 
   it('refuses part of an activity’s name', () => {

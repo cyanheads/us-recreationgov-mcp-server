@@ -81,6 +81,21 @@ describe('one filter', () => {
     ]);
   });
 
+  it('checks both occupancy bounds and only needs a maximum if the minimum allows the party', () => {
+    const group = { requiredMinPeople: 15, people: 30 };
+    for (const partySize of [15, 30]) expect(verdicts({ partySize }, [group])).toEqual(['passes']);
+    for (const partySize of [14, 31]) expect(verdicts({ partySize }, [group])).toEqual(['fails']);
+    expect(
+      verdicts({ partySize: 1 }, [
+        { requiredMinPeople: 1, people: 1 },
+        { people: 8 },
+        { requiredMinPeople: 1 },
+        { requiredMinPeople: 2 },
+        {},
+      ]),
+    ).toEqual(['passes', 'passes', 'unstated', 'fails', 'unstated']);
+  });
+
   it('matches a site by its type or by what else it is', () => {
     const sites: SiteSpec[] = [
       { type: 'TENT ONLY NONELECTRIC' },

@@ -40,7 +40,7 @@ export const findCampgroundsTool = tool('recreation_find_campgrounds', {
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   input: z.object({
     query: optionalText(
-      'Words from the name, keywords, area, kind, or description. Every word must appear.',
+      'Words from the name, keywords, area, kind, description or permit zones. Every word must appear.',
     ),
     near: nearBesideOrderSchema,
     state: stateSchema,

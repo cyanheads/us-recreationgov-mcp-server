@@ -21,6 +21,8 @@ export interface SearchQuery {
   /** Every term joined with `AND`. */
   match: string;
   terms: readonly SearchTerm[];
+  /** Before stop words and repetitions are removed, for spelling suggestions. */
+  text: string;
   /** The words as one phrase, for a name that holds them side by side; see `phraseOf`. */
   together: string | undefined;
 }
@@ -100,6 +102,72 @@ const SHORT_FORMS: ReadonlyMap<string, readonly string[]> = new Map([
   ['pt', ['point']],
   ['rec', ['recreation']],
 ]);
+
+/** Longest first, so National Park and Preserve gets NPP before NP. */
+const DESIGNATIONS = Map.groupBy(
+  [...SHORT_FORMS]
+    .flatMap(([short, forms]) =>
+      forms.map((form) => ({ short: short.toUpperCase(), words: form.split(' ') })),
+    )
+    .sort((a, b) => b.words.length - a.words.length),
+  ({ words }) => words[0],
+);
+
+/**
+ * Try one substitution at a time, then whole designations and contractions
+ * together. Offsets into the original spelling keep repeated words, stop words
+ * and marks beside the replacement, as in `Ochoco NF-Ochoco East`.
+ */
+export function* shortenedQueries(text: string): Generator<string> {
+  const tokens = Array.from(text.matchAll(/[\p{L}\p{M}\p{N}]+/gu), ({ 0: raw, index }) => ({
+    start: index,
+    end: index + raw.length,
+    word: wordOf(raw),
+  }));
+  const changes = tokens.flatMap(({ start, word }, i) => {
+    const candidates =
+      DESIGNATIONS.get(word) ??
+      (word.endsWith('s') ? DESIGNATIONS.get(word.slice(0, -1)) : undefined);
+    return (candidates ?? []).flatMap(({ words, short }) => {
+      const matches = words.every((word, j) => {
+        const typed = tokens[i + j]?.word;
+        return (
+          typed === word ||
+          (j === words.length - 1 && typed === `${word}s`) ||
+          (word === 'historic' && typed === 'historical') ||
+          (word === 'recreation' && typed === 'recreational')
+        );
+      });
+      const last = tokens[i + words.length - 1];
+      return matches && last
+        ? [{ start, end: last.end, short, contraction: words.length === 1 }]
+        : [];
+    });
+  });
+  if (!changes.length) return;
+  // Try each short form once even when a word repeats. Natl Rec Area is also a spelling of NRA.
+  const groups = Map.groupBy(changes, ({ short }) => short);
+  const trials = new Set<string>();
+  const trialsByForm = [
+    ...groups.values(),
+    changes,
+    changes.filter((change) => change.contraction),
+  ];
+  // MTN and MTNS both expand to mountain and either may sit beside another abbreviation.
+  if (groups.has('MTNS')) trialsByForm.push(changes.filter((change) => change.short !== 'MTN'));
+  for (const group of trialsByForm) {
+    let at = 0;
+    const result: string[] = [];
+    for (const { start, end, short } of group) {
+      if (start < at) continue;
+      result.push(text.slice(at, start), short);
+      at = end;
+    }
+    result.push(text.slice(at));
+    if (at) trials.add(result.join(''));
+  }
+  yield* trials;
+}
 
 /** An FTS5 string. Punctuation inside splits as it did in the index: `D'Alene` is `d alene`. */
 const phrase = (text: string) => `"${text.replaceAll('"', '""')}"`;
@@ -224,6 +292,11 @@ export function buildSearchQuery(text: string): SearchQuery | undefined {
     isGeneric: GENERIC_WORDS.has(word),
   }));
   return terms.length > 0
-    ? { terms, match: terms.map(({ match }) => match).join(' AND '), together: phraseOf(typed) }
+    ? {
+        text,
+        terms,
+        match: terms.map(({ match }) => match).join(' AND '),
+        together: phraseOf(typed),
+      }
     : undefined;
 }

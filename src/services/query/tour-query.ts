@@ -1,5 +1,5 @@
 /**
- * @fileoverview Finds ticketed tours by length, effort, walking distance, and
+ * @fileoverview Finds ticketed tours by duration, effort, tour distance, and
  * steps. Many tours leave a trait out, so a trait filter has three outcomes, and
  * the tours it can't judge are counted instead of passing or vanishing.
  * @module services/query/tour-query
@@ -9,7 +9,7 @@ import type { Directory } from '@/services/directory/directory-store.js';
 import type { ReadHandle } from '@/services/directory/read-only-handle.js';
 import type { FacilityKind, StateSource, TourEffort, TourRow } from '@/services/directory/types.js';
 import { type FacilityListRow, readFacilityRows } from './facility-fields.js';
-import { describeUnknownFacilities, labelFacility } from './facility-ids.js';
+import { describeSelectedIds, describeUnknownFacilities, labelFacility } from './facility-ids.js';
 import {
   addFilter,
   addListFilter,
@@ -67,7 +67,9 @@ export interface TourSearch extends Pick<PlaceInput, 'area_id' | 'near' | 'query
   offset: number;
   /** Empty for all of them. */
   sections: readonly TourSection[];
+  tourIds: readonly string[];
   tourType?: string | undefined;
+  unreadFacilityIds: readonly string[];
 }
 
 /** A tour. A text whose section wasn't asked for is absent. */
@@ -79,7 +81,7 @@ export interface TourResult {
   description?: string;
   directions?: string;
   distance_from_near_miles?: number;
-  /** Walking distance. */
+  /** Tour distance, including any recorded travel by boat or vehicle. */
   distance_miles?: number;
   duration_minutes?: number;
   effort?: TourEffort;
@@ -119,6 +121,9 @@ export function findTours(directory: Directory, search: TourSearch): TourPage {
   const { facilityIds, includeUnlisted, limit, maxSteps, offset, sections } = search;
   const { area_id, near, query, state } = search;
   const filters = placeFilters(handle, { area_id, near, query, state }, 'facility');
+  if (search.tourIds.length > 0) {
+    addListFilter(filters, 'tour_ids', 'tour.id', search.tourIds);
+  }
   if (facilityIds.length > 0) {
     addListFilter(filters, 'facility_ids', 'tour.facility_id', facilityIds);
   }
@@ -148,7 +153,7 @@ export function findTours(directory: Directory, search: TourSearch): TourPage {
     limit,
     noun: TOURS,
     offset,
-    pinned: 'facility_ids',
+    pinned: ['facility_ids', 'tour_ids'],
   });
   return {
     ...page,
@@ -156,6 +161,14 @@ export function findTours(directory: Directory, search: TourSearch): TourPage {
     tours: readTours(directory, page.records, sections),
     notices: [
       ...asked.notices,
+      ...describeSelectedIds(
+        directory,
+        'tour',
+        search.tourIds,
+        search.unreadFacilityIds,
+        open,
+        isJudged,
+      ),
       ...page.notices,
       ...(maxSteps === undefined ? [] : describeStepless(directory, page.shown, sections)),
       ...describeUnstated(traits, leftOut, TOURS),

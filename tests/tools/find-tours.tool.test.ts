@@ -147,7 +147,7 @@ describe('recreation_find_tours', () => {
       Minutes: '75',
       Effort: 'easy',
       'RIDB effort': 'Easy',
-      'Walk (miles)': '0.25',
+      'Tour distance (miles)': '0.25',
       Steps: '18',
       'Marked accessible': 'no',
     });
@@ -538,6 +538,39 @@ describe('recreation_find_tours', () => {
     });
   });
 
+  it('resolves a shared ID as a tour and intersects every filter before paging', async () => {
+    expect(await ids({ tour_ids: ['2'] })).toEqual(['2']);
+    const input: Input = {
+      tour_ids: [' 106 ', '97', '106', '', '99'],
+      near: AT_MAMMOTH_CAVE,
+      facility_ids: [MAMMOTH_CAVE],
+      state: 'KY',
+      query: 'cave',
+      tour_type: 'cave',
+      accessible: false,
+      max_distance_miles: 0.25,
+      max_minutes: 180,
+      max_steps: 18,
+      effort: ['easy'],
+      sections: ['accessibility'],
+      limit: 1,
+    };
+    const { data, text } = await find(input);
+    expect(data).toMatchObject({
+      total: 2,
+      next_offset: 1,
+      sorted_by: 'distance',
+      applied_filters: { tour_ids: ['106', '97', '99'] },
+      tours: [{ tour_id: '106', distance_miles: 0.25, distance_from_near_miles: 0 }],
+    });
+    expect(text).toContain('**Accessibility**');
+    expect(text).not.toContain('**Description**');
+    expect(data.notice).toContain('Filtered out tour IDs: 99.');
+    expect(await ids({ ...input, offset: 1 })).toEqual(['97']);
+    expect(await ids({ tour_ids: ['106', '10086911'], area_id: '2907' })).toEqual(['10086911']);
+    expect(await noticeOf({ ...input, offset: 2 })).toContain('Offset 2 is past the end');
+  });
+
   it('reports the filters as they ran', async () => {
     const { data, text } = await find({
       query: 'cave',
@@ -709,7 +742,7 @@ describe('recreation_find_tours', () => {
     ['an unknown effort', { effort: ['gentle'] }, 'effort'],
     ['a tour of 0 minutes', { max_minutes: 0 }, 'max_minutes'],
     ['a fraction of a step', { max_steps: 2.5 }, 'max_steps'],
-    ['a negative walk', { max_distance_miles: -1 }, 'max_distance_miles'],
+    ['a negative tour distance', { max_distance_miles: -1 }, 'max_distance_miles'],
     ['a limit of 0', { limit: 0 }, 'limit'],
     ['a negative offset', { offset: -1 }, 'offset'],
     ['a longitude off the globe', { near: { latitude: 0, longitude: 181 } }, 'longitude'],
@@ -787,6 +820,20 @@ describe('recreation_find_tours', () => {
       expect(data.notice).toContain('"Mammoth Cave Accessible Tour" records no step count; it is');
     });
 
+    it('distinguish hidden, filtered and unknown IDs beside an exact match', async () => {
+      publishPages(directory.mirrorDir, REAL_PAGES);
+      const input = { tour_ids: ['106', '97', '101', '29', 'gone'], facility_ids: [MAMMOTH_CAVE] };
+      const { data } = await find(input);
+      expect(data).toMatchObject({ tours: [{ tour_id: '106' }], hidden_unlisted: 1 });
+      expect(data.notice).toContain('Hidden tour IDs: 97.');
+      expect(data.notice).toContain('Filtered out tour IDs: 101.');
+      expect(data.notice).toContain('no tour with the ID 29 or gone.');
+      expect(data.notice).toContain(
+        'Pass an entry_id in entry_ids of recreation_find_permit_entries.',
+      );
+      expect(await sortedIds({ ...input, include_unlisted: true })).toEqual(['106', '97']);
+    });
+
     it('leave a hidden tour out of what isn’t recorded', async () => {
       // 101 and 142 have no length, and no page.
       const input: Input = { max_minutes: 75 };
@@ -845,6 +892,18 @@ describe('recreation_find_tours over made-up tours', () => {
     ]),
   });
 
+  it('filters a boat tour by its recorded mileage, including the boundary', async () => {
+    const input = { facility_ids: ['dock'], tour_type: 'boat' };
+    const { data, text } = await find({ ...input, max_distance_miles: 0.5 });
+    expect(factsOf(records(text)[0] ?? '')['Tour distance (miles)']).toBe('0.5');
+    expect(text).not.toContain('Walk (miles)');
+    expect(findToursTool.description).toContain('boat or vehicle');
+    expect(findToursTool.description).toContain('description and accessibility');
+    expect(data.tours).toMatchObject([{ tour_id: 'markup', distance_miles: 0.5 }]);
+    expect(data.left_out_unrecorded).toEqual({ max_distance_miles: 501 });
+    expect(await ids({ ...input, max_distance_miles: 0.49 })).toEqual([]);
+  });
+
   it('keep text that looks like Markdown on both surfaces', async () => {
     const { data, text } = await find({ query: 'loons' });
     expect(data.tours).toHaveLength(1);
@@ -865,12 +924,41 @@ describe('recreation_find_tours over made-up tours', () => {
     expect(text).toContain('**Description**\n\n> See **loons**.');
   });
 
+  it('keeps tours without a recorded trait distinct from tours over the limit', async () => {
+    const { data } = await find({ tour_ids: ['bare', 'markup'], max_distance_miles: 0 });
+    expect(data).toMatchObject({ total: 0, left_out_unrecorded: { max_distance_miles: 1 } });
+    expect(data.notice).toContain('Tour IDs missing a requested trait: bare.');
+    expect(data.notice).toContain('Filtered out tour IDs: markup.');
+    expect(data.notice).toContain('Without max_distance_miles, 2 match.');
+  });
+
   it('read a placeholder of 1 minute as no length', async () => {
     const { data } = await find({ facility_ids: ['dock'], query: 'bare', max_minutes: 60 });
     expect(data).toMatchObject({ tours: [], left_out_unrecorded: { max_minutes: 1 } });
     const [bare] = (await find({ facility_ids: ['dock'], query: 'bare' })).data.tours;
     expect(bare).toMatchObject({ tour_id: 'bare', type: 'Tour' });
     expect(bare).not.toHaveProperty('duration_minutes');
+  });
+
+  it('distinguishes a missing location from an ID the directory lacks', async () => {
+    const { data } = await find({ tour_ids: ['bare'], near: AT_MAMMOTH_CAVE });
+    expect(data.total).toBe(0);
+    expect(data.notice).toContain('Tour IDs without a location for near: bare.');
+  });
+
+  it('reads 500 distinct tour IDs and names the rest even past the last page', async () => {
+    const read = Array.from({ length: 500 }, (_, i) => `t${String(i).padStart(3, '0')}`);
+    expect((await find({ tour_ids: read })).data).not.toHaveProperty('unread_tour_ids');
+    const tour_ids = ['', ' t000 ', ...read, 't500', 'gone'];
+    for (const offset of [0, 500]) {
+      const { data, text } = await find({ tour_ids, offset, limit: 1 });
+      expect(data.total).toBe(500);
+      expect(data.applied_filters?.tour_ids).toEqual(read);
+      expect(data.unread_tour_ids).toEqual(['t500', 'gone']);
+      expect(data.notice).toContain('The first 500 of 502 tour_ids were read.');
+      expect(data.notice).not.toContain('no tour with the ID');
+      expect(text).toContain('**Unread tour IDs:** t500, gone');
+    }
   });
 
   it('come 500 at the cap in ID order, and above it with word that the limit was lowered', async () => {

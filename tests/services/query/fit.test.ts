@@ -552,7 +552,28 @@ describe('a tent', () => {
     expect(verdict({ ...site, list: { 'LARGE TENT OVER 9X12`': 8 } }, tent(20))).toBe('yes');
   });
 
-  it('is judged by size only where small tents alone are listed', () => {
+  it.each([
+    [6, 10],
+    [10, 6],
+  ])('checks both sides of a %i × %i ft pad', (tentPadLength, tentPadWidth) => {
+    const pad = { tentPadLength, tentPadWidth };
+    const small = { ...pad, list: { 'SMALL TENT': null } };
+    expect(verdict(small, tent(10))).toBe('yes');
+    expect(verdict(small, tent(12))).toBe('unknown');
+    expect(verdict(small, tent(13))).toBe('no');
+    expect(verdict({ ...pad, type: 'TENT ONLY NONELECTRIC' }, tent(10.1))).toBe('unknown');
+    expect(verdict({ ...pad, ...ROOMY }, tent())).toBe('yes');
+    expect(verdict({ ...pad, ...ROOMY }, trailer(30))).toBe('yes');
+    expect(verdict({ ...pad, list: { RV: 40 } }, tent(20))).toBe('no');
+    expect(judge(pad, tent(20)).basis).toBe('The site publishes no list of allowed equipment.');
+  });
+
+  it('leaves permission alone when only one side is stated', () => {
+    expect(verdict({ ...ROOMY, tentPadLength: 10 }, tent(18))).toBe('yes');
+    expect(verdict({ ...ROOMY, tentPadWidth: 10 }, tent(18))).toBe('yes');
+  });
+
+  it('enforces the size limit where small tents alone are listed', () => {
     const list = { RV: 40, 'SMALL TENT': null };
     expect(judge({ list }, tent())).toEqual({
       fit: 'unknown',

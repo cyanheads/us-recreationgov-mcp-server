@@ -445,6 +445,8 @@ function describeLack(name: string, criteria: SiteCriteria): string {
       return `recorded with ${joinNames(criteria.hookups)} hookups`;
     case 'min_people':
       return `recorded for ${plural(criteria.minPeople as number, 'person', 'people')} or more`;
+    case 'party_size':
+      return `recorded for a party of ${criteria.partySize}`;
     case 'site_types':
       return `of type ${joinNames(criteria.siteTypes, 'or')}`;
     case 'driveway_entry':

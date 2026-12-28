@@ -63,6 +63,7 @@ const campsiteSchema = z
     water: z.boolean().optional().describe('Water hookup. Absent when not stated.'),
     sewer: z.boolean().optional().describe('Sewer hookup. Absent when not stated.'),
     max_people: z.number().optional().describe('Most people allowed.'),
+    required_min_people: z.number().optional().describe('Fewest people the site requires.'),
     max_vehicles: z.number().optional().describe('Most vehicles allowed. 0 is a published value.'),
     driveway_ft: z.number().optional().describe('Driveway length in feet.'),
     driveway_entry: z
@@ -354,6 +355,7 @@ function siteLines(site: z.output<typeof campsiteSchema>): string[] {
       ['Water', site.water],
       ['Sewer', site.sewer],
       ['Most people', site.max_people],
+      ['Fewest people required', site.required_min_people],
       ['Most vehicles', site.max_vehicles],
       ['Shade', site.shade],
       ['Proximity to water', site.water_proximity],

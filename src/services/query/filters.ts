@@ -135,17 +135,20 @@ export function resolveAgency(handle: ReadHandle, text: string): string {
   throw validationError(`No agency is named "${text}".${close}`, { reason: 'unknown_agency' });
 }
 
+/** RIDB files some labels both as one word and as two, under different IDs. */
+export const activityKey = (text: string) => fold(text).replaceAll(' ', '');
+
 /** @throws {McpError} `unknown_activity`. */
-export function resolveActivity(
-  handle: ReadHandle,
-  text: string,
-): Pick<ActivityRow, 'id' | 'name'> {
+export function resolveActivity(handle: ReadHandle, text: string): { ids: string[]; name: string } {
   const activities = handle
     .prepare<Pick<ActivityRow, 'id' | 'name'>>('SELECT id, name FROM activity ORDER BY name')
     .all();
-  const target = fold(text);
-  const match = activities.find(({ id, name }) => id === text || fold(name) === target);
-  if (match) return match;
+  const exact = activities.find(({ id }) => id === text);
+  if (exact) return { ids: [exact.id], name: exact.name };
+  const target = activityKey(text);
+  const matches = activities.filter(({ name }) => activityKey(name) === target);
+  const first = matches[0];
+  if (first) return { ids: matches.map(({ id }) => id), name: first.name };
   const close = suggest(
     text,
     activities.map(({ id, name }) => ({ label: `${quoteName(name)} (${id})`, spellings: [name] })),
@@ -174,18 +177,21 @@ export interface PlaceFilters {
   sql: SqlFilter[];
 }
 
+const ENTITIES_BY_ACTIVITY_SQL =
+  'SELECT entity_id FROM entity_activity WHERE activity_id IN (SELECT value FROM json_each(?))';
+
 /** Conditions on a facility, or on the facility a tour or permit entry belongs to. */
 const FACILITY_SQL = {
   state: 'facility.id IN (SELECT facility_id FROM facility_state WHERE state = ?)',
   agency: 'facility.agency = ?',
   area_id: 'facility.id IN (SELECT facility_id FROM facility_area WHERE area_id = ?)',
-  activity: 'facility.id IN (SELECT entity_id FROM entity_activity WHERE activity_id = ?)',
+  activity: `facility.id IN (${ENTITIES_BY_ACTIVITY_SQL})`,
 };
 const AREA_SQL = {
   state: 'area.id IN (SELECT area_id FROM area_state WHERE state = ?)',
   agency: 'area.agency = ?',
   area_id: 'area.id = ?',
-  activity: 'area.id IN (SELECT entity_id FROM entity_activity WHERE activity_id = ?)',
+  activity: `area.id IN (${ENTITIES_BY_ACTIVITY_SQL})`,
 };
 
 /** Adds one condition with one bound value. */
@@ -215,12 +221,14 @@ export function addListFilter(
  * A short form that is a state's code as well: `Las Vegas NM` also finds national
  * monuments, wherever they are, and nothing in the rows says why.
  */
-const describeStateCodes = (search: SearchQuery): string[] =>
+export const describeStateCodes = (search: SearchQuery, source: 'query' | 'suggestion'): string[] =>
   [...shortFormsIn(search)].flatMap(([word, written]) => {
     const state = STATES.find(({ code }) => code === parseState(word));
-    return state
-      ? `${state.code} in the query is read as "${written}" too. For ${state.name}, leave it out of the query and pass state: ${state.code}.`
-      : [];
+    if (!state) return [];
+    if (source === 'suggestion') {
+      return `${state.code} can also mean ${state.name}. Check whether the record refers to the state or to "${written}".`;
+    }
+    return `${state.code} in the query is read as "${written}" too. For ${state.name}, leave it out of the query and pass state: ${state.code}.`;
   });
 
 /**
@@ -249,7 +257,7 @@ export function placeFilters(
     else filters.notices.push('The query holds no letters or digits, so it was left out.');
   }
   if (filters.search && input.state === undefined) {
-    filters.notices.push(...describeStateCodes(filters.search));
+    filters.notices.push(...describeStateCodes(filters.search, 'query'));
   }
   if (input.near) filters.applied.near = { ...input.near };
   if (input.state !== undefined) add('state', resolveState(input.state));
@@ -263,8 +271,9 @@ export function placeFilters(
     }
   }
   if (input.activity !== undefined) {
-    const { id, name } = resolveActivity(handle, input.activity);
-    add('activity', id, name);
+    const { ids, name } = resolveActivity(handle, input.activity);
+    add('activity', JSON.stringify(ids), name);
+    if (ids.length > 1) filters.applied.activity_ids = ids;
   }
   return filters;
 }

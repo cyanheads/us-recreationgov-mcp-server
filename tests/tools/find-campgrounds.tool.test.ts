@@ -42,6 +42,26 @@ const TRAILER_30 = { type: 'trailer', length_ft: 30 } as const;
 describe('recreation_find_campgrounds', () => {
   const directory = useDirectory();
 
+  it('counts only confirmed sites for a party, and keeps unknown tent fits separate', async () => {
+    const query = 'needles';
+    const input = {
+      query,
+      party_size: 11,
+      min_people: 30,
+      rig: { type: 'tent' as const, length_ft: 18 },
+    };
+    expect((await find(input)).data.total).toBe(0);
+    const { data } = await find({ ...input, include_unknown_fit: true });
+    expect(data.applied_filters).toMatchObject({ party_size: 11, min_people: 30 });
+    expect(data.campgrounds).toMatchObject([
+      { facility_id: '10060971', matching_sites: 0, unknown_fit_sites: 1 },
+    ]);
+    expect(await matches({ query, party_size: 11 })).toEqual({ '10060971': 3 });
+    const tooSmall = await find({ query, party_size: 10 });
+    expect(tooSmall.data.total).toBe(0);
+    expect(tooSmall.data.notice).toContain('recorded for a party of 10');
+  });
+
   it('lists every campground but the day-use one, by name in any case', async () => {
     const { data } = await find();
     expect(data.campgrounds.map(({ name, site_count }) => [name, site_count])).toEqual([
@@ -339,6 +359,7 @@ describe('recreation_find_campgrounds', () => {
     it.each<[count: string, input: Input, sentence: string | undefined]>([
       ['none', { query: 'pigr', min_people: 6 }, undefined],
       ['one', { query: 'long meadow', min_people: 6 }, '1 site by min_people'],
+      ['one', { query: 'long meadow', party_size: 6 }, '1 site by party_size'],
       ['many', { min_people: 6 }, '4 sites by min_people'],
       ['many, pets', { pets_allowed: true }, '8 sites by pets_allowed'],
       // The 10 matches and the sites that say they have no water leave 37 that don't say.

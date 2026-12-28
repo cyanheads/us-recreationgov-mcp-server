@@ -48,14 +48,17 @@ const ATTRIBUTE_FILTERS: ReadonlyMap<string, readonly string[]> = new Map([
   ['Driveway Length', ['rig']],
   ['Electricity Hookup', ['hookups', 'min_amps']],
   ['Full Hookup', ['hookups', 'min_amps']],
-  ['Max Num of People', ['min_people']],
+  ['Max Num of People', ['min_people', 'party_size']],
   ['Max Num of Vehicles', ['rig']],
   ['Max Vehicle Length', ['rig']],
+  ['Min Num of People', ['party_size']],
   ['Pets Allowed', ['pets_allowed']],
   ['Proximity to Water', ['water_proximity']],
   ['Sewer Hookup', ['hookups']],
   ['Site Access', ['rig']],
   ['Site Length', ['rig']],
+  ['Tent Pad Length', ['rig']],
+  ['Tent Pad Width', ['rig']],
   ['Water Hookup', ['hookups']],
 ]);
 
@@ -111,7 +114,9 @@ export const listReferenceTool = tool('recreation_list_reference', {
       TOPICS,
       'What to list. attributes lists what RIDB records about campsites and says which site filter reads each; one without a filter is read with include: ["attributes"] on recreation_find_campsites. coverage reports the data dates, counts, gaps, and build progress, and answers during the first build.',
     ),
-    filter: optionalText('Only entries whose name holds every one of these words.'),
+    filter: optionalText(
+      'Match every word in any order against names, IDs or aliases. Activity names ignore case, punctuation and spacing.',
+    ),
     get limit() {
       return limitSchema(100);
     },
@@ -207,7 +212,7 @@ export const listReferenceTool = tool('recreation_list_reference', {
     }
     // Without a letter or digit there is no word to look for, so the filter counts as unset.
     const hasWords = filter !== undefined && /[\p{L}\p{N}]/u.test(filter);
-    const matches = hasWords ? filterEntries(all, filter) : all;
+    const matches = hasWords ? filterEntries(all, filter, topic) : all;
     const { page: entries, nextOffset } = slicePage(matches, offset, limit);
     enrichDirectory(ctx, dates, [
       ...(filter !== undefined && !hasWords

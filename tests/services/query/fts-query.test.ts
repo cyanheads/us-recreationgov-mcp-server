@@ -5,7 +5,7 @@
  */
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { buildSearchQuery } from '@/services/query/fts-query.js';
+import { buildSearchQuery, shortenedQueries } from '@/services/query/fts-query.js';
 import { type LoadedFixture, loadFixture } from '../../fixtures/export-fixture.js';
 import { growthOf } from '../directory/regex-steps.js';
 
@@ -76,6 +76,7 @@ describe('buildSearchQuery', () => {
     expect(matchOf(short)).toBe(group);
     // Written as people write it: in capitals, with a period.
     expect(matchOf(`${short.toUpperCase()}.`)).toBe(group);
+    if (long.includes(' ')) expect([...shortenedQueries(long)]).toContain(short.toUpperCase());
     if (!long.includes(' ')) expect(matchOf(long)).toBe(group);
   });
 
@@ -123,6 +124,7 @@ describe('buildSearchQuery', () => {
     // With a mark after every letter it may be published that way as well.
     const dotted = `${[...short.toUpperCase()].join('.')}.`;
     expect(matchOf(dotted)).toBe(`(${forms} OR "${dotted}")`);
+    for (const name of long) expect([...shortenedQueries(name)]).toContain(short.toUpperCase());
   });
 
   it('reads a short form with an apostrophe, and one beside a hyphen or a slash', () => {
@@ -173,6 +175,7 @@ describe('buildSearchQuery', () => {
 
   it('keeps each term as the caller wrote it, for the notice', () => {
     expect(buildSearchQuery('Mt. Whitney')).toEqual({
+      text: 'Mt. Whitney',
       match: '("mt" OR "mount") AND "Whitney"',
       terms: [
         { text: 'Mt.', match: '("mt" OR "mount")', isGeneric: false },
@@ -184,6 +187,36 @@ describe('buildSearchQuery', () => {
   it.each(['', '   ', '"*( ^ -', NUL, '&&'])('has no query for %j', (text) => {
     expect(buildSearchQuery(text)).toBeUndefined();
   });
+});
+
+describe('shortenedQueries', () => {
+  it.each([
+    ['Mountains-Desert Peaks', 'MTNS-Desert Peaks'],
+    ['Little Point/Big Point', 'Little PT/Big PT'],
+    ['Roan National Park & Preserve', 'Roan NPP'],
+    ['Tall National Recreational Trail', 'Tall NRT'],
+    ['Dove National Historical Park', 'Dove NHP'],
+    ['Great National Forests', 'Great NF'],
+    ['Cedar National Recreation Area', 'Cedar NATL REC Area'],
+    ['West Wild and Scenic River', 'West WSR'],
+    ['West Wild & Scenic River', 'West WSR'],
+    ['East Mountain National Park', 'East MTN NP'],
+    ['East Mountains National Park', 'East MTNS NP'],
+  ])('tries %s as %s', (text, short) => {
+    expect([...shortenedQueries(text)]).toContain(short);
+  });
+
+  it('leaves unrelated words and punctuation alone', () => {
+    expect([...shortenedQueries('international checkpoints mountainside !!!')]).toEqual([]);
+  });
+
+  it.each(['9', 'National National ', '  \r\n', '§1 x', 'Mountain National Recreation Area '])(
+    'scans a repeated %j in linear work',
+    async (unit) => {
+      const scan = (n: number) => [...shortenedQueries(`${unit.repeat(n)}\ny`)];
+      expect(await growthOf(scan)).toBeLessThan(2.5);
+    },
+  );
 });
 
 describe('the cost of a query twice as long', () => {

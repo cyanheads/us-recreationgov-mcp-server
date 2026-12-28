@@ -9,7 +9,7 @@ import type { Directory } from '@/services/directory/directory-store.js';
 import type { FacilityKind, PermitEntryRow, SqlBoolean } from '@/services/directory/types.js';
 import { getHistory } from '@/services/history/booking-history.js';
 import { type FacilityListRow, readFacilityRows } from './facility-fields.js';
-import { describeUnknownFacilities, labelFacility } from './facility-ids.js';
+import { describeSelectedIds, describeUnknownFacilities, labelFacility } from './facility-ids.js';
 import { addListFilter, type Finder, type PlaceInput, placeFilters } from './filters.js';
 import { type FinderPage, readFinderPage } from './finder-page.js';
 import { facilityPage } from './page-url.js';
@@ -40,6 +40,7 @@ export const PERMIT_ENTRY_SECTIONS = [
 export type PermitEntrySection = (typeof PERMIT_ENTRY_SECTIONS)[number];
 
 export interface PermitEntrySearch extends Pick<PlaceInput, 'query' | 'state'> {
+  entryIds: readonly string[];
   /** Empty for every permit. */
   facilityIds: readonly string[];
   includeUnlisted: boolean;
@@ -47,6 +48,7 @@ export interface PermitEntrySearch extends Pick<PlaceInput, 'query' | 'state'> {
   offset: number;
   /** Empty for all of them. */
   sections: readonly PermitEntrySection[];
+  unreadFacilityIds: readonly string[];
 }
 
 /** An entry. A text whose section wasn't asked for is absent. */
@@ -90,6 +92,9 @@ export function findPermitEntries(
 ): FinderPage & { entries: PermitEntryResult[]; facilities: PermitFacility[] } {
   const { facilityIds, includeUnlisted, limit, offset, query, state } = search;
   const filters = placeFilters(directory.handle, { query, state }, 'facility');
+  if (search.entryIds.length > 0) {
+    addListFilter(filters, 'entry_ids', 'permit_entry.id', search.entryIds);
+  }
   if (facilityIds.length > 0) {
     addListFilter(filters, 'facility_ids', 'permit_entry.facility_id', facilityIds);
   }
@@ -102,7 +107,7 @@ export function findPermitEntries(
     limit,
     noun: ENTRIES,
     offset,
-    pinned: 'facility_ids',
+    pinned: ['facility_ids', 'entry_ids'],
   });
   return {
     ...page,
@@ -118,6 +123,13 @@ export function findPermitEntries(
         facilities.filter(({ found }) => !found).map(({ facility_id: id }) => id),
       ),
       ...describeEmptyPermits(directory, facilities),
+      ...describeSelectedIds(
+        directory,
+        'permit_entry',
+        search.entryIds,
+        search.unreadFacilityIds,
+        page.candidates,
+      ),
       ...page.notices,
     ],
   };

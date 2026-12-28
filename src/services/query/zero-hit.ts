@@ -96,9 +96,21 @@ function describeTerms(search: QuerySearch, noun: Noun): string[] {
   const respelled = respellQuery(search, (term) => matches.get(term) === 0);
   const scopeNote =
     terms.length > checked.length ? ` (the first ${checked.length} of ${terms.length} words)` : '';
+  const scope = {
+    area: 'Word counts ignore filters.',
+    facility:
+      noun.one === 'campground'
+        ? 'Word counts cover the whole directory, including unlisted campgrounds and all site usages, regardless of filters.'
+        : 'Word counts cover the whole directory, including unlisted records, regardless of filters.',
+    permit_entry:
+      'Word counts cover the whole directory, including entries of unlisted facilities, regardless of filters.',
+    tour: 'Word counts cover the whole directory, including unlisted tours, regardless of filters.',
+  }[finder.table];
   return [
     `Alone, ${joinNames(counts)}${scopeNote}.`,
     ...(respelled ? [describeRespelling(respelled, noun)] : []),
+    ...(respelled?.notices ?? []),
+    scope,
   ];
 }
 
@@ -124,11 +136,10 @@ export interface ZeroHitContext {
   names?: readonly string[];
   noun: Noun;
   /**
-   * The filter that names records or their facilities by ID. The caller knows
-   * what they asked about, so dropping it is suggested only when nothing else
-   * helps, `query` included, and never when it is the only filter.
+   * ID filters, in the order to offer dropping them. Keep the caller's most
+   * specific IDs until nothing else helps. Never drop the only filter.
    */
-  pinned?: string | undefined;
+  pinned?: readonly string[] | undefined;
   rerun: Rerun;
   /** A sentence on what was in reach, after "No campground matched." */
   scope?: string;
@@ -142,20 +153,21 @@ export function describeZeroHit({
   misses,
   names = filterNames(filters),
   noun,
-  pinned,
+  pinned = [],
   rerun,
   scope,
 }: ZeroHitContext): string[] {
   const { near, search: query } = filters;
   // `near` is never offered: the nearest record and its distance say more.
   // The words and the IDs go last: without them, most of what comes back is something else.
-  const named = ['query', pinned];
-  const remedy =
-    bestRemedy(misses, names, (name) => name !== 'near' && !named.includes(name)) ??
-    (names.length > 1
-      ? (bestRemedy(misses, names, (name) => name === 'query') ??
-        bestRemedy(misses, names, (name) => name === pinned))
-      : undefined);
+  const named = ['query', ...pinned];
+  let remedy = bestRemedy(misses, names, (name) => name !== 'near' && !named.includes(name));
+  if (names.length > 1) {
+    for (const filter of named) {
+      if (remedy) break;
+      remedy = bestRemedy(misses, names, (name) => name === filter);
+    }
+  }
   const nearBit = names.indexOf('near');
   const nearest = near
     ? misses

@@ -93,14 +93,17 @@ describe('recreation_list_reference', () => {
         'Driveway Entry': 'Read by the driveway_entry filter.',
         'Driveway Length': 'Read by the rig filter.',
         'Electricity Hookup': 'Read by the hookups and min_amps filters.',
-        'Max Num of People': 'Read by the min_people filter.',
+        'Max Num of People': 'Read by the min_people and party_size filters.',
         'Max Num of Vehicles': 'Read by the rig filter.',
         'Max Vehicle Length': 'Read by the rig filter.',
+        'Min Num of People': 'Read by the party_size filter.',
         'Pets Allowed': 'Read by the pets_allowed filter.',
         'Proximity to Water': 'Read by the water_proximity filter.',
         'Sewer Hookup': 'Read by the hookups filter.',
         'Site Access': 'Read by the rig filter.',
         'Site Length': 'Read by the rig filter.',
+        'Tent Pad Length': 'Read by the rig filter.',
+        'Tent Pad Width': 'Read by the rig filter.',
         'Water Hookup': 'Read by the hookups filter.',
       });
       // Each names an input both campground tools have.
@@ -202,6 +205,32 @@ describe('recreation_list_reference', () => {
       expect(await values('activities', { filter: 'skiing' })).toHaveLength(6);
     });
 
+    it.each([
+      ['stargazing', ['100015', '100083']],
+      ['STAR-GAZING', ['100015', '100083']],
+      ['scubadiving', ['100038', '100104']],
+      ['E-Biking Class 1', ['100092']],
+      ['E-biking 1', ['100092']],
+      ['2 EBiking', ['100093']],
+      ['Fat Tire Biking 1', ['100095', '100108']],
+      ['class 2 e-biking', ['100093']],
+      ['EBiking, Class 3', ['100094']],
+      ['100093', ['100093']],
+      ['100093 biking', ['100093']],
+      ['scuba 104', ['100104']],
+      ['10010 scuba', ['100104']],
+      ['scuba 4', ['100104']],
+      ['scuba 100', ['100038', '100104']],
+      ['biking 10009', ['100092', '100093', '100094', '100095']],
+      ['biking class 4', []],
+      ['0 E-Biking Class 1', ['100092']],
+      ['E-Biking Class 2 3', ['100093']],
+      ['E-Biking 2 Class', ['100093']],
+      ['class 10009', ['100092', '100093', '100094']],
+    ] as const)('matches activity labels and IDs separately for %s', async (filter, expected) => {
+      expect(await values('activities', { filter })).toEqual(expected);
+    });
+
     it('looks in values, names, and other spellings', async () => {
       expect(await values('agencies', { filter: 'usbr' })).toEqual(['BOR']);
       expect(await values('agencies', { filter: 'reclamation' })).toEqual(['BOR']);
@@ -217,7 +246,6 @@ describe('recreation_list_reference', () => {
       expect(await values('activities', { filter: 'cabins/overnight' })).toEqual(['30']);
     });
 
-    // The activity filter of the finders reads `&` as `and`; this one drops it.
     it('finds a name written with "and" for its "&", as the activity filter does', async () => {
       const spelled = 'historic and cultural site';
       const { data } = await call(findCampgroundsTool, { activity: spelled });

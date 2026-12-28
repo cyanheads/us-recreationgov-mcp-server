@@ -16,7 +16,7 @@ import {
   SITE_TYPES,
   type SiteType,
 } from '@/services/directory/types.js';
-import { AGENCY_ALIASES, fold } from './filters.js';
+import { AGENCY_ALIASES, activityKey, fold } from './filters.js';
 import { joinNames } from './phrasing.js';
 
 export interface ReferenceEntry {
@@ -146,8 +146,28 @@ export function readStoredTopic(handle: ReadHandle, topic: StoredTopic): Referen
 }
 
 /** The entries whose value, label, or aliases hold every word. */
-export function filterEntries(entries: readonly ReferenceEntry[], text: string): ReferenceEntry[] {
+export function filterEntries(
+  entries: readonly ReferenceEntry[],
+  text: string,
+  topic: StaticTopic | StoredTopic,
+): ReferenceEntry[] {
   const words = fold(text).split(' ');
+  if (topic === 'activities') {
+    // Prefer the digit after "class", but allow reordered words like "2 e-biking class".
+    const classAt = words.findIndex((word) => word.endsWith('class'));
+    const eBiking = words.includes('ebiking') || (words.includes('e') && words.includes('biking'));
+    const classNumber =
+      classAt >= 0 || eBiking
+        ? [words[classAt + 1], ...words].find((word) => word && /^\d$/.test(word))
+        : undefined;
+    return entries.filter(({ label, value }) => {
+      const name = activityKey(label ?? '');
+      // Only the class number has to occur in the label. Other words can be partial IDs.
+      return words.every(
+        (word) => name.includes(word) || (word !== classNumber && value.includes(word)),
+      );
+    });
+  }
   return entries.filter(({ aliases = [], label = '', value }) => {
     const names = fold([value, label, ...aliases].join(' '));
     return words.every((word) => names.includes(word));

@@ -79,6 +79,55 @@ describe('recreation_find_campsites', () => {
   const directory = useDirectory();
 
   describe('one site', () => {
+    const group = { campsite_ids: ['10060972'] };
+
+    it('checks only capacity for min_people and allows a tent exactly the length of its pad', async () => {
+      const { data } = await find({
+        ...group,
+        min_people: 6,
+        rig: { type: 'tent', length_ft: 15 },
+        include: ['attributes'],
+      });
+      expect(data.campsites).toMatchObject([
+        {
+          fit: 'yes',
+          attributes: {
+            'Min Num of People': '11',
+            'Tent Pad Length': '15',
+            'Tent Pad Width': '15',
+          },
+        },
+      ]);
+    });
+
+    it('leaves a tent longer than the published pad unconfirmed', async () => {
+      const { data } = await find({ ...group, rig: { type: 'tent', length_ft: 18 } });
+      expect(data.campsites).toMatchObject([
+        { fit: 'unknown', fit_basis: expect.stringContaining('15 × 15 ft') },
+      ]);
+      expect(data.campsites[0]).not.toHaveProperty('equipment_limit_ft');
+      expect(data.per_facility).toMatchObject([{ matching: 0, unknown_fit: 1 }]);
+    });
+
+    it('checks both occupancy inputs before paging and explains named exclusions', async () => {
+      const input = { facility_ids: [NEEDLES], party_size: 11, min_people: 25 };
+      const { data } = await find({ ...input, limit: 1 });
+      expect(data).toMatchObject({
+        applied_filters: { party_size: 11, min_people: 25 },
+        total: 2,
+        next_offset: 1,
+        campsites: [{ required_min_people: 11 }],
+      });
+      expect((await find({ ...input, offset: 2 })).data.campsites).toEqual([]);
+      expect((await find({ ...group, party_size: 50, limit: 500 })).data.total).toBe(1);
+      for (const party_size of [10, 51]) {
+        expect(await noticeOf({ ...group, party_size })).toContain('10060972 by party_size');
+      }
+      expect(await noticeOf({ campsite_ids: ['10207637'], party_size: 1 })).toContain(
+        '10207637 by party_size (not stated)',
+      );
+    });
+
     it('carries every published value under its own label', async () => {
       const { row, facts } = await siteOf(
         {
@@ -104,6 +153,7 @@ describe('recreation_find_campsites', () => {
         electric: true,
         water: false,
         max_people: 8,
+        required_min_people: 1,
         driveway_ft: 61,
         driveway_entry: 'back_in',
         driveway_surface: 'paved',
@@ -146,6 +196,7 @@ describe('recreation_find_campsites', () => {
         Amps: '50',
         Water: 'no',
         'Most people': '8',
+        'Fewest people required': '1',
         Shade: 'yes',
         'Pets allowed': 'yes',
         'Marked accessible': 'no',
@@ -568,7 +619,7 @@ describe('recreation_find_campsites', () => {
       });
       expect(data.campsites.map(({ campsite_id }) => campsite_id)).toEqual([C_02]);
       expect(data.notice).toBe(
-        'The directory has no public campsite with the ID nope, 10207638, 10207636, 106, or 250848. 10207636 is a facility_id. 106 is a tour_id (facility 234640). 250848 is a facility_id. Pass a facility_id in facility_ids.',
+        'The directory has no public campsite with the ID nope, 10207638, 10207636, 106, or 250848. 10207636 is a facility_id. 106 is a tour_id (facility 234640). 250848 is a facility_id. Pass a facility_id in facility_ids. Pass a tour_id in tour_ids of recreation_find_tours.',
       );
       const none = (await find({ campsite_ids: ['nope'], rig: TRAILER_30 })).data;
       expect(none).toMatchObject({ campsites: [], per_facility: [], total: 0 });
@@ -1055,6 +1106,7 @@ describe('recreation_find_campsites', () => {
     it.each<[count: string, input: Input, sentence: string | undefined]>([
       ['none', { facility_ids: [PINEGROVE], min_people: 8 }, undefined],
       ['one', { facility_ids: [LONG_MEADOW], min_people: 1 }, '1 site by min_people'],
+      ['one', { facility_ids: [LONG_MEADOW], party_size: 1 }, '1 site by party_size'],
       ['many', { facility_ids: [LOOK_ROCK], min_people: 6 }, '3 sites by min_people'],
       ['many, pets', { facility_ids: [LOOK_ROCK], pets_allowed: true }, '7 sites by pets_allowed'],
       // A site that says it has no water is a no; four don't say.

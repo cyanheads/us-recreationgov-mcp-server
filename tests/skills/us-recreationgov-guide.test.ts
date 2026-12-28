@@ -78,10 +78,17 @@ const FIELDS: Record<string, { input?: string[]; output?: string[] }> = {
   campsite_ids: { input: [CAMPSITES] },
   area_id: { output: [AREAS, CAMPGROUNDS, FACILITIES], input: [CAMPGROUNDS, FACILITIES, TOURS] },
   tour_id: { output: [TOURS] },
+  tour_ids: { input: [TOURS] },
   entry_id: { output: [ENTRIES] },
+  entry_ids: { input: [ENTRIES] },
   booking_url: { output: [CAMPGROUNDS, CAMPSITES, FACILITIES, ENTRIES, TOURS, HISTORY] },
   fit_basis: { output: [CAMPSITES] },
   driveway_ft: { output: [CAMPSITES] },
+  min_people: { input: [CAMPGROUNDS, CAMPSITES] },
+  party_size: { input: [CAMPGROUNDS, CAMPSITES] },
+  required_min_people: { output: [CAMPSITES] },
+  first_applied: { output: [HISTORY] },
+  last_applied: { output: [HISTORY] },
   hidden_unlisted: { output: [CAMPGROUNDS, FACILITIES, ENTRIES, TOURS] },
   steps: { output: [TOURS] },
   accessibility_text: { output: [TOURS] },
@@ -202,11 +209,15 @@ describe('its table of identifiers', () => {
     expect([takersOf('campsite_id'), takersOf('campsite_ids')]).toEqual([[], [CAMPSITES]]);
   });
 
-  it('sends the other two nowhere, and no tool takes one', () => {
-    for (const id of ['tour_id', 'entry_id']) {
-      expect(rows.get(id)?.to).toMatch(/^nothing further;/);
-      expect([id, takersOf(id), takersOf(`${id}s`)]).toEqual([id, [], []]);
-    }
+  it.each([
+    ['tour_id', TOURS],
+    ['entry_id', ENTRIES],
+  ] as const)('sends %s to its own finder and keeps history under the facility', (id, finder) => {
+    const { to } = rows.get(id) ?? {};
+    expect(to).toContain(`\`${id}s\``);
+    expect(toolsIn(to)).toEqual([finder]);
+    expect(to).toContain('`facility_id` for booking history');
+    expect([takersOf(id), takersOf(`${id}s`)]).toEqual([[], [finder]]);
   });
 
   it('sends facility_id to the tools that take a list of them', () => {

@@ -38,9 +38,12 @@ export interface SiteSpec {
   maximum?: number;
   people?: number;
   pets?: boolean;
+  requiredMinPeople?: number;
   sewer?: boolean;
   /** Site Length. */
   siteLength?: number;
+  tentPadLength?: number;
+  tentPadWidth?: number;
   /** RIDB's own type string; `STANDARD NONELECTRIC` by default. */
   type?: string;
   vehicles?: number;
@@ -101,12 +104,15 @@ export function siteColumns(sites: readonly SiteSpec[]): SiteColumns {
     listKind: Uint8Array.from(sites, listKind),
     maxAmps: Uint8Array.from(sites, ({ maxAmps }) => maxAmps ?? 0),
     maxPeople: Int32Array.from(sites, ({ people }) => people ?? 0),
+    requiredMinPeople: Int32Array.from(sites, ({ requiredMinPeople }) => requiredMinPeople ?? 0),
     maxVehicleFt: lengths(({ maximum }) => maximum),
     maxVehicles: Int32Array.from(sites, ({ vehicles }) => vehicles ?? -1),
     pets: Int8Array.from(sites, ({ pets }) => triState(pets)),
     rowid: Int32Array.from(sites, (_, index) => index + 1),
     sewer: Int8Array.from(sites, ({ sewer }) => triState(sewer)),
     siteFt: lengths(({ siteLength }) => siteLength),
+    tentPadLengthFt: lengths(({ tentPadLength }) => tentPadLength),
+    tentPadWidthFt: lengths(({ tentPadWidth }) => tentPadWidth),
     siteType: Uint8Array.from(types, ({ type }) => SITE_TYPES.indexOf(type)),
     usage: Uint8Array.from(sites, ({ day }) => Number(day ?? false)),
     water: Int8Array.from(sites, ({ water }) => triState(water)),

@@ -18,6 +18,14 @@ const ENTRY = fileURLToPath(new URL('../../src/index.ts', import.meta.url));
 const SKILL_URI = 'skill://us-recreationgov-guide/SKILL.md';
 const SKILL_FILE = new URL('../../skills/us-recreationgov-guide/SKILL.md', import.meta.url);
 
+interface ListedTool {
+  description: string;
+  name: string;
+  outputSchema: {
+    properties: Record<string, { items?: { properties: object } }>;
+  };
+}
+
 interface Response {
   error?: { code: number; message: string };
   id: number;
@@ -80,7 +88,7 @@ afterAll(async () => {
 describe('what the server offers', () => {
   it('is these nine tools', async () => {
     const { result } = await send('tools/list');
-    const tools = result.tools as { description: string; name: string }[];
+    const tools: ListedTool[] = result.tools;
     expect(tools.map(({ name }) => name).sort()).toEqual([
       'recreation_find_areas',
       'recreation_find_campgrounds',
@@ -94,6 +102,24 @@ describe('what the server offers', () => {
     ]);
     for (const { description } of tools) expect(description.length).toBeGreaterThan(40);
     expect(result).not.toHaveProperty('nextCursor');
+  });
+
+  it('offers a distance from near only on finders that take a point', async () => {
+    const { result } = await send('tools/list');
+    const tools: ListedTool[] = result.tools;
+    const fields = (tool: string, rows: string) =>
+      tools.find(({ name }) => name === tool)?.outputSchema.properties[rows]?.items?.properties;
+    const details = fields('recreation_get_facilities', 'facilities');
+    for (const field of ['latitude', 'longitude', 'coordinates_source']) {
+      expect(details).toHaveProperty(field);
+    }
+    expect(details).not.toHaveProperty('distance_miles');
+    for (const rows of ['areas', 'facilities', 'campgrounds']) {
+      expect(fields(`recreation_find_${rows}`, rows)).toHaveProperty('distance_miles');
+    }
+    const tours = fields('recreation_find_tours', 'tours');
+    expect(tours).toHaveProperty('distance_miles');
+    expect(tours).toHaveProperty('distance_from_near_miles');
   });
 
   it('is one resource, the published skill, as it is on disk', async () => {

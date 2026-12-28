@@ -15,11 +15,18 @@ import {
   SEARCH_INDEXES,
   type SearchTable,
 } from '@/services/directory/schema.js';
-import { type Candidate, countSearchMatches, type Finder, sortOut } from './filters.js';
+import {
+  type Candidate,
+  countSearchMatches,
+  describeStateCodes,
+  type Finder,
+  sortOut,
+} from './filters.js';
 import {
   buildSearchQuery,
   type SearchQuery,
   type SearchTerm,
+  shortenedQueries,
   tellingTerms,
   within,
 } from './fts-query.js';
@@ -167,6 +174,8 @@ export interface MissRespelling extends Respelling {
    * usage.
    */
   counted: 'filtered' | 'left out' | 'shown';
+  /** A suggested short form may be a state code in the matching record. */
+  notices?: string[];
 }
 
 /** Some neighbouring terms of a query, written another way. */
@@ -259,7 +268,7 @@ function rejoinQuery({ directory, finder, query, rerun }: QuerySearch): MissResp
 
 /**
  * Another spelling for a query that matched nothing: with words run together or
- * split, or with each unmatched word put right. Undefined when no form of it
+ * split, abbreviated, or with each unmatched word put right. Undefined when no form of it
  * matches, or when an unmatched word has no near spelling.
  */
 export function respellQuery(
@@ -268,7 +277,21 @@ export function respellQuery(
 ): MissRespelling | undefined {
   const { directory, finder, query, rerun } = search;
   const rejoined = rejoinQuery(search);
-  if (rejoined || !query.terms.some(isUnmatched)) return rejoined;
+  if (rejoined) return rejoined;
+  for (const text of shortenedQueries(query.text)) {
+    const shorter = buildSearchQuery(text);
+    if (!shorter || !countSearchMatches(directory.handle, finder, shorter.match)) continue;
+    const { shown } = sortOut(rerun(shorter));
+    if (shown.length) {
+      return {
+        count: shown.length,
+        counted: 'shown',
+        text,
+        notices: describeStateCodes(shorter, 'suggestion'),
+      };
+    }
+  }
+  if (!query.terms.some(isUnmatched)) return undefined;
 
   const vocabulary = vocabularyOf(directory, finder);
   const texts = query.terms.map((term) =>

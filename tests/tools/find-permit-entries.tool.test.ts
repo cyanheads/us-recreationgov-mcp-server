@@ -207,6 +207,45 @@ describe('recreation_find_permit_entries', () => {
     });
   });
 
+  it('takes entry IDs alone and keeps matches on other pages out of the notice', async () => {
+    expect(await ids({ entry_ids: ['2'] })).toEqual(['2']);
+    const input = { entry_ids: [' 23 ', '29', '', '23', '106', 'gone'], limit: 1 };
+    for (const [offset, expected] of [
+      [0, ['29']],
+      [1, ['23']],
+      [2, []],
+    ] as const) {
+      const { data } = await find({ ...input, offset });
+      expect(data).toMatchObject({
+        total: 2,
+        per_facility: [],
+        applied_filters: { entry_ids: ['23', '29', '106', 'gone'] },
+      });
+      expect(data.entries.map(({ entry_id }) => entry_id)).toEqual(expected);
+      expect(data.notice).toContain('no entry with the ID 106 or gone.');
+      expect(data.notice).toContain('Pass a tour_id in tour_ids of recreation_find_tours.');
+      expect(data.notice).not.toContain('Filtered out');
+      if (offset === 2) expect(data.notice).toContain('Offset 2 is past the end');
+    }
+  });
+
+  it('intersects entry IDs with the permit, state and search before selecting texts', async () => {
+    const { data, text } = await find({
+      entry_ids: ['1', '2', '29'],
+      facility_ids: [BOUNDARY_WATERS],
+      query: 'paddle',
+      state: 'MN',
+      sections: ['basics'],
+    });
+    expect(data.entries).toMatchObject([{ entry_id: '1' }]);
+    expect(text).not.toContain('**Description**');
+    expect(data.notice).toContain('Filtered out entry IDs: 2 and 29.');
+    expect(data.per_facility).toMatchObject([{ entries_published: 3 }]);
+    expect(await noticeOf({ entry_ids: ['1'], facility_ids: [ADVANCED_LOTTERY] })).toContain(
+      'Without facility_ids, 1 matches.',
+    );
+  });
+
   it('answers per ID, in the order asked, a lottery beside one without entries', async () => {
     const { data, text } = await find({
       facility_ids: [DAILY_LOTTERY, 'nope', ADVANCED_LOTTERY, LOOK_ROCK, ` ${DAILY_LOTTERY} `],
@@ -335,11 +374,11 @@ describe('recreation_find_permit_entries', () => {
   });
 
   it.each<[what: string, input: Input, message: string]>([
-    ['nothing', {}, 'None of facility_ids, query, and state was given.'],
+    ['nothing', {}, 'None of facility_ids, entry_ids, query, and state was given.'],
     [
       'only blanks',
-      { facility_ids: ['', ' '], query: ' ', state: '' },
-      'None of facility_ids, query, and state was given.',
+      { facility_ids: ['', ' '], entry_ids: [' '], query: ' ', state: '' },
+      'None of facility_ids, entry_ids, query, and state was given.',
     ],
     ['only paging', { limit: 5, include_unlisted: true }, 'None of facility_ids'],
     ['a query of punctuation', { query: '***' }, 'The query holds no letters or digits'],
@@ -349,7 +388,13 @@ describe('recreation_find_permit_entries', () => {
     expect(failure.data).toMatchObject({ reason: 'scope_missing', recovery: { hint: recovery } });
     expect(failure.message).toContain(message);
     expect(failure.text).toContain(recovery);
-    for (const scope of [{ facility_ids: ['233396'] }, { query: 'trout' }, { state: 'MN' }]) {
+    expect(recovery).toContain('entry_ids');
+    for (const scope of [
+      { facility_ids: ['233396'] },
+      { entry_ids: ['2'] },
+      { query: 'trout' },
+      { state: 'MN' },
+    ]) {
       expect((await find({ ...input, ...scope })).data.total).toBeGreaterThan(0);
     }
   });
@@ -416,6 +461,21 @@ describe('recreation_find_permit_entries', () => {
       expect(data.applied_filters).toMatchObject({ include_unlisted: true });
     });
 
+    it('name a hidden entry by ID and return its requested texts on retry', async () => {
+      publishPages(directory.mirrorDir, REAL_PAGES);
+      const input = { entry_ids: ['166'], facility_ids: [OLD_WHITNEY] };
+      const { data } = await find(input);
+      expect(data).toMatchObject({
+        entries: [],
+        hidden_unlisted: 1,
+        per_facility: [{ entries_published: 3 }],
+      });
+      expect(data.notice).toContain('Hidden entry IDs: 166.');
+      const retry = await find({ ...input, include_unlisted: true, sections: ['parking'] });
+      expect(retry.data.entries).toMatchObject([{ entry_id: '166', parking: expect.any(String) }]);
+      expect(retry.text).not.toContain('**Description**');
+    });
+
     it('take the page away from a permit without entries, and keep its history', async () => {
       publishPages(directory.mirrorDir, { ...REAL_PAGES, '/permit/sitemap1.xml.gz': [] });
       const { data } = await find({ facility_ids: [DAILY_LOTTERY] });
@@ -480,6 +540,31 @@ describe('recreation_find_permit_entries over made-up permits', () => {
     expect(text).toContain(String.raw`### North \| \*Fork\* \\ \[x\](https://example.org) \<b>`);
     expect(text).toContain(String.raw`**Type:** Launch \| \*A\*`);
     expect(text).toContain('**District:** Line one\\\nLine two');
+  });
+
+  it('accounts for both limits without calling an unread entry or permit unknown', async () => {
+    const read = Array.from({ length: 500 }, (_, i) => `e${String(i).padStart(3, '0')}`);
+    const facility_ids = [...Array.from({ length: 10 }, (_, i) => `x${i}`), 'river'];
+    const waiting = await find({ entry_ids: ['e000'], facility_ids });
+    expect(waiting.data.notice).toContain(
+      'Retry these entry IDs with their unread facilities: e000 (facility river).',
+    );
+    const entry_ids = [' e000 ', '', ...read, 'markup'];
+    const { data, text } = await find({
+      entry_ids,
+      facility_ids: ['river'],
+      include_unlisted: true,
+      limit: 1,
+    });
+    expect(data.total).toBe(500);
+    expect(data.per_facility[0]?.entries_published).toBe(501);
+    expect(data.applied_filters?.entry_ids).toEqual(read);
+    expect(data.unread_entry_ids).toEqual(['markup']);
+    expect(data.notice).toContain('The first 500 of 501 entry_ids were read.');
+    expect(text).toContain('**Unread entry IDs:** markup');
+    expect(await ids({ entry_ids: data.unread_entry_ids, include_unlisted: true })).toEqual([
+      'markup',
+    ]);
   });
 
   it('returns 500 at the cap in ID order, and above it says the limit was lowered', async () => {

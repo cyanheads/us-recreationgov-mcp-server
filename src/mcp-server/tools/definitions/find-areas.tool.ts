@@ -26,6 +26,7 @@ import {
   choiceList,
   contactOutput,
   idList,
+  lastUpdatedSchema,
   linksOutput,
   nearSchema,
   optionalText,
@@ -63,6 +64,7 @@ const areaSchema = z
       .string()
       .optional()
       .describe('With include description: longest stay allowed, as published.'),
+    last_updated: lastUpdatedSchema,
     description: z
       .string()
       .optional()
@@ -102,7 +104,7 @@ export const findAreasTool = tool('recreation_find_areas', {
     activity: activitySchema,
     include: choiceList(
       AREA_SECTIONS,
-      'Extra detail for each area. description adds directions and fees; contact adds addresses.',
+      'Extra detail for each area. description adds directions, fees, stay limit and the record date (last_updated). contact adds addresses.',
     ),
     get limit() {
       return limitSchema();
@@ -238,5 +240,6 @@ const areaLines = (area: z.output<typeof areaSchema>): string[] => [
     ['Listed', area.listed],
     ['Page', pageLink(area.page_url)],
     ['Stay limit', area.stay_limit],
+    ['Last updated', area.last_updated],
   ),
 ];

@@ -36,7 +36,7 @@ export const findFacilitiesTool = tool('recreation_find_facilities', {
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   input: z.object({
     query: optionalText(
-      'Words from the name, keywords, area, city, kind, description, or the names of its tours and permit entries. Every word must appear.',
+      'Words from the name, keywords, area, city, kind, description, tour or permit entry names, or permit zones. Every word must appear.',
     ),
     kinds: choiceList(
       FACILITY_KINDS,

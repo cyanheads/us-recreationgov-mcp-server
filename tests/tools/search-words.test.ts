@@ -190,6 +190,11 @@ useDirectory({
     campground('long-1', `Mulga Lara ${LONG_NAME}`),
     campground('long-2', `Mulga Lara ${LONG_NAME}x`),
     campground('short', 'Yallara NRA Flat', UTAH),
+    campground('ochoco', 'Ochoco NF-Ochoco East', UTAH),
+    campground('saddle', 'Saddle (NM)'),
+    campground('combined', 'Orchid Mtn NRA'),
+    campground('crescent', 'Crescent Rec Site'),
+    campground('station', 'Crescent Station', says('Crescent Recreation Site')),
     facility('desk', 'Yallara Desk', 'Ticket Facility'),
     facility('yallara', 'Yallara Wild', 'Permit'),
   ]),
@@ -216,15 +221,21 @@ useDirectory({
     { ...tour('kaluta', 'desk', 'Kalutawood Walk', 'Hike'), TourDuration: '45' },
     { ...tour('kaluta-long', 'desk', 'Kalutawood Trek', 'Hike'), TourDuration: '240' },
     tour('kaluta-unstated', 'desk', 'Kalutawood Stroll', 'Hike'),
+    tour('ochoco', 'desk', 'Ochoco NF-Ochoco East', 'Hike'),
+    tour('saddle', 'desk', 'Saddle (NM)', 'Hike'),
   ]),
   PermitEntrances: appendRows([
     entry('gap', 'permit', 'Numbat Gap', 'Trailhead'),
     entry('bilby', 'permit', 'Bilbywood Gap', 'Trailhead'),
     entry('bilby-text', 'permit', 'Quiet Gap', 'Trailhead', 'A bilby lives in the wood.'),
     entry('kaluta', 'yallara', 'Kalutawood Gap', 'Trailhead'),
+    entry('ochoco', 'yallara', 'Ochoco NF-Ochoco East', 'Trailhead'),
+    entry('saddle', 'yallara', 'Saddle (NM)', 'Trailhead'),
   ]),
   RecAreas: appendRows([
     { RecAreaID: 'kaluta', RecAreaName: 'Kalutawood Refuge', Enabled: 'true' },
+    { RecAreaID: 'ochoco', RecAreaName: 'Ochoco NF-Ochoco East', Enabled: 'true' },
+    { RecAreaID: 'saddle', RecAreaName: 'Saddle (NM)', Enabled: 'true' },
     { RecAreaID: 'bilby', RecAreaName: 'Bilbywood Refuge', Enabled: 'true' },
     {
       RecAreaID: 'bilby-text',
@@ -288,7 +299,7 @@ describe('the word for a kind', () => {
 
   it('finds tours by type and by what their desk sells', async () => {
     const tours = async (query: string) =>
-      (await call(findToursTool, { query, facility_ids: [] })).data.tours
+      (await call(findToursTool, { query, facility_ids: [], tour_ids: [] })).data.tours
         .map((row) => row.tour_id)
         .sort();
     expect(await tours('numbat tour')).toEqual([
@@ -307,9 +318,9 @@ describe('the word for a kind', () => {
 
   it('finds permit entries by the word permit and by type', async () => {
     const entries = async (query: string) =>
-      (await call(findPermitEntriesTool, { query, facility_ids: [] })).data.entries.map(
-        (row) => row.entry_id,
-      );
+      (
+        await call(findPermitEntriesTool, { query, facility_ids: [], entry_ids: [] })
+      ).data.entries.map((row) => row.entry_id);
     expect(await entries('gap permit numbat trailhead')).toEqual(['gap', 'bilby', 'bilby-text']);
   });
 
@@ -451,19 +462,15 @@ describe('a name no match has', () => {
   const noticeOf = async (input: Parameters<typeof findCampgroundsTool.input.parse>[0] & object) =>
     (await call(findCampgroundsTool, input)).data.notice ?? '';
 
-  it.each([
+  it.each<[name: string, tool: AnyToolDefinition, input: object, noun: string, count: number]>([
     ['find_campgrounds', findCampgroundsTool, {}, 'campground', 2],
     // Two campgrounds and the desk and the permit with a tour and an entry of the name.
     ['find_facilities', findFacilitiesTool, {}, 'record', 4],
     ['find_tours', findToursTool, { facility_ids: [] }, 'tour', 1],
     ['find_permit_entries', findPermitEntriesTool, { facility_ids: [] }, 'entry', 1],
     ['find_areas', findAreasTool, { area_ids: [] }, 'area', 1],
-  ] as const)('is offered in another spelling by %s', async (_name, tool, input, noun, count) => {
-    const run = (query: string) =>
-      call(
-        tool as typeof findToursTool,
-        { ...input, query } as { facility_ids: string[]; query: string },
-      );
+  ])('is offered in another spelling by %s', async (_name, tool, input, noun, count) => {
+    const run = (query: string) => call(tool, { ...input, query });
     const { data, text } = await run('bilby wood');
     const hint = `No ${noun} is named "bilby wood"; spelled "bilbywood", the query matches ${count}.`;
     expect(data.notice).toContain(hint);
@@ -543,6 +550,68 @@ describe('a name no match has', () => {
 });
 
 describe('a name typed another way that matches nothing', () => {
+  it('keeps a successful full spelling even when the short form finds another place', async () => {
+    const { data } = await call(findCampgroundsTool, { query: 'Crescent Recreation Site' });
+    expect(data.campgrounds.map((row) => row.facility_id)).toEqual(['station']);
+    expect(data.notice ?? '').not.toContain('Rec Site');
+  });
+
+  it.each<[tool: AnyToolDefinition, filters: object, noun: string]>([
+    [findCampgroundsTool, { state: 'UT' }, 'campground'],
+    [findFacilitiesTool, { kinds: ['campground'] }, 'record'],
+    [findToursTool, { facility_ids: ['desk'] }, 'tour'],
+    [findPermitEntriesTool, { facility_ids: ['yallara'] }, 'entry'],
+    [findAreasTool, {}, 'area'],
+  ])('offers the short form with the same filters on $name', async (tool, filters, noun) => {
+    const run = (query: string) => call(tool, { ...filters, query });
+    const { data, text } = await run('Ochoco National Forest-Ochoco East');
+    const short = 'Ochoco NF-Ochoco East';
+    const hint = `Spelled "${short}", the query matches 1 ${noun}.`;
+    expect(data.total).toBe(0);
+    expect(data.notice).toContain(hint);
+    expect(plain(text)).toContain(hint);
+    expect((await run(short)).data.total).toBe(1);
+  });
+
+  it('combines a contraction with a designation and skips a filtered-out spelling', async () => {
+    expect((await offered({ query: 'Orchid Mountain National Recreation Area' }))?.ids).toEqual([
+      'combined',
+    ]);
+    expect(
+      await offered({ query: 'Ochoco National Forest-Ochoco East', state: 'OH' }),
+    ).toBeUndefined();
+  });
+
+  it.each([
+    findAreasTool,
+    findFacilitiesTool,
+    findCampgroundsTool,
+    findToursTool,
+    findPermitEntriesTool,
+  ])(
+    'warns when a suggested designation can also name a state on $name',
+    async (tool: AnyToolDefinition) => {
+      const { data, text } = await call(tool, { query: 'Saddle (National Monument)' });
+      expect(data.total).toBe(0);
+      expect(data.notice).toContain('Saddle (NM)');
+      expect(data.notice).toContain('NM can also mean New Mexico');
+      expect(plain(text)).toContain('NM can also mean New Mexico');
+      const other = await call(tool, { query: 'Ochoco National Forest-Ochoco East' });
+      expect(other.data.notice).not.toContain('New Mexico');
+    },
+  );
+
+  it.each<[tool: AnyToolDefinition, scope: string]>([
+    [findCampgroundsTool, 'including unlisted campgrounds and all site usages'],
+    [findFacilitiesTool, 'including unlisted records'],
+    [findToursTool, 'including unlisted tours'],
+    [findPermitEntriesTool, 'including entries of unlisted facilities'],
+    [findAreasTool, 'Word counts ignore filters.'],
+  ])('explains the scope of individual words on $name', async (tool, scope) => {
+    const { data, text } = await call(tool, { query: 'Ochoco zzqx' });
+    expect(data.notice).toContain(scope);
+    expect(plain(text)).toContain(scope);
+  });
   type CampgroundInput = z.input<typeof findCampgroundsTool.input> & { query: string };
   /** The spelling a call offers, checked against the same call with it. */
   async function offered(input: CampgroundInput) {
@@ -689,7 +758,7 @@ describe('a name typed another way that matches nothing', () => {
       expect(data.notice).not.toContain('Spelled');
     }
     // One that exists is a filter like any other.
-    const { data } = await call(findToursTool, { ...input, facility_ids: ['desk'] });
+    const { data } = await call(findToursTool, { ...input, facility_ids: ['desk'], tour_ids: [] });
     expect(data.notice).toContain('Spelled "kalutawood", the query matches 3 tours.');
   });
 

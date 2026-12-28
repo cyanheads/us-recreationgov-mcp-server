@@ -107,6 +107,7 @@ export interface CampsiteResult {
   overhead_clearance_ft?: number;
   pets_allowed?: boolean;
   raw_type: string;
+  required_min_people?: number;
   sewer?: boolean;
   shade?: Shade;
   site_type: SiteType;
@@ -383,6 +384,7 @@ function readSites(
         water: asBoolean(site.water),
         sewer: asBoolean(site.sewer),
         max_people: site.max_people,
+        required_min_people: site.required_min_people,
         max_vehicles: site.max_vehicles,
         driveway_ft: site.d_ft,
         driveway_entry: site.entry,

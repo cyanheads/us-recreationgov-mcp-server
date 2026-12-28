@@ -22,6 +22,7 @@ import {
 } from '@/mcp-server/tools/definitions/_shared-schemas.js';
 import { findCampgroundsTool } from '@/mcp-server/tools/definitions/find-campgrounds.tool.js';
 import { findCampsitesTool } from '@/mcp-server/tools/definitions/find-campsites.tool.js';
+import { findPermitEntriesTool } from '@/mcp-server/tools/definitions/find-permit-entries.tool.js';
 import { findToursTool } from '@/mcp-server/tools/definitions/find-tours.tool.js';
 import { allToolDefinitions } from '@/mcp-server/tools/definitions/index.js';
 import { listReferenceTool } from '@/mcp-server/tools/definitions/list-reference.tool.js';
@@ -170,9 +171,9 @@ describe('site filters', () => {
     for (const min_amps of [0, 25, 100]) expect(accepts(site, { min_amps })).toBe(false);
   });
 
-  it('takes whole numbers of people from 1', () => {
-    for (const min_people of [1, 200]) expect(accepts(site, { min_people })).toBe(true);
-    for (const min_people of [0, -1, 2.5]) expect(accepts(site, { min_people })).toBe(false);
+  it.each(['min_people', 'party_size'])('takes whole numbers from 1 for %s', (key) => {
+    for (const value of [1, 200]) expect(accepts(site, { [key]: value })).toBe(true);
+    for (const value of [0, -1, 2.5]) expect(accepts(site, { [key]: value })).toBe(false);
   });
 
   it('takes a rig of a known type with lengths above 0', () => {
@@ -258,6 +259,7 @@ describe('through a tool', () => {
       rig: { type: '', length_ft: '', combined_length_ft: '' },
       min_amps: '',
       min_people: '',
+      party_size: ' ',
       accessible: '',
       pets_allowed: '',
       reservable: '',
@@ -310,6 +312,7 @@ describe('through a tool', () => {
       rig: { type: 'fifth wheel', length_ft: '38' },
       min_amps: '15',
       min_people: '4',
+      party_size: '03',
       pets_allowed: 'true',
       include_unknown_fit: 'false',
       limit: '5',
@@ -320,6 +323,7 @@ describe('through a tool', () => {
       rig: { type: 'fifth_wheel', length_ft: 38 },
       min_amps: 15,
       min_people: 4,
+      party_size: 3,
       pets_allowed: true,
     });
     expect(data.applied_filters).not.toHaveProperty('include_unknown_fit');
@@ -330,6 +334,7 @@ describe('through a tool', () => {
     const flag = 'Must be true or false.';
     for (const [tool, input, advice] of [
       [findCampgroundsTool, { min_people: 'four' }, `min_people: ${whole}`],
+      [findCampgroundsTool, { party_size: '2.5' }, `party_size: ${whole}`],
       [findCampgroundsTool, { limit: '2.5' }, `limit: ${whole}`],
       [findCampgroundsTool, { offset: true }, `offset: ${whole}`],
       [findCampgroundsTool, { accessible: 'yes' }, `accessible: ${flag}`],
@@ -348,6 +353,7 @@ describe('through a tool', () => {
       [findCampgroundsTool, { limit: '-3' }, 'limit: Too small: expected number to be >=1'],
       [findCampgroundsTool, { offset: -1 }, 'offset: Too small: expected number to be >=0'],
       [findCampgroundsTool, { min_people: 0 }, 'min_people: Too small: expected number to be >=1'],
+      [findCampgroundsTool, { party_size: 0 }, 'party_size: Too small: expected number to be >=1'],
       [
         findToursTool,
         { max_distance_miles: -1 },
@@ -454,6 +460,7 @@ describe('what a client is told', () => {
     expect(properties.limit).not.toHaveProperty('maximum');
     expect(properties.offset).toMatchObject({ type: 'integer', minimum: 0, default: 0 });
     expect(properties.min_people).toMatchObject({ type: 'integer', minimum: 1 });
+    expect(properties.party_size).toMatchObject({ type: 'integer', minimum: 1 });
     expect(published(listReferenceTool.input).properties.limit).toMatchObject({ default: 100 });
   });
 
@@ -475,8 +482,8 @@ describe('what a client is told', () => {
       recreation_find_campsites: [64, 64, 200],
       recreation_find_facilities: [200, 200, 200, 64, 200],
       recreation_get_facilities: [64],
-      recreation_find_permit_entries: [64, 200, 200],
-      recreation_find_tours: [200, 200, 64, 64, 200],
+      recreation_find_permit_entries: [64, 64, 200, 200],
+      recreation_find_tours: [200, 200, 64, 64, 64, 200],
       recreation_find_areas: [200, 64, 200, 200, 200],
       recreation_get_booking_history: [64],
       recreation_list_reference: [200],
@@ -497,6 +504,8 @@ describe('text that is too long', () => {
     [findCampsitesTool, { facility_ids: ['10207636'], loop: LONG }],
     [findCampsitesTool, { facility_ids: [LONG] }],
     [findCampsitesTool, { campsite_ids: [LONG] }],
+    [findPermitEntriesTool, { entry_ids: [LONG] }],
+    [findToursTool, { tour_ids: [LONG] }],
     [listReferenceTool, { topic: 'attributes', filter: LONG }],
   ])('is refused before anything is searched, and not sent back: %o', async (tool, input) => {
     const { data, text } = await fail(tool, input);

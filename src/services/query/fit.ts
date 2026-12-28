@@ -56,6 +56,8 @@ export type FitColumns = Pick<
   | 'maxVehicles'
   | 'siteFt'
   | 'siteType'
+  | 'tentPadLengthFt'
+  | 'tentPadWidthFt'
 >;
 
 /** Each way the rule can end, with the verdict it means. */
@@ -83,6 +85,7 @@ const VERDICTS = {
   small_tent_within: 'yes',
   tent_listed: 'yes',
   tent_only_site: 'yes',
+  tent_pad_exceeded: 'unknown',
   within_equipment_limit: 'yes',
   within_maximum: 'yes',
 } as const satisfies Record<string, Fit>;
@@ -290,8 +293,18 @@ export function evaluateFit(sites: FitColumns, index: number, rig: Rig): FitReas
   return hasLimit ? 'within_equipment_limit' : 'within_maximum';
 }
 
-/** A tent's `MaxLength` is ignored: it repeats the maximum vehicle length, so it isn't a tent size. */
 function evaluateTent(sites: FitColumns, index: number, lengthFt: number | undefined): FitReason {
+  const permission = tentPermission(sites, index, lengthFt);
+  if (lengthFt === undefined || fitOf(permission) !== 'yes') return permission;
+  // Either missing dimension leaves the pad inconclusive. There may also be room off the pad.
+  return lengthFt > (sites.tentPadLengthFt[index] as number) &&
+    lengthFt > (sites.tentPadWidthFt[index] as number)
+    ? 'tent_pad_exceeded'
+    : permission;
+}
+
+/** A tent's `MaxLength` is ignored: it repeats the maximum vehicle length, so it isn't a tent size. */
+function tentPermission(sites: FitColumns, index: number, lengthFt: number | undefined): FitReason {
   if (isOfType(sites, index, NO_TENT_TYPES)) return 'site_type_excludes';
   if (sites.listKind[index] === NO_LIST) {
     return isOfType(sites, index, TENT_ONLY_TYPES) ? 'tent_only_site' : 'no_equipment_list';
@@ -359,6 +372,8 @@ export function describeFit(
       return 'The site is for tents only.';
     case 'tent_listed':
       return 'The site lists tents.';
+    case 'tent_pad_exceeded':
+      return `The ${length} is longer than either side of the ${sites.tentPadLengthFt[index]} × ${sites.tentPadWidthFt[index]} ft tent pad.`;
     case 'small_tent_length_unknown':
       return `The site lists only small tents, up to about ${SMALL_TENT_FT} ft.`;
     case 'small_tent_within':

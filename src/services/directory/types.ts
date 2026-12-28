@@ -216,6 +216,7 @@ export type CampsiteRow = Record<EquipmentColumn, number | null> & {
   name: string;
   pets: SqlBoolean | null;
   raw_type: string;
+  required_min_people: number | null;
   rowid: number;
   /** Site Length. */
   s_ft: number | null;
@@ -223,6 +224,8 @@ export type CampsiteRow = Record<EquipmentColumn, number | null> & {
   shade: Shade | null;
   site_type: SiteType;
   surface: DrivewaySurface | null;
+  tent_pad_length_ft: number | null;
+  tent_pad_width_ft: number | null;
   usage: SiteUsage;
   /** Max Vehicle Length. */
   v_ft: number | null;
@@ -376,6 +379,8 @@ export interface SiteColumns {
   readonly maxVehicles: Int32Array;
   /** 1 yes, 0 no, -1 not stated. */
   readonly pets: Int8Array;
+  /** 0 when the site states no positive minimum. */
+  readonly requiredMinPeople: Int32Array;
   /** `campsite.rowid`. */
   readonly rowid: Int32Array;
   /** 1 yes, 0 no, -1 not stated. */
@@ -384,6 +389,8 @@ export interface SiteColumns {
   readonly siteFt: Float64Array;
   /** Index into `SITE_TYPES`. */
   readonly siteType: Uint8Array;
+  readonly tentPadLengthFt: Float64Array;
+  readonly tentPadWidthFt: Float64Array;
   /** 0 overnight, 1 day. */
   readonly usage: Uint8Array;
   /** 1 yes, 0 no, -1 not stated. */

@@ -3,7 +3,7 @@
  * named below others, because it counts a long description against a record. So
  * these come first, in turn:
  *
- * 1. more of the words in the record's name, its place's name, and its kind together;
+ * 1. more of the words in the record's name, its place's name, permit zones and kind together;
  * 2. more of the words in its own name;
  * 3. a name that holds the words side by side, as typed;
  * 4. of names that hold any, the one with the fewest words, so that a
@@ -42,15 +42,19 @@ export function relevanceOf(search: SearchTable, table: string, query: SearchQue
   const asksForCampground = query.terms.some(({ isGeneric }) => isGeneric);
   const saysCampground = `${name} LIKE '%campground%'`;
   const nameWords = `LENGTH(${name}) - LENGTH(REPLACE(${name}, ' ', '')) - (${saysCampground})`;
+  const rankEntries = search === 'entry_fts';
+  const scores = (index: SearchTable) =>
+    `SELECT rowid AS doc, ${rankSql(index)} AS rank FROM ${index} WHERE ${index} MATCH ?`;
   return {
     joins: `
-  JOIN (SELECT rowid AS doc, ${rankSql(search)} AS rank
-    FROM ${search} WHERE ${search} MATCH ?) AS hit ON hit.doc = ${table}.rowid
+  JOIN (${scores(search)}) AS hit ON hit.doc = ${table}.rowid
+  ${rankEntries ? `LEFT JOIN (${scores('entry_rank_fts')}) AS by_text ON by_text.doc = hit.doc` : ''}
   ${joinCounts('placed', search, table)}
   ${joinCounts('named', search, table)}
   ${together ? `LEFT JOIN (SELECT rowid AS doc FROM ${search} WHERE ${search} MATCH ?) AS together ON together.doc = ${table}.rowid` : ''}`,
     params: [
       query.match,
+      ...(rankEntries ? [query.match] : []),
       eachWithin(SEARCH_INDEXES[search].identityColumns),
       eachWithin(['name']),
       ...(together ? [within(['name'], together)] : []),
@@ -59,6 +63,6 @@ export function relevanceOf(search: SearchTable, table: string, query: SearchQue
       ${together ? '(together.doc IS NOT NULL) DESC,' : ''}
       CASE WHEN named.words > 0 THEN ${nameWords} END,
       ${asksForCampground ? `CASE WHEN named.words > 0 THEN ${saysCampground} END DESC,` : ''}
-      hit.rank, ${table}.id`,
+      ${rankEntries ? 'COALESCE(by_text.rank, hit.rank)' : 'hit.rank'}, ${table}.id`,
   };
 }

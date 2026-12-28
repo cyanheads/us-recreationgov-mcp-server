@@ -64,10 +64,13 @@ const SCALARS: Record<ScalarName, ColumnSpec> = {
   maxVehicleFt: { array: Float64Array, value: (row) => orNaN(row.v_ft) },
   maxVehicles: { array: Int32Array, value: (row) => row.max_vehicles ?? -1 },
   pets: { array: Int8Array, value: (row) => triState(row.pets) },
+  requiredMinPeople: { array: Int32Array, value: (row) => row.required_min_people ?? 0 },
   rowid: { array: Int32Array, value: (row) => row.rowid },
   sewer: { array: Int8Array, value: (row) => triState(row.sewer) },
   siteFt: { array: Float64Array, value: (row) => orNaN(row.s_ft) },
   siteType: { array: Uint8Array, value: (row) => SITE_TYPES.indexOf(row.site_type) },
+  tentPadLengthFt: { array: Float64Array, value: (row) => orNaN(row.tent_pad_length_ft) },
+  tentPadWidthFt: { array: Float64Array, value: (row) => orNaN(row.tent_pad_width_ft) },
   usage: { array: Uint8Array, value: (row) => (row.usage === 'day' ? 1 : 0) },
   water: { array: Int8Array, value: (row) => triState(row.water) },
   waterProximity: {
@@ -92,6 +95,7 @@ const SOURCE_SQL = `
   SELECT campsite.rowid, facility.rowid AS facility_rowid, campsite.site_type, campsite.also_types,
     campsite.usage, campsite.electric, campsite.max_amps, campsite.water, campsite.sewer,
     campsite.max_people, campsite.max_vehicles, campsite.v_ft, campsite.d_ft, campsite.s_ft,
+    campsite.required_min_people, campsite.tent_pad_length_ft, campsite.tent_pad_width_ft,
     campsite.entry, campsite.water_proximity, campsite.accessible_basis, campsite.pets,
     campsite.access_ok, campsite.list_kind,
     ${EQUIPMENT.map(({ column }) => `campsite.${column}`).join(', ')}

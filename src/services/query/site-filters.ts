@@ -33,6 +33,7 @@ export interface SiteCriteria {
   hookups: readonly Hookup[];
   minAmps?: number | undefined;
   minPeople?: number | undefined;
+  partySize?: number | undefined;
   petsAllowed?: boolean | undefined;
   rig?: Rig | undefined;
   /** Any one is enough. */
@@ -78,7 +79,7 @@ export class SiteFilters {
     this.#usage = criteria.usage === 'any' ? undefined : criteria.usage === 'day' ? 1 : 0;
     this.applied.usage = criteria.usage;
     this.#addHookups(criteria.hookups);
-    this.#addMinimums(criteria);
+    this.#addLimits(criteria);
     this.#addTypes(criteria.siteTypes);
     this.#addPlacement(criteria);
     this.#addFlags(criteria);
@@ -175,8 +176,8 @@ export class SiteFilters {
     });
   }
 
-  #addMinimums({ minAmps, minPeople }: SiteCriteria): void {
-    const { electric, maxAmps, maxPeople } = this.#sites;
+  #addLimits({ minAmps, minPeople, partySize }: SiteCriteria): void {
+    const { electric, maxAmps, maxPeople, requiredMinPeople } = this.#sites;
     if (minAmps !== undefined) {
       this.#add('min_amps', minAmps, {
         passes: (index) => (maxAmps[index] as number) >= minAmps,
@@ -187,6 +188,14 @@ export class SiteFilters {
       this.#add('min_people', minPeople, {
         passes: (index) => (maxPeople[index] as number) >= minPeople,
         isStated: (index) => maxPeople[index] !== 0,
+      });
+    }
+    if (partySize !== undefined) {
+      const tooSmall = (index: number) => partySize < (requiredMinPeople[index] as number);
+      this.#add('party_size', partySize, {
+        passes: (index) => !tooSmall(index) && partySize <= (maxPeople[index] as number),
+        // A stated minimum can rule the party out even when the maximum is missing.
+        isStated: (index) => maxPeople[index] !== 0 || tooSmall(index),
       });
     }
   }

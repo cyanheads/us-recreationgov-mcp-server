@@ -59,7 +59,7 @@ const CENTRE_POINT_NOTICE =
 
 /** The fields each section adds. */
 const SECTION_FIELDS = {
-  description: ['description', 'directions'],
+  description: ['description', 'directions', 'last_updated'],
   contact: ['addresses', 'email', 'phone'],
   activities: ['activities'],
   links: ['links'],
@@ -135,6 +135,22 @@ describe('recreation_find_areas', () => {
   });
 
   describe('sections', () => {
+    it('dates each agency record separately from the directory', async () => {
+      const { data, text } = await find({
+        area_ids: [MOAB, PICTURED_ROCKS],
+        include: ['description', 'activities'],
+      });
+      expect(data.data_as_of).toBe('2026-12-21');
+      expect(data.areas.map((area) => [area.area_id, area.last_updated])).toEqual([
+        [MOAB, '2026-02-25'],
+        [PICTURED_ROCKS, '2026-03-27'],
+      ]);
+      expect(records(text).map((row) => factsOf(row)['Last updated'])).toEqual([
+        '2026-02-25',
+        '2026-03-27',
+      ]);
+    });
+
     it('description brings directions, fees, and the stay limit', async () => {
       const { area: moab, text } = await getOne(MOAB, { include: ['description'] });
       expect(moab.stay_limit).toBe('14 Day camping limit and then you must move 30 miles away');
@@ -532,6 +548,13 @@ describe('recreation_find_areas over made-up areas', () => {
         AddressCountryCode: 'USA',
       },
     ]),
+  });
+
+  it('omit an unstated record date even with fee text', async () => {
+    const { area, text } = await getOne('markup', { include: ['description'] });
+    expect(area).toHaveProperty('fees');
+    expect(area).not.toHaveProperty('last_updated');
+    expect(text).not.toContain('Last updated');
   });
 
   it('read an address whose state and ZIP are in their own columns', async () => {

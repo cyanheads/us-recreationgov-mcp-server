@@ -172,11 +172,14 @@ describe('recreation_get_facilities', () => {
     const { data } = await get(['1092', '106']);
     expect(data).toMatchObject({ facilities: [], not_found: ['1092', '106'] });
     expect(data.notice).toBe(
-      'No facility has the ID 1092 or 106; recreation_find_facilities returns the IDs to pass. 1092 is an area_id. 106 is a tour_id (facility 234640).',
+      'No facility has the ID 1092 or 106; recreation_find_facilities returns the IDs to pass. 1092 is an area_id. 106 is a tour_id (facility 234640). Pass a tour_id in tour_ids of recreation_find_tours.',
     );
     // Colchuck Zone, an entry of the Enchantments permit, and a site at Upper Pines.
     const others = await get(['29', '100']);
     expect(others.data.notice).toContain('29 is an entry_id (facility 233273)');
+    expect(others.text).toContain(
+      'Pass an entry_id in entry_ids of recreation_find_permit_entries.',
+    );
     expect(others.data.notice).toContain(
       '100 is a tour_id (facility 234640) and a campsite_id (facility 232447). Pass a campsite_id in campsite_ids of recreation_find_campsites.',
     );

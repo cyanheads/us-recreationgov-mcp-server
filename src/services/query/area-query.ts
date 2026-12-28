@@ -63,6 +63,7 @@ export interface AreaResult {
   email_withheld?: boolean;
   facility_counts: Partial<Record<FacilityKind, number>>;
   fees?: string;
+  last_updated?: string;
   latitude?: number;
   links?: EntityLink[];
   listed?: boolean;
@@ -106,7 +107,7 @@ export function findAreas(directory: Directory, search: AreaSearch): AreaPage {
     limit,
     noun: AREAS,
     offset,
-    pinned: 'area_ids',
+    pinned: ['area_ids'],
   });
   return {
     ...page,
@@ -144,7 +145,7 @@ function readAreas(
     const row = rowById.get(id);
     if (!row) return [];
     const page = areaPage(directory, id);
-    const { description, directions, fees, stay_limit } = row;
+    const { description, directions, fees, last_updated, stay_limit } = row;
     return [
       {
         ...present({
@@ -161,7 +162,7 @@ function readAreas(
           page_url: page.url,
         }),
         ...(include.includes('description') &&
-          present({ stay_limit, description, directions, fees })),
+          present({ stay_limit, description, directions, fees, last_updated })),
         ...(addresses && { ...contactFields(row), addresses: addresses.get(id) ?? [] }),
         ...(activities && { activities: activities.get(id) ?? [] }),
         ...(links && { links: links.get(id) ?? [] }),

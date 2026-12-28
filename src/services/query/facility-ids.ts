@@ -1,12 +1,11 @@
 /**
- * @fileoverview How notices name a facility, and what they say about a facility
- * or campsite ID the directory doesn't have: whether another tool answers for
- * it, or what else the ID names.
+ * @fileoverview How notices name facilities and explain IDs missing from a result.
  * @module services/query/facility-ids
  */
 
 import type { Directory } from '@/services/directory/directory-store.js';
 import { getHistory } from '@/services/history/booking-history.js';
+import type { Candidate } from './filters.js';
 import { joinNames, quoteName } from './phrasing.js';
 
 /** `"Half Dome Permits" (234652)`. */
@@ -32,7 +31,7 @@ const isBooked = (id: string) => getHistory(id) !== undefined;
 
 /**
  * `106 is a tour_id (facility 234640) and an area_id.` Short IDs are used for
- * several kinds of record. For a campsite or a facility, also the input that takes it.
+ * several kinds of record. Point callers to the corresponding inputs.
  */
 function describeOtherIds({ handle }: Directory, ids: readonly string[]): string[] {
   const stored = handle.prepare<NamedElsewhere>(NAMED_ELSEWHERE_SQL).all(JSON.stringify(ids));
@@ -61,7 +60,69 @@ function describeOtherIds({ handle }: Directory, ids: readonly string[]): string
       ? ['Pass a campsite_id in campsite_ids of recreation_find_campsites.']
       : []),
     ...(has('facility_id') ? ['Pass a facility_id in facility_ids.'] : []),
+    ...(has('entry_id')
+      ? ['Pass an entry_id in entry_ids of recreation_find_permit_entries.']
+      : []),
+    ...(has('tour_id') ? ['Pass a tour_id in tour_ids of recreation_find_tours.'] : []),
   ];
+}
+
+/** Account for named records against all candidates, including matches on other pages. */
+export function describeSelectedIds(
+  directory: Directory,
+  table: 'permit_entry' | 'tour',
+  ids: readonly string[],
+  unreadFacilityIds: readonly string[],
+  candidates: readonly Candidate[],
+  isJudged?: (candidate: Candidate) => boolean,
+): string[] {
+  if (ids.length === 0) return [];
+  const noun = table === 'tour' ? 'tour' : 'entry';
+  const absent = new Set(ids);
+  const hidden: string[] = [];
+  const unplaced: string[] = [];
+  const missing: string[] = [];
+  for (const row of candidates) {
+    absent.delete(row.id);
+    if (row.isUnplaced) unplaced.push(row.id);
+    else if (isJudged && !isJudged(row)) missing.push(row.id);
+    else if (row.isHidden) hidden.push(row.id);
+  }
+  const notices: string[] = [];
+  if (hidden.length) notices.push(`Hidden ${noun} IDs: ${joinNames(hidden)}.`);
+  if (unplaced.length) {
+    notices.push(`Tour IDs without a location for near: ${joinNames(unplaced)}.`);
+  }
+  if (missing.length) notices.push(`Tour IDs missing a requested trait: ${joinNames(missing)}.`);
+  if (absent.size === 0) return notices;
+
+  const rows = directory.handle
+    .prepare<{ id: string; facility_id: string }>(
+      `SELECT id, facility_id FROM ${table} WHERE id IN (SELECT value FROM json_each(?))`,
+    )
+    .all(JSON.stringify([...absent]));
+  const facilityById = new Map(rows.map(({ id, facility_id }) => [id, facility_id]));
+  const unread = new Set(unreadFacilityIds);
+  const unknown: string[] = [];
+  const waiting: string[] = [];
+  const filtered: string[] = [];
+  for (const id of absent) {
+    const facility = facilityById.get(id);
+    if (facility === undefined) unknown.push(id);
+    else if (unread.has(facility)) waiting.push(`${id} (facility ${facility})`);
+    else filtered.push(id);
+  }
+  if (unknown.length) {
+    notices.push(
+      `The directory has no ${noun} with the ID ${joinNames(unknown, 'or')}.`,
+      ...describeOtherIds(directory, unknown),
+    );
+  }
+  if (waiting.length) {
+    notices.push(`Retry these ${noun} IDs with their unread facilities: ${joinNames(waiting)}.`);
+  }
+  if (filtered.length) notices.push(`Filtered out ${noun} IDs: ${joinNames(filtered)}.`);
+  return notices;
 }
 
 /**

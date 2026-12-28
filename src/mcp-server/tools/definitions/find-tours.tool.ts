@@ -1,5 +1,5 @@
 /**
- * @fileoverview Finds ticketed tours by length, effort, walking distance, and steps.
+ * @fileoverview Finds ticketed tours by duration, effort, tour distance, and steps.
  * @module mcp-server/tools/definitions/find-tours.tool
  */
 
@@ -35,7 +35,7 @@ import {
 
 const tourSchema = z
   .object({
-    tour_id: z.string().describe('Tour ID.'),
+    tour_id: z.string().describe('Pass in tour_ids to read this tour again.'),
     facility_id: z.string().describe('Ticket or timed-entry facility that runs it.'),
     facility_name: z.string().describe('Name of that facility.'),
     name: z.string().describe('Name as published.'),
@@ -50,7 +50,10 @@ const tourSchema = z
     duration_minutes: z.number().optional().describe('Length in minutes.'),
     effort: z.enum(TOUR_EFFORTS).optional().describe('Physical effort in three grades.'),
     effort_text: z.string().optional().describe("Physical effort in RIDB's own words."),
-    distance_miles: z.number().optional().describe('Walking distance in miles.'),
+    distance_miles: z
+      .number()
+      .optional()
+      .describe('Tour distance in miles. May include travel by boat or vehicle.'),
     steps: z
       .number()
       .optional()
@@ -83,11 +86,12 @@ const tourSchema = z
 
 /** The most facilities one call reads by ID. */
 const MAX_FACILITIES = 10;
+const MAX_TOURS = 500;
 
 export const findToursTool = tool('recreation_find_tours', {
   title: 'Find tours',
   description:
-    "Find ticketed tours such as cave tours, historic houses, and ranger-led walks by duration, effort, walking distance, and number of steps. Many tours don't record every trait; those left out for that reason are counted.",
+    'Find ticketed tours by ID, duration, effort, tour distance, and number of steps. Tour distance can include travel by boat or vehicle. Request the description and accessibility sections for walking requirements. The result counts tours left out for missing traits.',
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   input: z.object({
     query: optionalText(
@@ -103,6 +107,13 @@ export const findToursTool = tool('recreation_find_tours', {
         `Only tours of these facilities: up to ${MAX_FACILITIES} IDs of kind ticket or timed_entry, from recreation_find_facilities.`,
       );
     },
+    get tour_ids() {
+      return idList(
+        0,
+        MAX_TOURS,
+        `Up to ${MAX_TOURS} tour IDs from a previous result. Only tours matching the other filters, including facility_ids, are returned.`,
+      );
+    },
     tour_type: optionalText(
       'Kind of tour, such as Cave Tour, Boat Tour, Historic Tour, Nature Tour, Hike, or Entry Ticket.',
     ),
@@ -112,7 +123,7 @@ export const findToursTool = tool('recreation_find_tours', {
     ),
     max_distance_miles: blankAsUnset(
       z.number(wrongType('Must be a number.')).nonnegative().optional(),
-    ).describe('Longest acceptable walk, in miles.'),
+    ).describe('Maximum tour distance in miles, which can include travel by boat or vehicle.'),
     max_steps: blankAsUnset(wholeNumber(0).optional()).describe(
       'Most steps acceptable. A tour marked accessible also passes when it records no step count.',
     ),
@@ -142,6 +153,7 @@ export const findToursTool = tool('recreation_find_tours', {
         "By filter: tours that pass every filter they can be judged by, but don't record this value. A tour missing two values counts under both. Empty without effort, max_minutes, max_distance_miles, or max_steps.",
       ),
     unread_facility_ids: unreadIds('facility_ids'),
+    unread_tour_ids: unreadIds('tour_ids'),
   }),
   enrichment: finderEnrichment,
   enrichmentTrailer: finderTrailer,
@@ -192,6 +204,7 @@ export const findToursTool = tool('recreation_find_tours', {
   async handler(input, ctx) {
     const { limit, notices } = applyLimit(ctx, input.limit);
     const asked = applyIdCap(ctx, 'facility_ids', input.facility_ids, MAX_FACILITIES);
+    const tours = applyIdCap(ctx, 'tour_ids', input.tour_ids, MAX_TOURS);
     using directory = await getDirectory(ctx.signal);
     const page = findTours(directory, {
       query: input.query,
@@ -199,6 +212,8 @@ export const findToursTool = tool('recreation_find_tours', {
       state: input.state,
       area_id: input.area_id,
       facilityIds: asked.ids,
+      unreadFacilityIds: asked.unread,
+      tourIds: tours.ids,
       tourType: input.tour_type,
       effort: input.effort,
       maxMinutes: input.max_minutes,
@@ -212,7 +227,7 @@ export const findToursTool = tool('recreation_find_tours', {
     });
     enrichFinder(ctx, directory, {
       ...page,
-      notices: [...page.notices, ...asked.notices, ...notices],
+      notices: [...page.notices, ...asked.notices, ...tours.notices, ...notices],
     });
     return {
       tours: page.tours,
@@ -221,6 +236,7 @@ export const findToursTool = tool('recreation_find_tours', {
       hidden_unlisted: page.hiddenUnlisted,
       left_out_unrecorded: page.leftOutUnrecorded,
       ...(asked.unread.length > 0 && { unread_facility_ids: asked.unread }),
+      ...(tours.unread.length > 0 && { unread_tour_ids: tours.unread }),
     };
   },
 
@@ -231,6 +247,7 @@ export const findToursTool = tool('recreation_find_tours', {
         ['Hidden as unlisted', result.hidden_unlisted],
         ['Left out, value not recorded', renderCounts(result.left_out_unrecorded) || undefined],
         ['Unread facility IDs', result.unread_facility_ids],
+        ['Unread tour IDs', result.unread_tour_ids],
       ),
     ].join('  \n');
     const rows = result.tours.map((tour) =>
@@ -263,7 +280,7 @@ const tourLines = (tour: z.output<typeof tourSchema>): string[] => [
     ['Minutes', tour.duration_minutes],
     ['Effort', tour.effort],
     ['RIDB effort', tour.effort_text],
-    ['Walk (miles)', tour.distance_miles],
+    ['Tour distance (miles)', tour.distance_miles],
     ['Steps', tour.steps],
     ['Marked accessible', tour.accessible],
   ),

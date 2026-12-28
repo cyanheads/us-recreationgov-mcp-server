@@ -53,8 +53,8 @@ export interface FinderRun {
   offset: number;
   /** Absent for the finder's own order. */
   order?: RecordOrder | undefined;
-  /** The filter that names records or facilities by ID; see `describeZeroHit`. */
-  pinned?: string | undefined;
+  /** ID filters in the order to relax them. */
+  pinned?: readonly string[] | undefined;
 }
 
 /** The items on one page, and where the next starts when more follow. */
@@ -72,7 +72,7 @@ export function slicePage<T>(
 export function readFinderPage(
   directory: Directory,
   run: FinderRun,
-): FinderPage & { records: Candidate[]; shown: Candidate[] } {
+): FinderPage & { candidates: readonly Candidate[]; records: Candidate[]; shown: Candidate[] } {
   const { filters, finder, includeUnlisted, isExplained, limit, noun, offset, order } = run;
   const candidates = run.candidates ?? readCandidates(directory, finder, filters, run);
   const { hidden, shown, unplaced } = sortOut(candidates);
@@ -85,6 +85,7 @@ export function readFinderPage(
   };
   return {
     applied: { ...filters.applied, ...(includeUnlisted && { include_unlisted: true }) },
+    candidates,
     hiddenUnlisted: hidden.length,
     ...(nextOffset !== undefined && { nextOffset }),
     records,

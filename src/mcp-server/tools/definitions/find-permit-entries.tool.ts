@@ -23,7 +23,7 @@ import {
 
 const entrySchema = z
   .object({
-    entry_id: z.string().describe('Entry ID.'),
+    entry_id: z.string().describe('Pass in entry_ids to read this entry again.'),
     facility_id: z.string().describe('Permit it belongs to.'),
     facility_name: z.string().describe('Name of that permit.'),
     name: z.string().describe('Name as published.'),
@@ -48,22 +48,30 @@ const entrySchema = z
 
 /** The most permits one call reads by ID. */
 const MAX_PERMITS = 10;
+const MAX_ENTRIES = 500;
 
 export const findPermitEntriesTool = tool('recreation_find_permit_entries', {
   title: 'Find permit entries',
   description:
-    'List the entry points, trailheads, zones, launch segments, and backcountry sites RIDB publishes under a permit, with their rules. Most permits publish none; the result says so per permit.',
+    'List the entry points, trailheads, zones, launch segments, and backcountry sites RIDB publishes under a permit, or read selected entries by ID. Most permits publish none. The result gives the count for each permit requested by facility_ids.',
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   input: z.object({
     get facility_ids() {
       return idList(
         0,
         MAX_PERMITS,
-        `Up to ${MAX_PERMITS} permit IDs, from recreation_find_facilities. Needed unless query or state is given.`,
+        `Up to ${MAX_PERMITS} permit IDs, from recreation_find_facilities. Needed unless entry_ids, query or state is given.`,
+      );
+    },
+    get entry_ids() {
+      return idList(
+        0,
+        MAX_ENTRIES,
+        `Up to ${MAX_ENTRIES} entry IDs from a previous result. Only entries matching the other filters, including facility_ids, are returned.`,
       );
     },
     query: optionalText(
-      'Words from the name, type, district, town, permit name, or description. Every word must appear.',
+      'Words from the name, type, permit zone, district, town, permit name, or description. Every word must appear.',
     ),
     state: stateSchema,
     sections: choiceList(
@@ -102,6 +110,7 @@ export const findPermitEntriesTool = tool('recreation_find_permit_entries', {
       .number()
       .describe('Matches left out because their permit is reservable and has no page today.'),
     unread_facility_ids: unreadIds('facility_ids'),
+    unread_entry_ids: unreadIds('entry_ids'),
   }),
   enrichment: finderEnrichment,
   enrichmentTrailer: finderTrailer,
@@ -109,9 +118,9 @@ export const findPermitEntriesTool = tool('recreation_find_permit_entries', {
     {
       reason: 'scope_missing',
       code: JsonRpcErrorCode.ValidationError,
-      when: 'None of facility_ids, query, and state is given.',
+      when: 'None of facility_ids, entry_ids, query, and state is given.',
       recovery:
-        "Pass a permit's facility_ids from recreation_find_facilities, or a query or state.",
+        'Pass facility_ids from recreation_find_facilities, entry_ids from an earlier result, a query, or a state.',
     },
     {
       reason: 'unknown_state',
@@ -160,19 +169,27 @@ export const findPermitEntriesTool = tool('recreation_find_permit_entries', {
     const { facility_ids: facilityIds, query, state } = input;
     // A query without a letter or digit counts as unset, so it can't be the only scope.
     const hasQuery = query !== undefined && buildSearchQuery(query) !== undefined;
-    if (facilityIds.length === 0 && state === undefined && !hasQuery) {
+    if (
+      facilityIds.length === 0 &&
+      input.entry_ids.length === 0 &&
+      state === undefined &&
+      !hasQuery
+    ) {
       throw ctx.fail(
         'scope_missing',
         query === undefined
-          ? 'None of facility_ids, query, and state was given.'
-          : 'The query holds no letters or digits, and neither facility_ids nor state was given.',
+          ? 'None of facility_ids, entry_ids, query, and state was given.'
+          : 'The query holds no letters or digits. No facility_ids, entry_ids or state was given.',
       );
     }
     const { limit, notices } = applyLimit(ctx, input.limit);
     const asked = applyIdCap(ctx, 'facility_ids', facilityIds, MAX_PERMITS);
+    const entries = applyIdCap(ctx, 'entry_ids', input.entry_ids, MAX_ENTRIES);
     using directory = await getDirectory(ctx.signal);
     const page = findPermitEntries(directory, {
       facilityIds: asked.ids,
+      unreadFacilityIds: asked.unread,
+      entryIds: entries.ids,
       query,
       state,
       sections: input.sections,
@@ -182,7 +199,7 @@ export const findPermitEntriesTool = tool('recreation_find_permit_entries', {
     });
     enrichFinder(ctx, directory, {
       ...page,
-      notices: [...page.notices, ...asked.notices, ...notices],
+      notices: [...page.notices, ...asked.notices, ...entries.notices, ...notices],
     });
     return {
       entries: page.entries,
@@ -191,6 +208,7 @@ export const findPermitEntriesTool = tool('recreation_find_permit_entries', {
       ...(page.nextOffset !== undefined && { next_offset: page.nextOffset }),
       hidden_unlisted: page.hiddenUnlisted,
       ...(asked.unread.length > 0 && { unread_facility_ids: asked.unread }),
+      ...(entries.unread.length > 0 && { unread_entry_ids: entries.unread }),
     };
   },
 
@@ -200,6 +218,7 @@ export const findPermitEntriesTool = tool('recreation_find_permit_entries', {
       facts(
         ['Hidden as unlisted', result.hidden_unlisted],
         ['Unread facility IDs', result.unread_facility_ids],
+        ['Unread entry IDs', result.unread_entry_ids],
       ),
     ].join('  \n');
     const facilities = result.per_facility.map(

@@ -35,7 +35,7 @@ export const directoryEnrichment = {
 
 const SORTED_BY = ['distance', 'relevance', 'name'] as const satisfies readonly SortedBy[];
 const SORTED_BY_TEXT =
-  'The order of the rows. relevance puts records first whose name holds the most query words, counting the area or facility name and the kind where a record has them.';
+  'The order of the rows. relevance puts records matching the most query words in their name, area or facility name, permit zones and kind first. Ties favor the record’s own name.';
 
 /** Also on the tools that list records. */
 export const finderEnrichment = {

@@ -6,7 +6,7 @@
  * @module tests/fuzz/fit.fuzz.test
  */
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   describeFit,
@@ -57,10 +57,15 @@ const siteArbitrary: fc.Arbitrary<SiteSpec> = fc.record(
     maximum: limit,
     driveway: limit,
     siteLength: limit,
+    tentPadLength: fc.integer({ min: 6, max: 20 }),
+    tentPadWidth: fc.integer({ min: 6, max: 20 }),
     vehicles: fc.integer({ min: 0, max: 5 }),
     walkIn: fc.constantFrom(false, false, false, true),
     // The loader never stores a list without rows, so neither does this.
-    list: fc.dictionary(fc.constantFrom(...ROWS), fc.option(limit), { minKeys: 1, maxKeys: 8 }),
+    list: fc.dictionary(fc.constantFrom(...ROWS), fc.option(limit, { nil: null }), {
+      minKeys: 1,
+      maxKeys: 8,
+    }),
   },
   { requiredKeys: ['type'] },
 );
@@ -111,8 +116,8 @@ function raise(
 }
 
 describe('the fit rule', () => {
-  it('never judges a longer rig better', () => {
-    fc.assert(
+  it('never judges a longer rig better', async () => {
+    await fc.assert(
       fc.property(siteArbitrary, rigArbitrary, more, (site, rig, feet) => {
         const longer = {
           ...rig,
@@ -126,8 +131,8 @@ describe('the fit rule', () => {
     );
   });
 
-  it('never judges a longer combination better', () => {
-    fc.assert(
+  it('never judges a longer combination better', async () => {
+    await fc.assert(
       fc.property(siteArbitrary, vehicleArbitrary, more, (site, rig, feet) => {
         const combinedFt = rig.combinedFt ?? rig.lengthFt;
         const shorter = verdict(site, { ...rig, combinedFt });
@@ -138,9 +143,9 @@ describe('the fit rule', () => {
     );
   });
 
-  it('never takes a yes back when a stated limit is raised', () => {
+  it('never takes a yes back when a stated limit is raised', async () => {
     let confirmed = 0;
-    fc.assert(
+    await fc.assert(
       fc.property(
         siteArbitrary,
         rigArbitrary,
@@ -157,9 +162,9 @@ describe('the fit rule', () => {
     expect(confirmed).toBeGreaterThan(300);
   });
 
-  it('never says yes past a number the site states, hitched or not', () => {
+  it('never says yes past a number the site states, hitched or not', async () => {
     let hitched = 0;
-    fc.assert(
+    await fc.assert(
       fc.property(siteArbitrary, vehicleArbitrary, (site, rig) => {
         if (verdict(site, rig) !== 'yes') return;
         if (rig.combinedFt !== undefined) hitched++;
@@ -180,9 +185,21 @@ describe('the fit rule', () => {
     expect(hitched).toBeGreaterThan(100);
   });
 
-  it('gives one whole sentence for every verdict', () => {
+  it('never confirms a tent longer than both sides of the pad', async () => {
+    await fc.assert(
+      fc.property(siteArbitrary, fc.integer({ min: 6, max: 21 }), (site, lengthFt) => {
+        if (site.tentPadLength === undefined || site.tentPadWidth === undefined) return;
+        if (lengthFt > site.tentPadLength && lengthFt > site.tentPadWidth) {
+          expect(verdict(site, { type: 'tent', lengthFt })).not.toBe('yes');
+        }
+      }),
+      RUNS,
+    );
+  });
+
+  it('gives one whole sentence for every verdict', async () => {
     const seen = new Set<Fit>();
-    fc.assert(
+    await fc.assert(
       fc.property(siteArbitrary, rigArbitrary, (site, rig) => {
         seen.add(verdict(site, rig));
         const basis = describeFit(siteColumns([site]), 0, rig);
