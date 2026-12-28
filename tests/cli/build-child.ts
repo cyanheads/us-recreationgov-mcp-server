@@ -18,9 +18,10 @@ export interface BuildChildSetup {
   /** Port of 127.0.0.1 that hears which process this is and when it ends. */
   lifelinePort: number;
   sources: BuildSources;
+  waitForDisconnect: boolean;
 }
 
-const { clockAheadMs, lifelinePort, sources } = JSON.parse(
+const { clockAheadMs, lifelinePort, sources, waitForDisconnect } = JSON.parse(
   process.env.BUILD_CHILD ?? '',
 ) as BuildChildSetup;
 const args = process.argv.slice(2);
@@ -35,5 +36,6 @@ if (clockAheadMs > 0) {
   Date.now = () => now() + clockAheadMs;
 }
 
+if (waitForDisconnect && process.connected) await once(process, 'disconnect');
 const { runBuild } = await import('../../src/cli/_run-build.js');
 process.exit(await runBuild(args, sources));

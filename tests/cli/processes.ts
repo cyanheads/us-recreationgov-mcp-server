@@ -34,10 +34,10 @@ const RUNTIME_FLAGS = process.versions.bun
 export interface StartOptions {
   /** How far ahead of the real time the process's clock is. */
   clockAheadMs?: number;
+  /** Close the channel at spawn. In the observed case, deliver disconnect before starting the build. */
+  disconnect?: 'pending' | 'observed';
   /** Largest file the process can write, as a disk with this much room left. In KB, or half that where `sh` counts in 512-byte blocks. */
   fileLimitKb?: number;
-  /** Gives it a server's channel and closes that at once, as a server that dies while its build starts. */
-  isServerGone?: boolean;
 }
 
 /** How a process ended. */
@@ -177,9 +177,14 @@ export class Processes {
     this.#running.add(pid);
   }
 
-  #env(host: LoopbackHost, mirrorDir: string, { clockAheadMs = 0 }: StartOptions = {}) {
+  #env(host: LoopbackHost, mirrorDir: string, { clockAheadMs = 0, disconnect }: StartOptions = {}) {
     const { port: lifelinePort } = this.#lifeline.address() as AddressInfo;
-    const setup: BuildChildSetup = { clockAheadMs, lifelinePort, sources: host.sources };
+    const setup: BuildChildSetup = {
+      clockAheadMs,
+      lifelinePort,
+      sources: host.sources,
+      waitForDisconnect: disconnect === 'observed',
+    };
     return {
       BUILD_CHILD: JSON.stringify(setup),
       NODE_ENV: 'production', // logs JSON lines to stderr
@@ -190,7 +195,7 @@ export class Processes {
   #start(
     args: readonly string[],
     env: Record<string, string>,
-    { fileLimitKb, isServerGone }: StartOptions = {},
+    { fileLimitKb, disconnect }: StartOptions = {},
   ): Started {
     const command = [process.execPath, ...RUNTIME_FLAGS, ...args];
     const [file = '', ...rest] = fileLimitKb
@@ -206,9 +211,9 @@ export class Processes {
         TMPDIR: this.#home,
         ...env,
       },
-      stdio: ['pipe', 'pipe', 'pipe', ...(isServerGone ? (['ipc'] as const) : [])],
+      stdio: ['pipe', 'pipe', 'pipe', ...(disconnect ? (['ipc'] as const) : [])],
     });
-    if (isServerGone) child.disconnect();
+    if (disconnect) child.disconnect();
     const started = new Started(child);
     this.#running.add(started.pid);
     started.exited.then(() => this.#running.delete(started.pid));

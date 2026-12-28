@@ -98,14 +98,14 @@ describe('a build that gets SIGTERM while it downloads', () => {
   });
 });
 
-describe('a build whose server dies before the build can listen for it', () => {
+describe.each(['pending', 'observed'] as const)('server dies at startup (%s)', (disconnect) => {
   const setup = useProcesses();
   let build: Started;
   let exit: Exit;
 
   beforeAll(async () => {
     const { host, mirrorDir, processes } = setup;
-    build = processes.build(host, mirrorDir, SCHEDULED_EXPORT, { isServerGone: true });
+    build = processes.build(host, mirrorDir, SCHEDULED_EXPORT, { disconnect });
     exit = await build.exited; // Node reports no `close` once a channel is closed this early
   });
 

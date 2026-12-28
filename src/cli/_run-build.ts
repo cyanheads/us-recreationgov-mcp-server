@@ -91,9 +91,22 @@ export async function runBuild(
   // A server that dies without stopping its child would leave it holding the client's stderr.
   const stopWithServer = stop('the end of the server', 143);
   process.once('disconnect', stopWithServer);
-  // Node says it only once, so a server that died before this line has left a null channel and no event.
-  if (process.channel === null) stopWithServer();
-  // Listening keeps Node's channel open, and with it a finished run. Bun's has no `unref`.
+  /**
+   * Node clears a disconnected channel to null. Bun keeps the channel object
+   * and can report it connected until the first read, after the export HEAD.
+   * A write to a closed pipe fails even while disconnect is pending.
+   */
+  if (process.channel !== undefined && !process.connected) stopWithServer();
+  else if (command.scheduled && process.send) {
+    const send = process.send.bind(process);
+    await new Promise<void>((resolve) => {
+      send('ready', (error) => {
+        if (error) stopWithServer();
+        resolve();
+      });
+    });
+  }
+  // Listening keeps Node's channel open, and with it a finished run.
   process.channel?.unref?.();
 
   let control: ControlDb | undefined;
