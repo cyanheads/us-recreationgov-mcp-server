@@ -9,7 +9,7 @@
 import { tool, z } from '@cyanheads/mcp-ts-core';
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { findDirectory, getDirectory } from '@/services/directory/directory-store.js';
-import { historyPeriod } from '@/services/history/booking-history.js';
+import { historyPeriod, MIN_DESCRIBED } from '@/services/history/booking-history.js';
 import { idsWithoutHistory, LOTTERY_ORDERS, readBookings } from '@/services/query/history-query.js';
 import { directoryEnrichment, directoryTrailer, enrichDirectory } from './_enrichment.js';
 import { applyLimit, limitSchema, nextOffsetSchema, offsetSchema } from './_page-limit.js';
@@ -24,7 +24,9 @@ const reservationSchema = z
     month: z
       .string()
       .describe('Arrival month, YYYY-MM. For a tree permit, when the season opened.'),
-    bookings: z.number().describe('Bookings for the month. Under 10, only this count is given.'),
+    bookings: z
+      .number()
+      .describe(`Bookings for the month. Under ${MIN_DESCRIBED}, only this count is given.`),
     lead_days: z
       .object({
         p10: z.number().describe('A tenth of bookings were made this many days ahead or fewer.'),
@@ -50,6 +52,21 @@ const reservationSchema = z
   })
   .describe('One arrival month of one inventory type.');
 
+const applicationWindow = {
+  first_applied: z
+    .string()
+    .optional()
+    .describe(
+      `First day someone applied, UTC, YYYY-MM-DD. Withheld below ${MIN_DESCRIBED} applications.`,
+    ),
+  last_applied: z
+    .string()
+    .optional()
+    .describe(
+      `Last day someone applied. In UTC, so it can read a day late. Withheld below ${MIN_DESCRIBED} applications.`,
+    ),
+};
+
 const lotterySchema = z
   .object({
     applications: z
@@ -67,14 +84,7 @@ const lotterySchema = z
               .describe(
                 'Permits or tickets booked for the month by any route. Absent when the source has none, which never means 0.',
               ),
-            first_applied: z
-              .string()
-              .optional()
-              .describe('First day someone applied, UTC, YYYY-MM-DD.'),
-            last_applied: z
-              .string()
-              .optional()
-              .describe('Last day someone applied. In UTC, so it can read a day late.'),
+            ...applicationWindow,
             dates_without_applications: z
               .array(z.string())
               .optional()
@@ -104,14 +114,8 @@ const lotterySchema = z
 const earlyAccessSchema = z
   .object({
     booking_from: z.string().describe('First day the winners could book, YYYY-MM-DD.'),
-    applications: z
-      .number()
-      .describe('Applications for the draw. Under 10, the days people applied are left out.'),
-    first_applied: z.string().optional().describe('First day someone applied, UTC, YYYY-MM-DD.'),
-    last_applied: z
-      .string()
-      .optional()
-      .describe('Last day someone applied. In UTC, so it can read a day late.'),
+    applications: z.number().describe('Applications for the draw.'),
+    ...applicationWindow,
   })
   .describe('One draw.');
 

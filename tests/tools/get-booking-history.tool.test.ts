@@ -97,6 +97,8 @@ const LOTTERY_FACILITIES = [
 ];
 
 const SMALL_COUNT_NOTICE = 'A month with under 10 bookings gives only its count.';
+const WITHHELD_NOTICE =
+  'For a lottery month or early-access draw with fewer than 10 applications, the first and last application dates are withheld.';
 const ISSUED_NOTICE =
   'permits_issued includes walk-ups and rebooked cancellations, so applications divided by permits compares months but is not a chance of winning.';
 const NO_APPLICATIONS_NOTICE =
@@ -326,6 +328,17 @@ describe('recreation_get_booking_history', () => {
       expect(factsOf(records(text)[0] ?? '')).toMatchObject({ 'Months with bookings': '0' });
     });
 
+    it('explains withheld dates once for the returned months, independently of bookings and paging', async () => {
+      const facility_ids = [FLOYD_COLLINS, '300008'];
+      const { data, text } = await read({ facility_ids, arrival_months: [3, 4], offset: 500 });
+      expect(data.notice).toContain(SMALL_COUNT_NOTICE);
+      expect(data.notice?.split(WITHHELD_NOTICE)).toHaveLength(2);
+      expect(text.split(WITHHELD_NOTICE)).toHaveLength(2);
+      expect(await noticeOf({ facility_ids: ['300008'], arrival_months: [5] })).not.toContain(
+        WITHHELD_NOTICE,
+      );
+    });
+
     it('gives only the count under 10 applications', async () => {
       const { data, facility } = await readOne(MYSTERY_CANYON, { arrival_months: [12] });
       expect(facility.lottery?.by_month).toEqual([
@@ -350,7 +363,7 @@ describe('recreation_get_booking_history', () => {
         arrival_months: [10, 12],
       });
       expect(notice).toBe(
-        `${ISSUED_NOTICE} The reservation file has no permit rows for ${ROGUE_RIVER_LABEL} in these months, so permits_issued is absent. ${NO_APPLICATIONS_NOTICE} ${windowNotice(`${ADVANCED_LABEL}, ${ROGUE_RIVER_LABEL}, and "Zion Mystery Canyon Seasonal Lottery" (${MYSTERY_CANYON})`)}`,
+        `${ISSUED_NOTICE} The reservation file has no permit rows for ${ROGUE_RIVER_LABEL} in these months, so permits_issued is absent. ${NO_APPLICATIONS_NOTICE} ${WITHHELD_NOTICE} ${windowNotice(`${ADVANCED_LABEL}, ${ROGUE_RIVER_LABEL}, and "Zion Mystery Canyon Seasonal Lottery" (${MYSTERY_CANYON})`)}`,
       );
     });
   });
@@ -791,7 +804,7 @@ describe('recreation_get_booking_history', () => {
       expect(facility).not.toHaveProperty('booking_url');
       expect(facility.lottery?.applications).toBe(631);
       expect(data.notice).toBe(
-        `${SMALL_COUNT_NOTICE} ${ISSUED_NOTICE} ${NO_APPLICATIONS_NOTICE} These lottery windows are from fiscal year 2025. No booking page is listed today for ${FLOYD_COLLINS_LABEL}.`,
+        `${SMALL_COUNT_NOTICE} ${ISSUED_NOTICE} ${NO_APPLICATIONS_NOTICE} ${WITHHELD_NOTICE} These lottery windows are from fiscal year 2025. No booking page is listed today for ${FLOYD_COLLINS_LABEL}.`,
       );
       expect(text).not.toContain('booking_url');
       expect(factsOf(records(text)[0] ?? '')).not.toHaveProperty('Booking page');
@@ -801,7 +814,7 @@ describe('recreation_get_booking_history', () => {
       // Glacier's page is in none of the lists above.
       const facility_ids = [GLACIER, NORTH_PINES, FLOYD_COLLINS, ADVANCED_LOTTERY, PINEGROVE];
       expect(await noticeOf({ facility_ids, limit: 1 })).toBe(
-        `${SMALL_COUNT_NOTICE} ${ISSUED_NOTICE} ${NO_APPLICATIONS_NOTICE} ${EARLY_ACCESS_NOTICE} ${windowNotice(`${NORTH_PINES_LABEL} and ${ADVANCED_LABEL}`)} No booking page is listed today for "Glacier National Park Wilderness Permits" (${GLACIER}) or ${FLOYD_COLLINS_LABEL}.`,
+        `${SMALL_COUNT_NOTICE} ${ISSUED_NOTICE} ${NO_APPLICATIONS_NOTICE} ${WITHHELD_NOTICE} ${EARLY_ACCESS_NOTICE} ${windowNotice(`${NORTH_PINES_LABEL} and ${ADVANCED_LABEL}`)} No booking page is listed today for "Glacier National Park Wilderness Permits" (${GLACIER}) or ${FLOYD_COLLINS_LABEL}.`,
       );
     });
 
@@ -934,7 +947,9 @@ describe('recreation_get_booking_history over a made-up history', () => {
   }
 
   it('gives a small draw only its count, on both surfaces', async () => {
-    const { facility, text } = await readMadeUp();
+    const { data, facility, text } = await readMadeUp();
+    expect(data.notice).toContain(WITHHELD_NOTICE);
+    expect(text).toContain(WITHHELD_NOTICE);
     expect(facility).toStrictEqual({
       facility_id: 'draws',
       name: 'Only Draws',
@@ -954,7 +969,7 @@ describe('recreation_get_booking_history over a made-up history', () => {
   });
 
   it('names no months for a facility that has only draws', async () => {
-    const expected = `${EARLY_ACCESS_NOTICE} These lottery windows are from fiscal year 2026; check the current window on Recreation.gov.`;
+    const expected = `${WITHHELD_NOTICE} ${EARLY_ACCESS_NOTICE} These lottery windows are from fiscal year 2026; check the current window on Recreation.gov.`;
     expect((await readMadeUp()).data.notice).toBe(expected);
     expect((await readMadeUp({ arrival_months: [1] })).data.notice).toBe(expected);
   });

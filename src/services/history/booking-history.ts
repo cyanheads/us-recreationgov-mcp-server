@@ -11,6 +11,9 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { z } from '@cyanheads/mcp-ts-core';
 
+/** Minimum count for booking details or a lottery application window in the packaged file. */
+export const MIN_DESCRIBED = 10;
+
 /** Days between booking and arrival, at five percentiles of one month's bookings. */
 export interface LeadDays {
   p10: number;

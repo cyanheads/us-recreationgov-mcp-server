@@ -30,6 +30,7 @@ import { cleanText } from '../src/services/directory/parse-values.js';
 import {
   type BookingHistoryFile,
   BookingHistoryFileSchema,
+  MIN_DESCRIBED,
 } from '../src/services/history/booking-history.js';
 import { deterministicGzip } from './_deterministic-gzip.js';
 
@@ -54,8 +55,6 @@ const STAY_TYPES: ReadonlySet<string> = new Set(['CAMPING', 'PERMIT', 'VEHICLE_P
 /** Its start date is the season's opening day, and most are bought after it. */
 const SEASONAL_TYPE = 'TREE_PERMIT';
 
-/** With fewer bookings or applications than this, a month or a draw keeps its count and nothing else. */
-const MIN_DESCRIBED = 10;
 const BUSIEST_DATES = 3;
 const MIN_JOINED_SHARE = 0.99;
 const MAX_ASSET_BYTES = 1024 * 1024;

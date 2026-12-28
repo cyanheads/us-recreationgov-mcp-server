@@ -18,6 +18,7 @@ import {
   getHistory,
   historyPeriod,
   type LeadDays,
+  MIN_DESCRIBED,
 } from '@/services/history/booking-history.js';
 import { describeUnknownFacilities, labelFacility } from './facility-ids.js';
 import { facilityPage, listedFacilityUrl } from './page-url.js';
@@ -269,9 +270,6 @@ function describeUnbooked(facilities: readonly DirectoryFacility[]): string[] {
   ];
 }
 
-/** Below this, the packaged history keeps a month's count and drops the rest. */
-const MIN_DETAILED_BOOKINGS = 10;
-
 const monthsOf = ({ lottery, reservations }: FacilityHistory) => [
   ...new Set([...reservations, ...(lottery?.byMonth ?? [])].map(({ month }) => month).sort()),
 ];
@@ -297,12 +295,12 @@ const describeOtherMonths = (facilities: readonly FacilityBookings[]): string[] 
 function describeSmallCounts(facilities: readonly FacilityBookings[]): string[] {
   const rows = facilities.flatMap(({ reservations }) => reservations);
   const notes = [
-    ...(rows.some(({ bookings }) => bookings < MIN_DETAILED_BOOKINGS)
-      ? [`A month with under ${MIN_DETAILED_BOOKINGS} bookings gives only its count.`]
+    ...(rows.some(({ bookings }) => bookings < MIN_DESCRIBED)
+      ? [`A month with under ${MIN_DESCRIBED} bookings gives only its count.`]
       : []),
     ...(rows.some(
       ({ bookings, busiest_booking_dates: dates }) =>
-        bookings >= MIN_DETAILED_BOOKINGS && dates === undefined,
+        bookings >= MIN_DESCRIBED && dates === undefined,
     )
       ? ['A month without busiest_booking_dates had no day with more than one booking.']
       : []),
@@ -341,6 +339,8 @@ function describeLotteries(
   const unissued = drawn.filter((facility) => !isIssued(facility));
   const hasUnchosen = ({ lottery }: FacilityBookings) =>
     lottery?.by_month.some(({ dates_without_applications: dates }) => dates !== undefined);
+  const withheld = (row: LotteryResult['by_month'][number] | EarlyAccessResult) =>
+    row.applications < MIN_DESCRIBED && !row.first_applied && !row.last_applied;
   return [
     ...(unissued.length < drawn.length
       ? [
@@ -355,6 +355,14 @@ function describeLotteries(
     ...(drawn.some(hasUnchosen)
       ? [
           "Nobody put the dates in dates_without_applications first, or they weren't offered; the source doesn't say which. A month asked for without a by_month row has no applications on record.",
+        ]
+      : []),
+    ...(facilities.some(
+      ({ lottery, early_access_lotteries }) =>
+        lottery?.by_month.some(withheld) || early_access_lotteries?.some(withheld),
+    )
+      ? [
+          `For a lottery month or early-access draw with fewer than ${MIN_DESCRIBED} applications, the first and last application dates are withheld.`,
         ]
       : []),
     ...(facilities.some(hasEarlyAccess)
