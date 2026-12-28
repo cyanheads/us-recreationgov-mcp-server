@@ -70,7 +70,6 @@ worker-configuration.d.ts
 # APPLICATION SPECIFIC
 # =============================================================================
 .storage/
-repomix-output*
 /data/
 # The local Recreation.gov directory, when RECREATION_MIRROR_DIR points here.
 /.mirror/
@@ -79,7 +78,6 @@ repomix-output*
 *.db.partial-*
 *.zip
 docs/api/
-docs/devdocs.md
 docs/idea.md
 docs/job-stories.jsonl
 .mcp.json
