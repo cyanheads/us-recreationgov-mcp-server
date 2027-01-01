@@ -36,7 +36,7 @@ A directory server for Recreation.gov: federal campgrounds and their individual 
 
 ## What Never Enters the Repo
 
-- **Rows of the reservation files.** A yearly "Historical Reservations" archive holds customer ZIP codes, order numbers, and single bookings. Nothing from a row goes into the repo, a fixture, a log, an issue, or a commit message. Only the aggregates `scripts/build-booking-history.ts` writes into `assets/booking-history.json.gz` are committed; test input is synthetic.
+- **Rows of the reservation files.** A yearly "Historical Reservations" archive holds customer ZIP codes, order numbers, and single bookings. Keep individual bookings and customer fields out of the repo, fixtures, logs, issues and commits. `scripts/build-booking-history.ts` writes only aggregates and public facility and tour metadata to `assets/booking-history.json.gz`. Use synthetic test input.
 - **The downloaded export, sitemaps, and built directories** (`/.mirror/`, `/data/`).
 - **Real phone numbers and email addresses** in fixtures cut from the export; use synthetic ones.
 
@@ -294,7 +294,7 @@ When you complete a skill's checklist, check the boxes and add a completion time
 
 | Command | When |
 |:--------|:-----|
-| `bun run scripts/build-booking-history.ts <reservations.zip> <export csv folder> <etag>` | A new fiscal year's reservation archive is published on [ridb.recreation.gov/download](https://ridb.recreation.gov/download). The export CSVs supply facility names; keep the archive outside the repo |
+| `bun run scripts/build-booking-history.ts <reservations.zip> <export csv folder> <etag>` | A new fiscal year's reservation archive is published on [ridb.recreation.gov/download](https://ridb.recreation.gov/download). The export CSVs supply facility and tour names. Keep the archive outside the repo |
 | `bun run scripts/build-state-boundaries.ts <cb_…_us_state_5m.zip>` | A new Census cartographic boundary vintage |
 
 **CI is one file.** `.github/workflows/codeql.yml` (scaffolded) is the only GitHub Actions workflow: CodeQL is GitHub-owned end to end, and the file runs only while the repo's CodeQL *default setup* is turned off. Verification — `devcheck`, tests, the release gates — runs locally; don't add a workflow that re-runs it.

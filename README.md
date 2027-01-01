@@ -38,13 +38,13 @@ It can't show whether a date is open, and it can't book. Results link to the Rec
 | Tool | Description |
 |:---|:---|
 | `recreation_find_campgrounds` | Find campgrounds, cabins, lookouts, yurts, and group sites by place and by what their individual sites offer |
-| `recreation_find_campsites` | List the sites in up to 10 campgrounds, or look up sites by ID, with each site's limits and why your rig fits or doesn't |
+| `recreation_find_campsites` | List sites in up to 10 campgrounds, find a site by label or ID, and check limits and rig fit |
 | `recreation_find_facilities` | Find permits, timed entry, tour desks, day passes, tree permits, visitor centers, trailheads, and other places |
 | `recreation_get_facilities` | Read full records: description, directions, fees, contacts, links, and a summary of sites |
 | `recreation_find_permit_entries` | List the entry points, trailheads, zones, and launch segments under a permit |
 | `recreation_find_tours` | Find ticketed tours by duration, effort, tour distance, and number of steps |
 | `recreation_find_areas` | Find national forests, parks, refuges, BLM districts, and lake projects, with counts of what each contains |
-| `recreation_get_booking_history` | See how far ahead a place was booked and how many applied for each lottery date, in one past fiscal year |
+| `recreation_get_booking_history` | Compare past booking lead times by facility or tour, estimate historical campsite rates, and look up lottery demand |
 | `recreation_list_reference` | Look up activities, agencies, site types, and other accepted values, and see how current the data is |
 
 Ships the [`us-recreationgov-guide`](./skills/us-recreationgov-guide/SKILL.md) agent skill (`skill://us-recreationgov-guide/SKILL.md`): how to read an unknown fit or an empty search, and worked sequences for rigs, permits, and low-step tours.
@@ -53,7 +53,8 @@ Ships the [`us-recreationgov-guide`](./skills/us-recreationgov-guide/SKILL.md) a
 
 The finders share these inputs; each entry says which it takes:
 
-- `query`: words to search for. Each search term must match. An abbreviation such as `NRA`, `NM`, or `Natl` also finds the words it stands for. If the full name finds nothing, look for a shorter spelling in the notice
+- `query` matches all search terms. In place searches, try abbreviations such as `NRA`, `NM`, `Natl`, `TH` or `TR`. Check the notice for another spelling even when there are results. A state name or trailing uppercase code can match a record’s location as well as its text. `NM` can also mean National Monument. In longer queries `IN` is a stop word. Use `state` to restrict the results to one state
+- The campground and facility finders also search distinctive site and loop names and amenities recorded at individual sites. A search for `accessible` can find “accessible by boat”. Check the accessibility filter and the site or tour details before relying on it
 - `near`: `latitude`, `longitude`, and `radius_miles` (default 50). The server doesn't geocode, so look up a place's coordinates first
 - `state` and `agency` take a name or a code. Get `area_id` from `recreation_find_areas`
 - `activity` takes an exact ID or a full name. Names ignore case, punctuation and spacing. For example, `Star Gazing` and `Stargazing` find the same places. When several IDs match, `applied_filters.activity_ids` lists them
@@ -65,6 +66,7 @@ Each ID list has its own limit. Send the remaining IDs in another call. They com
 ### `recreation_find_campgrounds` <sub>tool</sub>
 
 - All the shared inputs, plus `reservable` and the site filters below. `order: most_booked` puts the campgrounds with the most bookings first, which doesn't say how full they were
+- A hit for `dump station` means the campground text or a site record mentions it. Check the individual site's attributes. The site that matched your rig may be different
 - `rig`: a `type` (`tent`, `van`, `truck_camper`, `popup`, `trailer`, `fifth_wheel`, `motorhome`) and its `length_ft`, required for all but `tent`. For a towed rig that is the trailer alone; add `combined_length_ft` to require that everything fits hitched
 - `hookups` (`electric`, `water`, `sewer`; all listed are required), `min_amps` (15, 20, 30, 50), `pets_allowed`, `accessible`, and `usage` (`overnight` by default, `day`, `any`)
 - `party_size` checks both occupancy limits. A site needs a stated maximum that fits the group and a minimum no higher than the group size, if one is published. `min_people` checks maximum capacity alone. Both filters apply when supplied together
@@ -76,7 +78,8 @@ Each ID list has its own limit. Send the remaining IDs in another call. They com
 
 ### `recreation_find_campsites` <sub>tool</sub>
 
-- Up to 10 `facility_ids`, or up to 500 `campsite_ids` to check single sites; at least one is required. Also takes `rig` and the other site filters above (`usage` defaults to `any`), `loop`, `limit`, and `offset`
+- Up to 10 `facility_ids`, or up to 500 `campsite_ids` to check single sites; at least one is required. Also takes `rig` and the other site filters above (`usage` defaults to `any`), `query`, `loop`, `limit`, and `offset`
+- `query` matches whole words in the site name and loop. `site 12` finds `012`, while `A12` finds `A-012` or `A 12`. `Loop A 005` finds site `005` in loop A. Use `loop` for a whole loop name. For a named cabin, find the parent first, then try `{ "facility_ids": ["234629"], "query": "North Frazer" }`
 - With a rig, `fit` is `yes`, `no`, or `unknown`, and `fit_basis` names the number or rule that decided. `unknown` means the published numbers don't settle it, and it never counts as a match
 - `fits` picks the verdicts to return: `yes` and `unknown` by default, all three with `campsite_ids`
 - A tent longer than both stated sides of its pad gets `unknown` where it would otherwise fit. Ask the campground whether you can pitch off the pad
@@ -90,15 +93,16 @@ Each ID list has its own limit. Send the remaining IDs in another call. They com
 
 - All the shared inputs, `order: most_booked`, and `kinds`: `campground`, `permit`, `timed_entry`, `ticket`, `day_pass`, `tree_permit`, `venue`, `visitor_center`, `other`
 - Some permits are filed as `campground`, `ticket`, or `timed_entry`, so search again without `kinds` if one is missing. Trailheads, picnic areas, and boat ramps are `other`; find them by name
-- Search by a permit zone such as `Red Cones` to find the parent facility
-- Returns `kind`, location, `booking_url`, `entry_count`, `tour_count`, and `bookings_fy`, the bookings in fiscal year 2025
+- Search by a permit zone such as `Red Cones` to find the parent facility. If a trail name misses, search its surrounding park or forest too
+- Vehicle permits missing from the export can appear under `permit` with `raw_type: "Vehicle Permit"` from the reservation archive. Check the booking page for current rules
+- Returns `kind`, location, `booking_url`, `entry_count`, `tour_count`, and `bookings_fy`, the bookings in fiscal year 2025. `tour_count` counts recorded tours, including unlisted ones
 
 ---
 
 ### `recreation_get_facilities` <sub>tool</sub>
 
 - `facility_ids` (1 to 50, required). `sections` picks from `description`, `directions`, `fees`, `accessibility`, `contact`, `activities`, `links`, and `sites`; all by default, which can run to several thousand words a record
-- Fees are the agency's own text and can be out of date
+- Fees are the agency's own text and can be out of date. The `links` section includes the agency map when published
 - Unknown IDs come back in `not_found`. An email address on a personal mail provider is withheld (`email_withheld`)
 
 ---
@@ -117,6 +121,7 @@ Each ID list has its own limit. Send the remaining IDs in another call. They com
 - The shared inputs except `agency` and `activity`, plus `facility_ids` (up to 10), `tour_ids` (up to 500), `tour_type`, `effort` (`easy`, `moderate`, `strenuous`), `max_minutes`, `max_distance_miles`, `max_steps`, and `accessible`
 - Use `tour_ids` to revisit a shortlist with the other filters still applied. `max_distance_miles` limits tour distance, including travel by boat or vehicle. Read the `description` and `accessibility` sections for walking requirements
 - Many tours don't record every trait. Those left out for that reason are counted in `left_out_unrecorded`
+- A tour can have a page without a RIDB record. With IDs or a place, `tours_without_details` lists these pages separately, even when their traits are unknown. They do not count toward `total` and repeat on every page. With neither scope, the notice gives a count
 - A tour marked accessible passes `max_steps` even without a step count, and the notice names it
 - `sections: ["basics"]` leaves out the long texts
 - Cave tours in Kentucky with at most 50 steps: `{ "query": "cave", "state": "KY", "max_steps": 50 }`
@@ -127,7 +132,7 @@ Each ID list has its own limit. Send the remaining IDs in another call. They com
 
 - The shared inputs except `area_id` and `include_unlisted`, plus up to 50 `area_ids` to read known areas
 - `near` measures to an area's center point, so a large forest can begin much closer
-- Returns `facility_counts` by kind. `include` adds `description`, `contact`, `activities`, or `links`
+- Returns `facility_counts` by kind. `include` adds `description`, `contact`, `activities`, or `links`. Links include published map addresses
 - With `description`, `last_updated` gives the RIDB record date when available. Bulk updates can change that date without a fee review
 
 ---
@@ -137,6 +142,8 @@ Each ID list has its own limit. Send the remaining IDs in another call. They com
 - `facility_ids` (1 to 10, required) and `arrival_months` (1 to 12). Lottery dates come in `order` of `date` (default), `most`, or `fewest` applications, paged with `limit` and `offset`
 - Covers fiscal year 2025: arrivals from October 2024 to September 2025
 - Per arrival month: bookings, how many days ahead they were made (percentiles), and the busiest booking days. A month with under 10 bookings gives only the count
+- For June at Mammoth Cave, try `{ "facility_ids": ["234640"], "arrival_months": [6], "by_tour": true }`. Match `facility_id` and `tour_id` in the top-level `tours` list. The bookings are already in the facility totals, which can also include bookings without a specific ticket product. A historical ID may have no current record or page
+- `nightly_rates` estimates the nightly and fixed per-stay amounts in US dollars before tax by site type. These use the most common totals for one-, two- and three-night stays across the fiscal year, regardless of `arrival_months`. A fixed amount can combine several charges. Check the booking page for current and seasonal prices
 - Per lottery: applications by month and first-choice date, the days people applied, and `permits_issued`, which includes walk-ups and rebooked cancellations and so doesn't give the odds of winning
 - A lottery month or early-access draw with fewer than 10 applications omits `first_applied` and `last_applied`. The application count stays visible
 - `dates_without_applications` lists the days of each month that nobody put first. The source doesn't say whether they were offered
@@ -163,7 +170,7 @@ Recreation.gov-specific:
 - Searches run on a local SQLite copy of RIDB, the public database behind Recreation.gov, so no tool call waits on the site or uses up a rate limit
 - Daily refreshes keep serving the previous copy. A directory schema change requires a fresh build on first start
 - Agencies type lengths, amps, and yes/no values by hand. The server parses them, and one it can't read counts as not stated
-- Booking history ships with the package as counts, percentiles, and dates, with no individual bookings
+- Booking history ships as aggregates and facility metadata, without individual bookings
 
 Agent-friendly output:
 
@@ -205,7 +212,7 @@ Running it locally needs Node.js 24 or later, or Bun 1.5.0 or later, and downloa
 
 On its first start a local server downloads Recreation.gov's data from `ridb.recreation.gov` in the background and builds its own copy, called the directory, in your cache folder. All your sessions share it. It takes about 190 MB of disk, or 380 MB while the previous copy is kept after a refresh.
 
-Upgrading from 0.1.3 starts a new directory build for the site limits and permit zone index. If automatic builds are off, run `us-recreationgov-build` before querying the directory.
+Upgrading from 0.1.4 or earlier starts a new directory build for the search index, maps and vehicle permits. If automatic builds are off, run `us-recreationgov-build` before querying the directory.
 
 - Until the directory is ready, tools that need it fail with `directory_not_ready`, which says how long to wait. `recreation_list_reference` with topic `coverage` shows the progress, and booking history already works for places with bookings on record.
 - Learning which records have a Recreation.gov page takes about four minutes, because requests are 10 seconds apart. Until then a notice says the page list is incomplete.

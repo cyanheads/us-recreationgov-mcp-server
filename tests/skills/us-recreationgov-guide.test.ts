@@ -77,7 +77,13 @@ const FIELDS: Record<string, { input?: string[]; output?: string[] }> = {
   campsite_id: { output: [CAMPSITES] },
   campsite_ids: { input: [CAMPSITES] },
   area_id: { output: [AREAS, CAMPGROUNDS, FACILITIES], input: [CAMPGROUNDS, FACILITIES, TOURS] },
-  tour_id: { output: [TOURS] },
+  tour_id: { output: [TOURS, HISTORY] },
+  by_tour: { input: [HISTORY] },
+  tours: { output: [HISTORY] },
+  tours_without_details: { output: [TOURS] },
+  tour_count: { output: [FACILITIES] },
+  nightly_rates: { output: [HISTORY] },
+  query: { input: [CAMPSITES] },
   tour_ids: { input: [TOURS] },
   entry_id: { output: [ENTRIES] },
   entry_ids: { input: [ENTRIES] },
@@ -131,9 +137,22 @@ describe('the published skill', () => {
     ]);
   });
 
+  it('checks the surrounding area as well as zones before ruling out a permit', () => {
+    const gate = body.split('Before saying a place has no permit')[1]?.split('\n\n')[0];
+    expect(gate).toContain('zone');
+    expect(gate).toContain('hidden_unlisted');
+    expect(gate).toContain('spelling');
+    expect(gate).toMatch(/park, forest, or wilderness/);
+    const firstStep = body.split('### Hike or river to permit to demand')[1]?.split('\n2.')[0];
+    expect(firstStep).toContain('without `kinds`');
+    expect(firstStep).toMatch(/park, forest, or wilderness/);
+  });
+
   it('names tools that exist', () => {
     const named = [...SKILL.matchAll(/\brecreation_[a-z_]+\b/g)].map(([name]) => name);
-    expect(new Set(named).size).toBe(6);
+    expect(new Set(named)).toEqual(
+      new Set([CAMPGROUNDS, CAMPSITES, FACILITIES, AREAS, TOURS, ENTRIES, HISTORY]),
+    );
     for (const name of named) expect([...TOOLS.keys()]).toContain(name);
   });
 

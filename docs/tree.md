@@ -1,6 +1,6 @@
 # us-recreationgov-mcp-server - Directory Structure
 
-Generated on: 2026-12-28 16:38:26
+Generated on: 2027-01-01 05:04:23
 
 ```text
 us-recreationgov-mcp-server/
@@ -192,6 +192,7 @@ us-recreationgov-mcp-server/
 │   │   │   ├── recorded-time.ts
 │   │   │   ├── refresh-scheduler.ts
 │   │   │   ├── schema.ts
+│   │   │   ├── site-attributes.ts
 │   │   │   ├── site-columns.ts
 │   │   │   ├── site-pairs.ts
 │   │   │   ├── site-types.ts
@@ -220,7 +221,9 @@ us-recreationgov-mcp-server/
 │   │       ├── reference-query.ts
 │   │       ├── relevance.ts
 │   │       ├── site-filters.ts
+│   │       ├── site-label.ts
 │   │       ├── spelling.ts
+│   │       ├── tour-pages.ts
 │   │       ├── tour-query.ts
 │   │       └── zero-hit.ts
 │   └── index.ts
@@ -362,12 +365,16 @@ us-recreationgov-mcp-server/
 │       ├── get-facilities.tool.test.ts
 │       ├── harness.ts
 │       ├── list-reference.tool.test.ts
+│       ├── map-links.test.ts
 │       ├── more-records.ts
 │       ├── render.test.ts
+│       ├── search-campsites.test.ts
 │       ├── search-order.test.ts
 │       ├── search-words.test.ts
 │       ├── search-zones.test.ts
-│       └── shared-schemas.test.ts
+│       ├── shared-schemas.test.ts
+│       ├── tour-pages.test.ts
+│       └── vehicle-permits.test.ts
 ├── .dockerignore
 ├── .env.example
 ├── .gitattributes
