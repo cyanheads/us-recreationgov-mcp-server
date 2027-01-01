@@ -36,7 +36,7 @@ const joinCounts = (alias: string, search: SearchTable, table: string) => `
 export function relevanceOf(search: SearchTable, table: string, query: SearchQuery): Relevance {
   const terms = tellingTerms(query);
   const eachWithin = (columns: readonly string[]) =>
-    JSON.stringify(terms.map(({ match }) => within(columns, match)));
+    JSON.stringify(terms.map(({ match, state }) => within(columns, state?.literal ?? match)));
   const { together } = query;
   const name = `TRIM(${table}.name)`;
   const asksForCampground = query.terms.some(({ isGeneric }) => isGeneric);

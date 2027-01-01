@@ -252,7 +252,7 @@ class CampgroundScan {
  */
 export function findCampgrounds(directory: Directory, search: CampgroundSearch): CampgroundPage {
   const { includeUnlisted, limit, offset, order, reservable } = search;
-  const filters = placeFilters(directory.handle, search, 'facility');
+  const filters = placeFilters(directory, search, 'facility');
   if (reservable !== undefined) {
     addFilter(filters, 'reservable', reservable, 'facility.reservable = ?', reservable ? 1 : 0);
   }
@@ -305,12 +305,14 @@ export function findCampgrounds(directory: Directory, search: CampgroundSearch):
     notices: [
       ...filters.notices,
       ...describeHidden(directory, CAMPGROUND_FINDER, hidden, CAMPGROUNDS),
-      ...(shown.length === 0 ? explainNoMatch(directory, search, filters, scan, rerun) : []),
+      ...(shown.length === 0
+        ? explainNoMatch(directory, search, filters, scan, rerun, hidden.length)
+        : []),
       ...(shown.length > 0 && page.length === 0
         ? [describePastEnd(offset, shown.length, CAMPGROUNDS)]
         : []),
       ...(shown.length > 0
-        ? describeOtherName(filters, CAMPGROUNDS, {
+        ? describeOtherName(filters, CAMPGROUNDS, shown, {
             directory,
             finder: CAMPGROUND_FINDER,
             // One left out by its sites still shows that the name is spelled right.
@@ -375,6 +377,7 @@ function explainNoMatch(
   filters: PlaceFilters,
   scan: CampgroundScan,
   rerun: Rerun,
+  hiddenMatches: number,
 ): string[] {
   const placeNames = filterNames(filters);
   const misses = readNearMisses(directory, CAMPGROUND_FINDER, filters, search)
@@ -385,6 +388,7 @@ function explainNoMatch(
     directory,
     filters,
     finder: CAMPGROUND_FINDER,
+    hiddenMatches,
     noun: CAMPGROUNDS,
     rerun,
     names: [...placeNames, ...scan.filters.names],

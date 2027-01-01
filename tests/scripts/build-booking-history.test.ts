@@ -13,7 +13,7 @@ import { tempDir } from '../fixtures/temp-dir.js';
 import { type ZipMember, zipArchive } from '../fixtures/zip-archive.js';
 import { deflated, ScriptTree } from './script-tree.js';
 
-/** Some of the source's columns, the five the script reads scattered among them. */
+/** Inputs scattered among private fields the script must never read. */
 const COLUMNS = [
   'historicalreservationid',
   'ordernumber',
@@ -27,16 +27,29 @@ const COLUMNS = [
   'orderdate',
   'numberofpeople',
   'nights',
+  'park',
+  'parentlocation',
+  'facilitylatitude',
+  'facilitylongitude',
+  'sitetype',
+  'discount',
+  'totalbeforetax',
+  'productid',
 ] as const;
 
 /** In every private value. The rest of the value needs quotes, so a parser that mishandles them shows too. */
 const MARKER = 'PRIVATE';
 
 interface Booking {
+  amount?: string;
+  discount?: string;
   end: string;
   facility: string;
   /** The day it was booked or applied for. */
   order: string;
+  park?: string;
+  product?: string;
+  site?: string;
   start: string;
   type: string;
 }
@@ -69,23 +82,33 @@ const bookings = (
 /** The rows as the source writes them, without the columns in `without`. */
 function toCsv(rows: readonly Booking[], without: readonly string[] = []): string {
   const kept = COLUMNS.filter((column) => !without.includes(column));
-  const lines = rows.map(({ end, facility, order, start, type }, index) => {
-    const values: Partial<Record<(typeof COLUMNS)[number], string>> = {
-      historicalreservationid: `${MARKER}-ID-${index}`,
-      ordernumber: `"${MARKER}-ORDER-${index}, ""a""\nb"`,
-      agency: 'USFS',
-      inventorytype: type,
-      facilityid: facility,
-      customerzip: `"${MARKER}-ZIP-${index}, 9"`,
-      customerstate: `${MARKER}-STATE`,
-      startdate: timestamp(start),
-      enddate: timestamp(end),
-      orderdate: timestamp(order),
-      numberofpeople: '4',
-      nights: '2 days',
-    };
-    return kept.map((column) => values[column]).join(',');
-  });
+  const lines = rows.map(
+    ({ end, facility, order, start, type, site, discount, amount, product, park }, index) => {
+      const values: Partial<Record<(typeof COLUMNS)[number], string>> = {
+        historicalreservationid: `${MARKER}-ID-${index}`,
+        ordernumber: `"${MARKER}-ORDER-${index}, ""a""\nb"`,
+        agency: 'USFS',
+        inventorytype: type,
+        facilityid: facility,
+        customerzip: `"${MARKER}-ZIP-${index}, 9"`,
+        customerstate: `${MARKER}-STATE`,
+        startdate: timestamp(start),
+        enddate: timestamp(end),
+        orderdate: timestamp(order),
+        numberofpeople: '4',
+        nights: '2 days',
+        park: park ?? '',
+        parentlocation: 'Forest',
+        facilitylatitude: '45',
+        facilitylongitude: '-120',
+        sitetype: site ?? '',
+        discount: discount ?? '0',
+        totalbeforetax: amount ?? '',
+        productid: product ?? '',
+      };
+      return kept.map((column) => values[column]).join(',');
+    },
+  );
   return `${[kept.join(','), ...lines].join('\n')}\n`;
 }
 
@@ -117,6 +140,10 @@ function writeSource(csv: string, { members, names = { 100: 'CAMP' } }: Source =
   const archive = join(folder, 'reservations.zip');
   writeFileSync(archive, zipArchive(members ?? [deflated('FY26.csv', csv)]));
   writeFileSync(join(folder, 'Facilities_API_v1.csv'), facilitiesCsv(names));
+  writeFileSync(
+    join(folder, 'Tours_API_v1.csv'),
+    'TourID,FacilityID,TourName,TourType,TourDuration,TourAccessible,TourDescription\n5,100,Short Loop,,,,\n6,200,Wrong parent,,,,\n',
+  );
   return [archive, folder, '"abc-7"'] as const;
 }
 
@@ -324,6 +351,92 @@ describe('a year of reservations', () => {
   });
 });
 
+describe('additional aggregates', () => {
+  it('requires three supported unique modes, positive steps within five cents and no negative remainder', async () => {
+    const stays = (site: string, amounts: string[], n = 10) =>
+      amounts.flatMap((amount, i) =>
+        bookings(n, { site, amount, end: addDays(CAMPING.start, i + 1) }),
+      );
+    const usual = ['14.12', '26.24', '38.41'];
+    const { history } = await build([
+      ...stays('YURT', usual),
+      ...stays('YURT', ['15.00'], 2),
+      ...stays('UNDER', usual, 9),
+      ...stays('SIX', ['14.12', '26.24', '38.42']),
+      ...stays('TIED', usual),
+      ...stays('TIED', ['15.00']),
+      ...stays('NEGATIVE', ['12', '25', '38']),
+      ...stays('FLAT', ['11', '11', '11']),
+      ...stays('MANAGEMENT', usual),
+      ...stays('', usual),
+      ...stays('FRACTION', ['14.123', '26.243', '38.363']),
+      ...stays('YURT', usual).map((b) => ({ ...b, discount: '1' })),
+      ...stays('YURT', usual).map((b) => ({ ...b, discount: '' })),
+      ...stays('YURT', ['0', '-2', '']),
+      ...bookings(12, { site: 'YURT', amount: '14.12', end: '' }),
+    ]);
+    expect(history.facilities[0]).toMatchObject({
+      nightlyRates: [
+        {
+          raw_type: 'YURT',
+          nightly_usd: 12.12,
+          per_stay_usd: 2,
+          bookings: 30,
+          bookings_examined: 32,
+        },
+      ],
+    });
+  });
+
+  it('groups ticket products by parent, suppresses thin months and excludes lottery and facility IDs', async () => {
+    const { history } = await build([
+      ...bookings(10, (n) => ({
+        type: 'TICKET',
+        product: '5',
+        order: n === 0 ? '2026-04-12' : '2026-04-10',
+      })),
+      ...bookings(9, { type: 'TIMED_ENTRY', product: '6' }),
+      ...bookings(1, { type: 'TICKET', product: '100' }),
+      ...bookings(1, { type: 'TICKET', product: '' }),
+      ...bookings(10, { type: 'LOTTERY_TICKET', product: '7' }),
+    ]);
+    expect(history.facilities[0]).toMatchObject({
+      tours: [
+        {
+          id: '5',
+          name: 'Short Loop',
+          reservations: [
+            {
+              type: 'TICKET',
+              months: [['2026-05', 10, [28, 30, 30, 30, 30], null, [['2026-04-10', 9]]]],
+            },
+          ],
+        },
+        {
+          id: '6',
+          reservations: [{ type: 'TIMED_ENTRY', months: [['2026-05', 9, null, null, []]] }],
+        },
+      ],
+    });
+    expect(JSON.stringify(history)).not.toContain('Wrong parent');
+  });
+
+  it('keeps consistent vehicle metadata and names without overriding the export or resolving conflicts by row order', async () => {
+    const vehicle = { type: 'VEHICLE_PERMIT', park: 'Test Permit' };
+    const { history } = await build([
+      ...bookings(2, vehicle),
+      ...bookings(2, { ...vehicle, facility: '200' }),
+      ...bookings(2, (n) => ({ ...vehicle, facility: '300', park: n ? 'First' : 'Second' })),
+    ]);
+    expect(history.facilities[0]).toMatchObject({ name: 'CAMP' });
+    expect(history.facilities[1]).toMatchObject({
+      name: 'Test Permit',
+      vehicle: { agency: 'USFS', area: 'Forest', point: { lat: 45, lon: -120 } },
+    });
+    expect(history.facilities[2]).not.toHaveProperty('name');
+  });
+});
+
 describe('a month’s numbers', () => {
   it('are the waits that 10, 25, 50, 75, and 90% of bookings stayed within', async () => {
     const waits = [34, 0, 21, 1, 13, 2, 8, 3, 5, 0];
@@ -447,7 +560,7 @@ describe('the script stops, and leaves the packaged file alone, for', () => {
 
   it('a row with a field too many', async () => {
     const csv = toCsv(bookings(10)).replace('USFS,CAMPING', 'USFS,,CAMPING');
-    expect(await refusal(writeSource(csv))).toMatch(/row 1 has 13 fields where the header has 12/);
+    expect(await refusal(writeSource(csv))).toMatch(/row 1 has 21 fields where the header has 20/);
   });
 
   it.each([

@@ -15,6 +15,7 @@ import type { SearchTable } from '@/services/directory/schema.js';
 import { parseState, STATES, type StateCode } from '@/services/directory/state-locator.js';
 import type { ActivityRow, AgencyRow, ListedKind, SqlBoolean } from '@/services/directory/types.js';
 import { totalBookings } from '@/services/history/booking-history.js';
+import { describeOtherIds } from './facility-ids.js';
 import { buildSearchQuery, type SearchQuery, shortFormsIn } from './fts-query.js';
 import { joinNames, quoteName } from './phrasing.js';
 import { relevanceOf } from './relevance.js';
@@ -228,7 +229,9 @@ export const describeStateCodes = (search: SearchQuery, source: 'query' | 'sugge
     if (source === 'suggestion') {
       return `${state.code} can also mean ${state.name}. Check whether the record refers to the state or to "${written}".`;
     }
-    return `${state.code} in the query is read as "${written}" too. For ${state.name}, leave it out of the query and pass state: ${state.code}.`;
+    const located = search.terms.some((term) => term.state?.code === state.code);
+    const expansion = located ? `The query also finds records in ${state.name}. ` : '';
+    return `${expansion}${state.code} in the query is read as "${written}" too. For ${state.name}, leave it out of the query and pass state: ${state.code}.`;
   });
 
 /**
@@ -237,10 +240,11 @@ export const describeStateCodes = (search: SearchQuery, source: 'query' | 'sugge
  * @throws {McpError} `unknown_state`, `unknown_agency`, or `unknown_activity`.
  */
 export function placeFilters(
-  handle: ReadHandle,
+  directory: Directory,
   input: PlaceInput,
   place: Finder['place'],
 ): PlaceFilters {
+  const { handle } = directory;
   const conditions = place === 'area' ? AREA_SQL : FACILITY_SQL;
   const filters: PlaceFilters = {
     applied: {},
@@ -267,6 +271,7 @@ export function placeFilters(
     if (!handle.prepare('SELECT 1 FROM area WHERE id = ?').get(input.area_id)) {
       filters.notices.push(
         `No area has the ID ${input.area_id}; area_id values come from recreation_find_areas.`,
+        ...describeOtherIds(directory, [input.area_id]),
       );
     }
   }
@@ -346,6 +351,19 @@ export function distanceMiles(from: Near, lat: number, lon: number): number {
 /** A finder's condition that a record matches the FTS5 query bound to it. */
 const searchSql = ({ search, table }: Finder) =>
   `${table}.rowid IN (SELECT rowid FROM ${search} WHERE ${search} MATCH ?)`;
+
+/** The rows an FTS5 expression matches, for comparison with filtered results. */
+export const rowidsOf = (
+  handle: ReadHandle,
+  search: SearchTable,
+  match: string,
+): ReadonlySet<number> =>
+  new Set(
+    handle
+      .prepare<{ rowid: number }>(`SELECT rowid FROM ${search} WHERE ${search} MATCH ?`)
+      .all(match)
+      .map(({ rowid }) => rowid),
+  );
 
 /** How many records the finder covers match an FTS5 query, whatever the filters say. */
 export function countSearchMatches(handle: ReadHandle, finder: Finder, match: string): number {

@@ -39,7 +39,12 @@ describe('assets/booking-history.json.gz', () => {
   const raw = readAsset('booking-history.json.gz');
   const history = raw as BookingHistoryFile;
   const { facilities } = history;
-  const rows = facilities.flatMap(({ id, reservations }) =>
+  const tours = facilities.flatMap(({ tours }) => tours ?? []);
+  const rates = facilities.flatMap(({ nightlyRates }) => nightlyRates ?? []);
+  const monthlyRows = ({
+    id,
+    reservations,
+  }: Pick<(typeof facilities)[number], 'id' | 'reservations'>) =>
     reservations.flatMap(({ type, months }) =>
       months.map(([month, bookings, lead, nights, busiest]) => ({
         at: `${id} ${type} ${month}`,
@@ -50,8 +55,10 @@ describe('assets/booking-history.json.gz', () => {
         nights,
         type,
       })),
-    ),
-  );
+    );
+  const rows = facilities.flatMap(monthlyRows);
+  const tourRows = tours.flatMap(monthlyRows);
+  const allRows = [...rows, ...tourRows];
   const lotteries = facilities.flatMap(({ id, lottery }) => (lottery ? [{ id, ...lottery }] : []));
   const facility = (id: string) => {
     const found = facilities.find((row) => row.id === id);
@@ -69,20 +76,33 @@ describe('assets/booking-history.json.gz', () => {
     // Node's own comparison, since `toEqual` takes seconds over 32,000 rows on a busy machine.
     expect(isDeepStrictEqual(BookingHistoryFileSchema.parse(raw), raw)).toBe(true);
     expect([...keysOf(raw)].sort()).toEqual([
+      'agency',
+      'area',
       'arrivalsFrom',
       'arrivalsTo',
+      'bookings',
+      'bookings_examined',
       'dates',
       'earlyAccess',
       'etag',
       'facilities',
       'fiscalYear',
       'id',
+      'lat',
+      'lon',
       'lottery',
       'months',
       'name',
+      'nightlyRates',
+      'nightly_usd',
+      'per_stay_usd',
+      'point',
+      'raw_type',
       'reservations',
       'source',
+      'tours',
       'type',
+      'vehicle',
     ]);
   });
 
@@ -94,6 +114,10 @@ describe('assets/booking-history.json.gz', () => {
     });
     expect(rows).toHaveLength(32_060);
     expect(rows.filter(({ bookings }) => bookings < 10)).toHaveLength(9_694);
+    expect(tours).toHaveLength(332);
+    expect(tourRows).toHaveLength(1_703);
+    expect(tourRows.filter(({ bookings }) => bookings < 10)).toHaveLength(320);
+    expect(rates).toHaveLength(2_983);
     expect(lotteries).toHaveLength(39);
     expect(sum(lotteries.map(({ dates }) => dates.length))).toBe(4_157);
     expect(new Set(facilities.map(({ id }) => id)).size).toBe(facilities.length);
@@ -181,13 +205,20 @@ describe('assets/booking-history.json.gz', () => {
     /** RIDB's four kinds of ID; the oldest facilities have five digits, as a ZIP code does. */
     const facilityId = /^(?:\d{5,8}|(?:AP|TP|VR)\d{2,7}|[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})$/;
     expect(facilities.filter(({ id }) => !facilityId.test(id))).toEqual([]);
-    // Five digits alone prove nothing, so the export must name such an ID. It lacks one vehicle
-    // permit, whose page the sitemap lists as /vehiclepermits/74048.
-    const fiveDigits = facilities.filter(({ id }) => /^\d{5}$/.test(id));
-    expect(fiveDigits.filter(({ name }) => name === undefined).map(({ id }) => id)).toEqual([
-      '74048',
+    // The archive names the five-digit vehicle permit omitted from the daily export.
+    expect(facility('74048').name).toBe('National Forests in Florida OHV Trails');
+    expect(facilities.every(({ name }) => name)).toBe(true);
+    expect(tours.every(({ id }) => /^(?:\d{2,4}|\d{8})$/.test(id))).toBe(true);
+    expect([...new Set(tourRows.map(({ type }) => type))].sort()).toEqual([
+      'TICKET',
+      'TIMED_ENTRY',
     ]);
-    expect(facilities.filter(({ name }) => /\d{5}/.test(name ?? ''))).toEqual([]);
+    const labels = [
+      ...facilities.flatMap(({ name, vehicle }) => [name, vehicle?.area, vehicle?.agency]),
+      ...tours.map(({ name }) => name),
+      ...rates.map(({ raw_type }) => raw_type),
+    ];
+    expect(labels.some((label) => /\d{5}/.test(label ?? ''))).toBe(false);
     expect([...new Set(rows.map(({ type }) => type))].sort()).toEqual([
       'ACTIVITYPASS',
       'CAMPING',
@@ -202,8 +233,27 @@ describe('assets/booking-history.json.gz', () => {
     expect(history.source.etag).toMatch(/^[\da-f]{32}-\d+$/);
   });
 
-  it('holds no number that isn’t a count, a wait, or a stay', () => {
-    const odd = rows.filter(({ bookings, busiest, lead, nights }) => {
+  it('keeps prices to whole cents and sample sizes within camping totals', () => {
+    expect(
+      rates.every(
+        ({ bookings, bookings_examined, nightly_usd, per_stay_usd }) =>
+          bookings_examined >= 30 &&
+          bookings <= bookings_examined &&
+          [nightly_usd, per_stay_usd].every((usd) => usd === Math.round(usd * 100) / 100),
+      ),
+    ).toBe(true);
+    for (const { nightlyRates, reservations } of facilities) {
+      if (!nightlyRates) continue;
+      const camping = reservations.find(({ type }) => type === 'CAMPING');
+      if (!camping) throw new Error('Rates without camping bookings.');
+      expect(sum(nightlyRates.map((row) => row.bookings_examined))).toBeLessThanOrEqual(
+        sum(camping.months.map(([, count]) => count)),
+      );
+    }
+  });
+
+  it('keeps booking counts, waits and stays within their bounds', () => {
+    const odd = allRows.filter(({ bookings, busiest, lead, nights }) => {
       const counts = busiest.map(([, count]) => count);
       return (
         sum(counts) > bookings ||
@@ -221,7 +271,7 @@ describe('assets/booking-history.json.gz', () => {
   });
 
   it('says nothing but the count for a month with fewer than 10 bookings', () => {
-    const described = rows.filter(
+    const described = allRows.filter(
       ({ bookings, busiest, lead, nights }) =>
         bookings < 10 && (lead !== null || nights !== null || busiest.length > 0),
     );
@@ -239,7 +289,7 @@ describe('assets/booking-history.json.gz', () => {
     const typesWhere = (matches: (row: (typeof rows)[number]) => boolean) =>
       [
         ...new Set(
-          rows.filter((row) => row.bookings >= 10 && matches(row)).map(({ type }) => type),
+          allRows.filter((row) => row.bookings >= 10 && matches(row)).map(({ type }) => type),
         ),
       ].sort();
     expect(typesWhere(({ lead }) => lead === null)).toEqual(['TREE_PERMIT']);
@@ -253,7 +303,7 @@ describe('assets/booking-history.json.gz', () => {
   it('has no arrival outside the fiscal year', () => {
     const { arrivalsFrom, arrivalsTo } = history;
     const outside = [
-      ...rows.map(({ month }) => month),
+      ...allRows.map(({ month }) => month),
       ...lotteries.flatMap(({ months }) => months.map(([month]) => month)),
     ].filter((month) => month < arrivalsFrom.slice(0, 7) || month > arrivalsTo.slice(0, 7));
     expect(outside).toEqual([]);

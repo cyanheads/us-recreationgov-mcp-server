@@ -6,6 +6,7 @@
  */
 
 import type { SqliteHandle } from '@cyanheads/mcp-ts-core/mirror';
+import type { VehiclePermit } from '../history/booking-history.js';
 import { exportRejected } from './build-errors.js';
 import { type FacilitySites, loadCampsites, UNNAMED } from './campsite-loader.js';
 import { copyString } from './csv-parser.js';
@@ -55,6 +56,8 @@ export interface LoadOptions {
   onPhase: (phase: BuildPhase) => void;
   /** Awaited between long steps, so timers and signals get a turn. */
   pause: () => Promise<void>;
+  /** Historical vehicle permits absent from some daily exports. */
+  vehiclePermits?: readonly VehiclePermit[];
   /** Reports what the export holds that the server doesn't recognize or can't place. */
   warn: (message: string, details: Record<string, unknown>) => void;
 }
@@ -131,7 +134,7 @@ export async function loadDirectory(
   db.exec(INDEXES_SQL);
   db.exec('BEGIN');
   for (const table of Object.keys(SEARCH_INDEXES) as SearchTable[]) {
-    await fillSearchIndex(db, table, options.pause);
+    await fillSearchIndex(db, table, loader.siteFacilities, options.pause);
   }
   db.exec('COMMIT');
   await options.pause();
@@ -146,6 +149,7 @@ const SEARCH_ROWS_PER_READ = 1_000;
 async function fillSearchIndex(
   db: SqliteHandle,
   table: SearchTable,
+  siteFacilities: ReadonlyMap<string, FacilitySites>,
   pause: LoadOptions['pause'],
 ): Promise<void> {
   const { columns, rowsSql } = SEARCH_INDEXES[table];
@@ -159,6 +163,14 @@ async function fillSearchIndex(
     const rows = select.all(last, SEARCH_ROWS_PER_READ);
     if (rows.length === 0) break;
     for (const row of rows) {
+      // Reuse the public site fields collected during the CSV pass instead of rereading every site.
+      if (typeof row.facility_id === 'string') {
+        const sites = siteFacilities.get(row.facility_id);
+        if (sites) {
+          row.site_names = [...sites.siteNames].join(' ');
+          row.amenities = [...sites.amenities].join(' ');
+        }
+      }
       const values = names.map((column) => {
         const value = row[column] ?? null;
         if (typeof value !== 'string') return value;
@@ -170,6 +182,14 @@ async function fillSearchIndex(
   }
   db.exec(`INSERT INTO ${table}(${table}) VALUES ('optimize')`);
 }
+
+/** Compare maps across HTTP and HTTPS mirrors without folding path or query case. */
+function mapKey(url: URL): string {
+  const host = url.host.replace(/^www\./, '');
+  return `${host}${url.pathname.replace(/\/$/, '')}${url.search}${url.hash}`;
+}
+
+const webLink = (url: string) => (/^https?:\/\//i.test(url) ? URL.parse(url) : null);
 
 class DirectoryLoader {
   readonly memberRows: MemberRowCounts = {};
@@ -184,9 +204,11 @@ class DirectoryLoader {
   readonly #entityAgencies = new Map<string, string>();
   readonly #areas = new Map<string, Area>();
   readonly #facilities = new Set<string>();
+  /** Dedicated maps wait until all Links rows have had first claim on their addresses. */
+  readonly #maps = new Map<string, { key: string; url: string }>();
   /** Campgrounds without a point, which their sites may supply, with what else decides their state. */
   readonly #unplaced = new Map<string, { address: string[]; area: Area | undefined }>();
-  #siteFacilities = new Map<string, FacilitySites>();
+  siteFacilities = new Map<string, FacilitySites>();
   #campsites = 0;
   #managementSites = 0;
   #entriesWithoutFacility = 0;
@@ -213,6 +235,7 @@ class DirectoryLoader {
     await this.#loadActivities();
     await this.#loadAreas();
     await this.#loadFacilities();
+    this.#loadVehiclePermits();
     await this.#loadMembership();
     await this.#loadEntityActivities();
     await this.#loadLinks();
@@ -314,7 +337,8 @@ class DirectoryLoader {
     const insertState = insertInto(this.#db, 'area_state', ['area_id', 'state']);
     await this.#table('RecAreas', (row) => {
       const [id = '', name, lat, lon, keywords, phone, rawEmail, stay, updated, ...texts] = row;
-      const [description, directions, fees] = texts;
+      const [description, directions, fees, mapUrl] = texts;
+      this.#rememberMap(id, mapUrl);
       const summary = addresses.get(id);
       const agency = this.#entityAgencies.get(id) ?? null;
       const point = parsePoint(lat, lon);
@@ -388,7 +412,8 @@ class DirectoryLoader {
     const add = (row: readonly string[]) => {
       const [id = '', name, rawType = '', parentId = '', lat, lon, reservable, ...contact] = row;
       const [keywords, phone, rawEmail, stay, updated, ...texts] = contact;
-      const [description, directions, fees, accessibility, adaAccess] = texts;
+      const [description, directions, fees, accessibility, adaAccess, mapUrl] = texts;
+      this.#rememberMap(id, mapUrl);
       const kind = KINDS.get(rawType) ?? 'other';
       const area = this.#areas.get(parentId);
       const summary = addresses.get(id);
@@ -431,6 +456,52 @@ class DirectoryLoader {
     await this.#table('Facilities', add);
   }
 
+  /** The archive's parent IDs differ from RIDB's. Only a unique area name is safe to join. */
+  #loadVehiclePermits(): void {
+    const permits = this.#options.vehiclePermits;
+    if (!permits?.length) return;
+    const byName = this.#db.prepare<{ id: string }>('SELECT id FROM area WHERE name = ?');
+    const agencies = new Set(this.#agencies.values());
+    const insert = insertInto(this.#db, 'facility', [
+      'id',
+      'name',
+      'kind',
+      'raw_type',
+      'area_id',
+      'agency',
+      'lat',
+      'lon',
+      'coord_source',
+      'states',
+      'state_source',
+      'reservable',
+      'email_withheld',
+    ]);
+    for (const { id, name, area, agency, point } of permits) {
+      if (this.#facilities.has(id)) continue;
+      const matches = area ? byName.all(area) : [];
+      const parent = matches.length === 1 ? matches[0]?.id : undefined;
+      const code = agency === 'USFS' ? 'FS' : agency;
+      const located = point && this.#locator.locate(point);
+      insert([
+        id,
+        name,
+        'permit',
+        'Vehicle Permit',
+        parent ?? null,
+        code && agencies.has(code) ? code : null,
+        located?.lat ?? null,
+        located?.lon ?? null,
+        located?.corrected ? 'corrected' : null,
+        JSON.stringify(located?.state ? [located.state] : []),
+        located?.state ? 'coordinates' : null,
+        1,
+        0,
+      ]);
+      this.#facilities.add(id);
+    }
+  }
+
   async #loadMembership(): Promise<void> {
     const statement = this.#db.prepare(
       'INSERT INTO facility_area (facility_id, area_id) VALUES (?, ?) ON CONFLICT DO NOTHING',
@@ -455,6 +526,12 @@ class DirectoryLoader {
     });
   }
 
+  #rememberMap(id: string, raw = ''): void {
+    const url = raw.trim();
+    const parsed = webLink(url);
+    if (parsed) this.#maps.set(copyString(id), { key: mapKey(parsed), url: copyString(url) });
+  }
+
   async #loadLinks(): Promise<void> {
     const insert = insertInto(this.#db, 'link', ['entity_id', 'title', 'type', 'url']);
     const seen = new Set<string>();
@@ -462,7 +539,10 @@ class DirectoryLoader {
       const url = rawUrl.trim();
       // Tour links are left out: 275 tour IDs are also area IDs, and only `EntityType` tells them apart.
       if (entityType !== 'Asset' || !this.#isKnownEntity(entityId)) return;
-      if (!/^https?:\/\//i.test(url) || !URL.canParse(url)) return;
+      const parsed = webLink(url);
+      if (!parsed) return;
+      const map = this.#maps.get(entityId);
+      if (map && map.key === mapKey(parsed)) this.#maps.delete(entityId);
       const title = cleanText(rawTitle);
       const type = cleanText(rawType);
       const key = copyString(`${entityId}\n${url}\n${title}`);
@@ -471,6 +551,7 @@ class DirectoryLoader {
       // Some types are bare code numbers the export doesn't explain.
       insert([entityId, title, type && !/^\d+$/.test(type) ? type : null, url]);
     });
+    for (const [id, map] of this.#maps) insert([id, null, 'Map', map.url]);
   }
 
   // ── Permit entries and tours ────────────────────────────────────────
@@ -611,7 +692,7 @@ class DirectoryLoader {
     this.memberRows.CampsiteAttributes = load.attributeRows;
     this.memberRows.PermittedEquipment = load.equipmentRows;
     this.memberRows.Campsites = load.campsiteRows;
-    this.#siteFacilities = load.facilities;
+    this.siteFacilities = load.facilities;
     this.#campsites = load.campsiteRows;
     this.#managementSites = load.managementSites;
     const joined = load.campsiteRows - load.orphanSites;
@@ -641,7 +722,7 @@ class DirectoryLoader {
   finishRows(): DirectoryCounts {
     this.#placeCampgroundsFromSites();
     const setCreated = this.#db.prepare('UPDATE facility SET first_site_created = ? WHERE id = ?');
-    for (const [facilityId, { firstCreated }] of this.#siteFacilities) {
+    for (const [facilityId, { firstCreated }] of this.siteFacilities) {
       if (firstCreated) setCreated.run(firstCreated, facilityId);
     }
     this.#db.exec(`
@@ -674,7 +755,7 @@ class DirectoryLoader {
       'UPDATE facility SET lat = ?, lon = ?, coord_source = ?, states = ?, state_source = ? WHERE id = ?',
     );
     for (const [facilityId, { address, area }] of this.#unplaced) {
-      const sites = this.#siteFacilities.get(facilityId);
+      const sites = this.siteFacilities.get(facilityId);
       if (!sites || sites.located === 0) continue;
       const point = this.#locator.locate({
         lat: sites.latSum / sites.located,

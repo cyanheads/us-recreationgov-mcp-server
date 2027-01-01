@@ -125,6 +125,11 @@ describe('resolving names', () => {
     expect(data?.reason).toBe('unknown_activity');
     expect(message).toContain('"KAYAKING" (100007)');
   });
+
+  it('identifies a facility ID passed as an area ID', () => {
+    const filters = placeFilters(directory, { area_id: PINEGROVE }, 'facility');
+    expect(filters.notices.join(' ')).toContain('232147 is a facility_id');
+  });
 });
 
 describe('distanceMiles', () => {
@@ -150,7 +155,7 @@ describe('reading records', () => {
 
   async function read(input: PlaceInput) {
     using directory = await getDirectory(new AbortController().signal);
-    const filters = placeFilters(directory.handle, input, 'facility');
+    const filters = placeFilters(directory, input, 'facility');
     const options = { includeUnlisted: false };
     return {
       names: filterNames(filters),

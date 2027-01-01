@@ -445,8 +445,10 @@ describe('recreation_find_facilities', () => {
       const { data } = await find(input);
       expect(data).toMatchObject({ facilities: [], total: 0, hidden_unlisted: 1 });
       expect(data.notice).toMatch(
-        /^1 unlisted record matches: "Yosemite National Park Ticketed Entry"\. It has no page today; repeat with include_unlisted: true\. No record matched\./,
+        /^1 unlisted record matches: "Yosemite National Park Ticketed Entry"\. It has no page today; repeat with include_unlisted: true\./,
       );
+      expect(data.notice).not.toContain('No record matched.');
+      expect(data.notice).toContain('Alone,');
       const all = (await find({ ...input, include_unlisted: true })).data;
       expect(all).toMatchObject({ total: 1, hidden_unlisted: 0 });
       expect(all.facilities[0]).toMatchObject({

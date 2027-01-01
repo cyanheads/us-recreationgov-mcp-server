@@ -724,6 +724,10 @@ describe('recreation_find_campgrounds', () => {
       expect(bigCreek).toMatchObject({ listed: false });
       expect(bigCreek).not.toHaveProperty('booking_url');
 
+      const hidden = await find({ state: 'AZ' });
+      expect(hidden.data).toMatchObject({ total: 0, hidden_unlisted: 1 });
+      expect(hidden.data.notice).toContain('1 unlisted campground matches: "PINEGROVE"');
+      expect(hidden.text).not.toContain('No campground matched.');
       const all = (await find({ state: 'AZ', include_unlisted: true })).data;
       expect(all).toMatchObject({ total: 1, hidden_unlisted: 0 });
       expect(all.campgrounds[0]).toMatchObject({ facility_id: '232147', listed: false });

@@ -54,7 +54,7 @@ export interface TypedFacilityFields extends FacilityFields {
   tour_count: number;
 }
 
-const TYPED_COLUMNS = ['entry_count', 'raw_type', 'tour_count'] as const;
+const TYPED_COLUMNS = ['entry_count', 'tour_count'] as const;
 type TypedFacilityRow = FacilityListRow & Pick<FacilityRow, (typeof TYPED_COLUMNS)[number]>;
 
 const typedFacilityFields = (
@@ -91,7 +91,7 @@ export function findFacilities(
   search: FacilitySearch,
 ): FinderPage & { facilities: TypedFacilityFields[] } {
   const { includeUnlisted, kinds, limit, offset, order } = search;
-  const filters = placeFilters(directory.handle, search, 'facility');
+  const filters = placeFilters(directory, search, 'facility');
   if (kinds.length > 0) addListFilter(filters, 'kinds', 'facility.kind', kinds);
   const page = readFinderPage(directory, {
     filters,
@@ -206,11 +206,17 @@ export function getFacilities(
     ];
   });
   const notFound = facilityIds.filter((id) => !rows.has(id));
+  const vehicles = facilities.filter((row) => row.raw_type === 'Vehicle Permit');
   return {
     facilities,
     notFound,
     notices: [
       ...describeUnknownFacilities(directory, notFound),
+      ...(vehicles.length
+        ? [
+            `The reservation archive supplies ${joinNames(vehicles.map(labelFacility))}. RIDB has no facility description, fees or rules for these permits.`,
+          ]
+        : []),
       ...describeBarePermits(facilities),
     ],
   };
@@ -248,8 +254,11 @@ function readSiteSummaries(
 /** If such a permit has entry points at all, only its own page names them. */
 function describeBarePermits(facilities: readonly FacilityRecord[]): string[] {
   const bare = facilities.filter(
-    ({ booking_url, entry_count, kind }) =>
-      kind === 'permit' && entry_count === 0 && booking_url !== undefined,
+    ({ booking_url, entry_count, kind, raw_type }) =>
+      kind === 'permit' &&
+      raw_type !== 'Vehicle Permit' &&
+      entry_count === 0 &&
+      booking_url !== undefined,
   );
   if (bare.length === 0) return [];
   return [

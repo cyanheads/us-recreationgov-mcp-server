@@ -52,6 +52,7 @@ import { type LoadResult, loadDirectory, writeMeta } from '@/services/directory/
 import { SCHEMA_VERSION } from '@/services/directory/schema.js';
 import { loadStateLocator } from '@/services/directory/state-locator.js';
 import type { BuildPhase } from '@/services/directory/types.js';
+import type { VehiclePermit } from '@/services/history/booking-history.js';
 import { EXPORT_DATE, EXPORT_ETAG } from './export-host.js';
 import { tempDir } from './temp-dir.js';
 import { zipArchive } from './zip-archive.js';
@@ -198,6 +199,7 @@ export interface LoadedFixture extends LoadResult {
 export async function loadFixture(
   edits: FixtureEdits = {},
   file: string = join(tempDir(), 'fixture.db'),
+  vehiclePermits: readonly VehiclePermit[] = [],
 ): Promise<LoadedFixture> {
   const db = await openSqliteHandle(file);
   const phases: BuildPhase[] = [];
@@ -208,6 +210,7 @@ export async function loadFixture(
       db,
       loadStateLocator(),
       {
+        vehiclePermits,
         onPhase: (phase) => phases.push(phase),
         pause: () => Promise.resolve(),
         warn: (message, details) => warnings.push({ message, details }),
@@ -232,11 +235,17 @@ export interface FixtureDirectory {
 export async function buildFixtureDirectory(
   mirrorDir: string,
   edits: FixtureEdits = {},
+  vehiclePermits: readonly VehiclePermit[] = [],
 ): Promise<FixtureDirectory> {
   const dir = versionDir(mirrorDir);
   const name = `directory-${EXPORT_ETAG.slice(1, 9)}.db`;
   const file = join(dir, name);
-  const { counts, db, file: loaded, memberRows } = await loadFixture(edits);
+  const {
+    counts,
+    db,
+    file: loaded,
+    memberRows,
+  } = await loadFixture(edits, undefined, vehiclePermits);
   try {
     writeMeta(db, { counts, etag: EXPORT_ETAG, exportDate: EXPORT_DATE });
     // Readers open a DELETE-mode file even from a read-only folder.

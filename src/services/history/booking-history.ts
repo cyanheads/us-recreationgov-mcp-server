@@ -88,10 +88,12 @@ export interface FacilityHistory {
   facilityId: string;
   /** Absent when nobody applied for a permit or ticket by lottery. */
   lottery?: FacilityLottery;
-  /** Absent for the few facilities the RIDB export lacks. */
+  /** Export name or a consistent name from the archive. */
   name?: string;
+  nightlyRates?: NightlyRate[];
   /** By inventory type, then month. Empty for a lottery with no booking rows. */
   reservations: BookingMonth[];
+  tours?: { id: string; name?: string; reservations: BookingMonth[] }[];
 }
 
 /** The packaged fiscal year and the first and last arrival date it covers. */
@@ -105,6 +107,44 @@ const IsoDate = z.string().regex(/^\d{4}-\d\d-\d\d$/);
 const IsoMonth = z.string().regex(/^\d{4}-\d\d$/);
 const Count = z.int().positive();
 const Days = z.int().nonnegative();
+
+const NightlyRateSchema = z.strictObject({
+  raw_type: z.string().min(1),
+  nightly_usd: z.number().positive(),
+  per_stay_usd: z.number().nonnegative(),
+  bookings: Count,
+  bookings_examined: Count,
+});
+/** Fiscal-year estimates from the three modal stay totals. */
+export type NightlyRate = z.infer<typeof NightlyRateSchema>;
+
+const VehicleSchema = z.strictObject({
+  area: z.string().min(1).optional(),
+  agency: z.string().min(1).optional(),
+  point: z
+    .strictObject({ lat: z.number().min(-90).max(90), lon: z.number().min(-180).max(180) })
+    .optional(),
+});
+/** A facility that can fill a gap in the daily export. */
+export type VehiclePermit = z.infer<typeof VehicleSchema> & { id: string; name: string };
+
+const Reservations = z.array(
+  z.strictObject({
+    type: z.string().min(1),
+    months: z.array(
+      z.tuple([
+        IsoMonth,
+        Count,
+        /** p10, p25, p50, p75, p90. */
+        z.tuple([Days, Days, Days, Days, Days]).nullable(),
+        /** Median nights. */
+        Days.nullable(),
+        /** Busiest booking dates. */
+        z.array(z.tuple([IsoDate, Count])).max(3),
+      ]),
+    ),
+  }),
+);
 
 /**
  * The file's layout. Rows are arrays to keep it small, and objects are strict so
@@ -120,23 +160,19 @@ export const BookingHistoryFileSchema = z.strictObject({
     z.strictObject({
       id: z.string().min(1),
       name: z.string().optional(),
-      reservations: z.array(
-        z.strictObject({
-          type: z.string().min(1),
-          months: z.array(
-            z.tuple([
-              IsoMonth,
-              Count,
-              /** p10, p25, p50, p75, p90. */
-              z.tuple([Days, Days, Days, Days, Days]).nullable(),
-              /** Median nights. */
-              Days.nullable(),
-              /** Busiest booking dates. */
-              z.array(z.tuple([IsoDate, Count])).max(3),
-            ]),
-          ),
-        }),
-      ),
+      reservations: Reservations,
+      vehicle: VehicleSchema.optional(),
+      nightlyRates: z.array(NightlyRateSchema).min(1).optional(),
+      tours: z
+        .array(
+          z.strictObject({
+            id: z.string().min(1),
+            name: z.string().min(1).optional(),
+            reservations: Reservations,
+          }),
+        )
+        .min(1)
+        .optional(),
       lottery: z
         .strictObject({
           /** Month, applications, first and last application date. */
@@ -157,6 +193,7 @@ export type BookingHistoryFile = z.infer<typeof BookingHistoryFileSchema>;
 interface BookingHistory {
   facilities: ReadonlyMap<string, FacilityHistory>;
   period: HistoryPeriod;
+  vehiclePermits: VehiclePermit[];
 }
 
 type PackedFacility = BookingHistoryFile['facilities'][number];
@@ -170,14 +207,8 @@ const applied = (firstApplied: string | null, lastApplied: string | null) => ({
   ...(lastApplied && { lastApplied }),
 });
 
-function unpackFacility({
-  earlyAccess,
-  id,
-  lottery,
-  name,
-  reservations,
-}: PackedFacility): FacilityHistory {
-  const rows = reservations.flatMap(({ type, months }) =>
+function unpackMonths(reservations: PackedFacility['reservations']): BookingMonth[] {
+  return reservations.flatMap(({ type, months }) =>
     months.map(([month, bookings, lead, nights, busiest]): BookingMonth => {
       const row: BookingMonth = { inventoryType: type, month, bookings };
       if (lead) {
@@ -191,7 +222,26 @@ function unpackFacility({
       return row;
     }),
   );
+}
+
+function unpackFacility({
+  earlyAccess,
+  id,
+  lottery,
+  name,
+  reservations,
+  nightlyRates,
+  tours,
+}: PackedFacility): FacilityHistory {
+  const rows = unpackMonths(reservations);
   const history: FacilityHistory = { facilityId: id, reservations: rows };
+  if (nightlyRates) history.nightlyRates = nightlyRates;
+  if (tours)
+    history.tours = tours.map((tour) => ({
+      id: tour.id,
+      ...(tour.name && { name: tour.name }),
+      reservations: unpackMonths(tour.reservations),
+    }));
   if (name !== undefined) history.name = name;
   if (lottery) {
     history.lottery = {
@@ -230,6 +280,9 @@ export function loadBookingHistory(
   const { fiscalYear, arrivalsFrom, arrivalsTo, facilities } = BookingHistoryFileSchema.parse(json);
   return {
     period: { fiscalYear, arrivalsFrom, arrivalsTo },
+    vehiclePermits: facilities.flatMap(({ id, name, vehicle }) =>
+      vehicle && name ? [{ id, name, ...vehicle }] : [],
+    ),
     facilities: new Map(facilities.map((facility) => [facility.id, unpackFacility(facility)])),
   };
 }
@@ -244,6 +297,11 @@ function getPackagedHistory(): BookingHistory {
 /** The packaged history for one facility, or undefined when it holds none. */
 export function getHistory(facilityId: string): FacilityHistory | undefined {
   return getPackagedHistory().facilities.get(facilityId);
+}
+
+/** Vehicle permit records to supplement a new directory build. */
+export function getVehiclePermits(): readonly VehiclePermit[] {
+  return getPackagedHistory().vehiclePermits;
 }
 
 /** Bookings in the packaged fiscal year, lottery applications excluded; undefined when it holds none. */

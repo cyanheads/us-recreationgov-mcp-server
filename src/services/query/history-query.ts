@@ -19,9 +19,10 @@ import {
   historyPeriod,
   type LeadDays,
   MIN_DESCRIBED,
+  type NightlyRate,
 } from '@/services/history/booking-history.js';
 import { describeUnknownFacilities, labelFacility } from './facility-ids.js';
-import { facilityPage, listedFacilityUrl } from './page-url.js';
+import { facilityPage, listedFacilityUrl, listedTourUrl } from './page-url.js';
 import { joinNames, plural, quoteName } from './phrasing.js';
 import { present } from './present.js';
 
@@ -32,6 +33,7 @@ export type LotteryOrder = (typeof LOTTERY_ORDERS)[number];
 export interface HistorySearch {
   /** 1 to 12; empty for all. Applies to every month and lottery-date row. */
   arrivalMonths: readonly number[];
+  byTour: boolean;
   facilityIds: readonly string[];
   /** Lottery dates per facility, as is `offset`. */
   limit: number;
@@ -80,7 +82,16 @@ export interface FacilityBookings {
   found: boolean;
   lottery?: LotteryResult;
   name?: string;
+  nightly_rates?: NightlyRate[];
   reservations: ReservationMonth[];
+}
+
+interface TourBookings {
+  booking_url?: string;
+  facility_id: string;
+  name?: string;
+  reservations: ReservationMonth[];
+  tour_id: string;
 }
 
 /** The IDs only a directory can tell from a typing error. */
@@ -96,18 +107,26 @@ export const idsWithoutHistory = (ids: readonly string[]): string[] =>
 export function readBookings(
   directory: Directory | undefined,
   search: HistorySearch,
-): { facilities: FacilityBookings[]; nextOffset?: number; notices: string[] } {
+): {
+  facilities: FacilityBookings[];
+  tours: TourBookings[];
+  nextOffset?: number;
+  notices: string[];
+} {
   const months = new Set(search.arrivalMonths);
   /** Takes `YYYY-MM` and `YYYY-MM-DD`. */
   const isAsked = (date: string) => months.size === 0 || months.has(Number(date.slice(5, 7)));
   const rows = readFacilities(directory, search.facilityIds);
+  const tourNotices: string[] = [];
+  const tours: TourBookings[] = [];
   const facilities = search.facilityIds.map((id): FacilityBookings => {
     const history = getHistory(id);
     const row = rows.get(id);
     if (!history && !row) return { facility_id: id, found: false, reservations: [] };
-    return present({
+    const result: FacilityBookings = present({
       facility_id: id,
-      name: history?.name ?? row?.name,
+      name: row?.name ?? history?.name,
+      nightly_rates: history?.nightlyRates,
       found: true,
       booking_url: directory && bookingUrl(directory, id, row),
       reservations: (history?.reservations ?? [])
@@ -116,6 +135,38 @@ export function readBookings(
       lottery: history?.lottery && toLottery(history.lottery, search, isAsked),
       early_access_lotteries: history?.earlyAccessLotteries?.map(toEarlyAccess),
     });
+    const products = history?.tours ?? [];
+    if (search.byTour) {
+      let unassigned = result.reservations.reduce(
+        (sum, r) => sum + (['TICKET', 'TIMED_ENTRY'].includes(r.inventory_type) ? r.bookings : 0),
+        0,
+      );
+      for (const tour of products) {
+        const reservations = tour.reservations.filter(({ month }) => isAsked(month)).map(toMonth);
+        if (!reservations.length) continue;
+        for (const row of reservations) unassigned -= row.bookings;
+        tours.push(
+          present({
+            facility_id: id,
+            tour_id: tour.id,
+            name: tour.name,
+            booking_url: directory && listedTourUrl(directory, id, tour.id),
+            reservations,
+          }),
+        );
+      }
+      if (unassigned > 0)
+        tourNotices.push(
+          `${labelOf(result)} has ${plural(unassigned, 'booking', 'bookings')} without a specific ticket product in the selected months.`,
+        );
+    } else if (
+      products.filter((tour) => tour.reservations.some(({ month }) => isAsked(month))).length > 1
+    ) {
+      tourNotices.push(
+        `${labelOf(result)} combines several ticket products. Repeat with by_tour: true for their individual lead times.`,
+      );
+    }
+    return result;
   });
   const { limit, offset } = search;
   const hasMore = facilities.some(
@@ -123,6 +174,7 @@ export function readBookings(
   );
   return {
     facilities,
+    tours,
     ...(hasMore && { nextOffset: offset + limit }),
     notices: [
       ...(directory
@@ -135,7 +187,18 @@ export function readBookings(
         idsWithoutHistory(search.facilityIds).flatMap((id) => rows.get(id) ?? []),
       ),
       ...describeOtherMonths(facilities),
-      ...describeSmallCounts(facilities),
+      ...describeSmallCounts([...facilities, ...tours]),
+      ...tourNotices,
+      ...(tours.some((t) => !t.name || !t.booking_url)
+        ? [
+            'Tour IDs identify historical ticket products. A matching export name or listed page may be unavailable.',
+          ]
+        : []),
+      ...(facilities.some((f) => f.nightly_rates)
+        ? [
+            'Nightly and per-stay amounts are estimates before tax for the whole fiscal year. Totals can include cancellations and do not identify individual fees or current or seasonal prices.',
+          ]
+        : []),
       ...describePastDates(facilities, search.offset),
       ...describeTreePermits(facilities),
       ...describeLotteries(facilities, directory !== undefined),
@@ -145,7 +208,7 @@ export function readBookings(
 
 type DirectoryFacility = Pick<
   FacilityRow,
-  'first_site_created' | 'id' | 'kind' | 'name' | 'reservable'
+  'first_site_created' | 'id' | 'kind' | 'name' | 'raw_type' | 'reservable'
 >;
 
 function readFacilities(
@@ -155,7 +218,7 @@ function readFacilities(
   if (!directory) return new Map();
   const rows = directory.handle
     .prepare<DirectoryFacility>(
-      `SELECT id, name, kind, reservable, first_site_created FROM facility
+      `SELECT id, name, kind, raw_type, reservable, first_site_created FROM facility
        WHERE id IN (SELECT value FROM json_each(?))`,
     )
     .all(JSON.stringify(ids));
@@ -251,7 +314,7 @@ const toEarlyAccess = (draw: EarlyAccessLottery): EarlyAccessResult =>
 
 // ── Notices ─────────────────────────────────────────────────────────────
 
-/** A facility the export lacks has no name here. */
+/** Unknown IDs and unnamed historical facilities still have a label. */
 const labelOf = ({ facility_id, name }: Pick<FacilityBookings, 'facility_id' | 'name'>) =>
   name === undefined ? facility_id : labelFacility({ facility_id, name });
 
@@ -292,8 +355,8 @@ const describeOtherMonths = (facilities: readonly FacilityBookings[]): string[] 
   });
 
 /** Why some months have a count and nothing else. */
-function describeSmallCounts(facilities: readonly FacilityBookings[]): string[] {
-  const rows = facilities.flatMap(({ reservations }) => reservations);
+function describeSmallCounts(groups: readonly (FacilityBookings | TourBookings)[]): string[] {
+  const rows = groups.flatMap(({ reservations }) => reservations);
   const notes = [
     ...(rows.some(({ bookings }) => bookings < MIN_DESCRIBED)
       ? [`A month with under ${MIN_DESCRIBED} bookings gives only its count.`]

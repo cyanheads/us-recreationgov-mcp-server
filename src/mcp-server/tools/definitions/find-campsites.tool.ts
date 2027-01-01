@@ -139,6 +139,9 @@ export const findCampsitesTool = tool('recreation_find_campsites', {
       'any',
       'Overnight sites, day-use sites such as picnic shelters, or both. Default any.',
     ),
+    query: optionalText(
+      'Whole words from the site name or loop, case-insensitive and in any order. Site 12 finds 012, not A12. A12 also finds A-012 and A 12. Loop A 005 means site 5 in loop A. Use loop for an exact loop name.',
+    ),
     loop: optionalText(
       'Only sites in this loop, by its whole name in any case, as a row or a notice prints it.',
     ),
@@ -269,6 +272,7 @@ export const findCampsitesTool = tool('recreation_find_campsites', {
       facilityIds: facilities.ids,
       unreadFacilityIds: facilities.unread,
       loop: input.loop,
+      query: input.query,
       fits: input.fits.length > 0 ? input.fits : undefined,
       include: input.include,
       limit,

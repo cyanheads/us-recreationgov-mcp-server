@@ -4,6 +4,7 @@
  */
 
 import type { Directory } from '@/services/directory/directory-store.js';
+import { tourParent } from '@/services/directory/listed-index.js';
 import { getHistory } from '@/services/history/booking-history.js';
 import type { Candidate } from './filters.js';
 import { joinNames, quoteName } from './phrasing.js';
@@ -33,12 +34,21 @@ const isBooked = (id: string) => getHistory(id) !== undefined;
  * `106 is a tour_id (facility 234640) and an area_id.` Short IDs are used for
  * several kinds of record. Point callers to the corresponding inputs.
  */
-function describeOtherIds({ handle }: Directory, ids: readonly string[]): string[] {
+export function describeOtherIds(
+  { handle, tourPaths }: Directory,
+  ids: readonly string[],
+): string[] {
   const stored = handle.prepare<NamedElsewhere>(NAMED_ELSEWHERE_SQL).all(JSON.stringify(ids));
+  const recorded = new Set(stored.filter((row) => row.input === 'tour_id').map((row) => row.id));
+  for (const id of ids) {
+    const path = tourPaths.get(id);
+    if (path && !recorded.has(id))
+      stored.push({ id, input: 'tour_id', facility_id: tourParent(path) });
+  }
   const facilities = new Set(
     stored.flatMap(({ id, input }) => (input === 'facility_id' ? id : [])),
   );
-  // A few vehicle permits have bookings and a page, and no record in the export.
+  // A facility in the fiscal-year archive may be absent from the current directory.
   const unrecorded = ids.filter((id) => isBooked(id) && !facilities.has(id));
   const found: NamedElsewhere[] = [
     ...stored,
@@ -107,7 +117,8 @@ export function describeSelectedIds(
   const waiting: string[] = [];
   const filtered: string[] = [];
   for (const id of absent) {
-    const facility = facilityById.get(id);
+    const path = table === 'tour' && directory.tourPaths.get(id);
+    const facility = facilityById.get(id) ?? (path ? tourParent(path) : undefined);
     if (facility === undefined) unknown.push(id);
     else if (unread.has(facility)) waiting.push(`${id} (facility ${facility})`);
     else filtered.push(id);

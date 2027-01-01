@@ -95,25 +95,33 @@ export function readFinderPage(
     notices: [
       ...filters.notices,
       ...describeHidden(directory, finder, hidden, noun),
-      ...(shown.length === 0 && !isExplained ? explainNoMatch(directory, run, rerun) : []),
+      ...(shown.length === 0 && !isExplained
+        ? explainNoMatch(directory, run, rerun, hidden.length)
+        : []),
       ...(shown.length > 0 && records.length === 0
         ? [describePastEnd(offset, shown.length, noun)]
         : []),
       ...(shown.length > 0
-        ? describeOtherName(filters, noun, { directory, finder, matched: candidates, rerun })
+        ? describeOtherName(filters, noun, shown, { directory, finder, matched: candidates, rerun })
         : []),
       ...describeUnplaced(unplaced, noun),
     ],
   };
 }
 
-function explainNoMatch(directory: Directory, run: FinderRun, rerun: Rerun): string[] {
+function explainNoMatch(
+  directory: Directory,
+  run: FinderRun,
+  rerun: Rerun,
+  hiddenMatches: number,
+): string[] {
   const { filters, finder, noun, pinned } = run;
   const misses = readNearMisses(directory, finder, filters, run);
   return describeZeroHit({
     directory,
     filters,
     finder,
+    hiddenMatches,
     misses: asNearMisses(misses.filter(({ isHidden }) => !isHidden)),
     noun,
     pinned,

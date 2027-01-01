@@ -4,7 +4,15 @@
  * @module services/query/fts-query
  */
 
-import { foldApostrophes, joinApostrophes } from '@/services/directory/schema.js';
+import {
+  ACCESSIBILITY_TOKEN,
+  foldApostrophes,
+  INDEX_PREFIX,
+  isAccessibility,
+  joinApostrophes,
+  stateToken,
+} from '@/services/directory/schema.js';
+import { parseState, type StateCode } from '@/services/directory/state-locator.js';
 
 /** One required term. */
 export interface SearchTerm {
@@ -12,6 +20,8 @@ export interface SearchTerm {
   isGeneric: boolean;
   /** The FTS5 expression it runs as. */
   match: string;
+  /** The text-only alternative retains the caller's name and phrase ranking. */
+  state?: { code: StateCode; literal: string };
   /** As the caller wrote it. */
   text: string;
 }
@@ -101,6 +111,8 @@ const SHORT_FORMS: ReadonlyMap<string, readonly string[]> = new Map([
   ['mtns', ['mountain']],
   ['pt', ['point']],
   ['rec', ['recreation']],
+  ['th', ['trailhead']],
+  ['tr', ['trail']],
 ]);
 
 /** Longest first, so National Park and Preserve gets NPP before NP. */
@@ -213,12 +225,19 @@ function asTyped(term: string): string {
 
 /** The FTS5 expression a term runs as. */
 function matchOf(word: string, term: string): string {
+  const tokens = term.match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+  if (tokens.some(isAccessibility)) {
+    const required = tokens.map((token) =>
+      isAccessibility(token) ? phrase(ACCESSIBILITY_TOKEN) : matchOf(wordOf(token), token),
+    );
+    return required.length > 1 ? `(${required.join(' AND ')})` : required.join('');
+  }
   const group = EQUIVALENTS_BY_WORD.get(word);
   if (group) return anyOf(group);
   const written = writeOut(partsOf(term));
   if (written.length === 0) return asTyped(term);
   // With a mark inside, as in `N.M.`, it is other words to the index than `nm`.
-  const isOneWord = term.match(/[\p{L}\p{M}\p{N}]+/gu)?.length === 1;
+  const isOneWord = tokens.length === 1;
   return isOneWord ? anyOf(written) : `(${written.map(phrase).join(' OR ')} OR ${asTyped(term)})`;
 }
 
@@ -279,18 +298,70 @@ function phraseOf(typed: readonly (readonly [word: string, term: string])[]): st
 export const within = (columns: readonly string[], match: string) =>
   `{${columns.join(' ')}} : (${match})`;
 
+type TypedWord = readonly [word: string, term: string];
+
+/**
+ * Resolve before removing stop words or duplicates. "District of Columbia" needs
+ * its "of", and "West Virginia" must get the first chance at "Virginia".
+ */
+function stateAt(
+  typed: readonly TypedWord[],
+  at: number,
+  last: number,
+): { code: StateCode; size: number } | undefined {
+  const [word, text] = typed[at] as TypedWord;
+  // The longest accepted name is United States Virgin Islands.
+  if (word.length > 2 || word === 'us') {
+    const parts = typed.slice(at, at + 4).map(([part]) => part);
+    while (parts.length) {
+      const code = parseState(parts.join(' '));
+      if (code) return { code, size: parts.length };
+      parts.pop();
+    }
+  }
+  if (at === last && word.length === 2 && text === text.toUpperCase()) {
+    const code = parseState(word);
+    if (code) return { code, size: 1 };
+  }
+  return undefined;
+}
+
 /** Undefined when the text holds no letter or digit. */
 export function buildSearchQuery(text: string): SearchQuery | undefined {
-  const typed = splitTerms(text)
+  const typed = splitTerms(text.replaceAll(INDEX_PREFIX, ' '))
     .map((term) => [wordOf(term), term] as const)
     .filter(([word]) => word !== '');
-  const words = new Map(typed);
-  const meaningful = [...words].filter(([word]) => !STOP_WORDS.has(word));
-  const terms = (meaningful.length > 0 ? meaningful : [...words]).map(([word, term]) => ({
-    text: term,
-    match: matchOf(word, term),
-    isGeneric: GENERIC_WORDS.has(word),
-  }));
+  const last = typed.findLastIndex(([word]) => !GENERIC_WORDS.has(word));
+  const dropStops = typed.some(([word]) => !STOP_WORDS.has(word));
+  const words = new Map<string, SearchTerm>();
+  for (let i = 0; i < typed.length; i++) {
+    const [word, term] = typed[i] as TypedWord;
+    // A trailing IN has always been optional in a longer query.
+    if (dropStops && STOP_WORDS.has(word)) continue;
+    const state = stateAt(typed, i, last);
+    if (!state) {
+      words.set(word, {
+        text: term,
+        match: matchOf(word, term),
+        isGeneric: GENERIC_WORDS.has(word),
+      });
+      continue;
+    }
+    const { code, size } = state;
+    const span = typed.slice(i, i + size);
+    const literal = span
+      .filter(([part]) => !dropStops || !STOP_WORDS.has(part))
+      .map(([part, raw]) => matchOf(part, raw))
+      .join(' AND ');
+    words.set(span.map(([part]) => part).join(' '), {
+      state: { code, literal },
+      text: span.map(([, raw]) => raw).join(' '),
+      match: `(${literal} OR state:${phrase(stateToken(code))})`,
+      isGeneric: false,
+    });
+    i += size - 1;
+  }
+  const terms = [...words.values()];
   return terms.length > 0
     ? {
         text,

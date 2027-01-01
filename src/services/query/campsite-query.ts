@@ -56,6 +56,7 @@ import {
   SiteFilters,
   siteIndexOf,
 } from './site-filters.js';
+import { siteLabelMatch } from './site-label.js';
 import { describePastEnd, type Noun } from './zero-hit.js';
 
 const SITES: Noun = { one: 'site', many: 'sites' };
@@ -74,6 +75,7 @@ export interface CampsiteSearch {
   limit: number;
   loop?: string | undefined;
   offset: number;
+  query?: string | undefined;
   sites: SiteCriteria;
   /** Sites also asked for, which this call leaves for another one. */
   unreadCampsiteIds: readonly string[];
@@ -138,7 +140,7 @@ export interface CampsitePage {
 
 const DEFAULT_FITS: readonly Fit[] = ['yes', 'unknown'];
 
-type SiteFacility = Pick<FacilityRow, 'id' | 'kind' | 'name' | 'reservable' | 'rowid'>;
+type SiteFacility = Pick<FacilityRow, 'id' | 'kind' | 'name' | 'raw_type' | 'reservable' | 'rowid'>;
 
 /** One site under consideration. */
 interface Entry {
@@ -186,9 +188,6 @@ export function mergeLoops(spellings: readonly LoopCount[]): LoopCount[] {
   return [...loops.values()].sort((a, b) => naturally.compare(a.name, b.name));
 }
 
-/** The bit of `Entry.failed` for a site outside the loop asked for. */
-const loopBitOf = (filters: SiteFilters) => 1 << filters.names.length;
-
 const isSingle = (bits: number) => bits !== 0 && (bits & (bits - 1)) === 0;
 
 /** Runs one search over the facilities asked for and reads its page. */
@@ -200,7 +199,12 @@ export function findCampsites(directory: Directory, search: CampsiteSearch): Cam
   const named = campsiteIds.length > 0 ? readNamedSites(directory, campsiteIds) : undefined;
   // Whoever names a site wants its verdict, a no included.
   const fits = rig ? (search.fits ?? (named ? FITS : DEFAULT_FITS)) : FITS;
-  const names = [...filters.names, ...(loop === undefined ? [] : ['loop'])];
+  const matchesLabel = search.query ? siteLabelMatch(search.query) : undefined;
+  const names = filters.names;
+  const loopBit = loop === undefined ? 0 : 1 << names.length;
+  if (loopBit) names.push('loop');
+  const queryBit = matchesLabel ? 1 << names.length : 0;
+  if (queryBit) names.push('query');
   const wantedLoop = loop === undefined ? undefined : loopKey(loop);
 
   const facilityIds =
@@ -235,7 +239,10 @@ export function findCampsites(directory: Directory, search: CampsiteSearch): Cam
       const verdict = filters.judge(index);
       const isInLoop =
         wantedLoop === undefined || (label.loop !== null && loopKey(label.loop) === wantedLoop);
-      const failed = verdict.failed | (isInLoop ? 0 : loopBitOf(filters));
+      const failed =
+        verdict.failed |
+        (isInLoop ? 0 : loopBit) |
+        (matchesLabel && !matchesLabel(label.name, label.loop) ? queryBit : 0);
       const { fit } = verdict;
       entries.push({ facility, index, label, failed, fit });
       if (failed !== 0 || !filters.hasUsage(index)) continue;
@@ -266,9 +273,11 @@ export function findCampsites(directory: Directory, search: CampsiteSearch): Cam
     filters,
     fits,
     isFitWanted,
+    loopBit,
     matches,
     named,
     names,
+    queryBit,
     rows,
     search,
   };
@@ -279,12 +288,16 @@ export function findCampsites(directory: Directory, search: CampsiteSearch): Cam
       ...filters.applied,
       ...(rig && { fits: [...fits] }),
       ...(loop !== undefined && { loop }),
+      ...(matchesLabel && search.query !== undefined && { query: search.query }),
     },
     campsites: readSites(directory, columns, page, { include, rig, rows }),
     facilities,
     total: matches.length,
     ...(nextOffset !== undefined && { nextOffset }),
     notices: [
+      ...(search.query && !matchesLabel
+        ? ['The query holds no site name, number or loop words, so it was left out.']
+        : []),
       ...describeFacilities(context),
       ...describeNamed(context),
       ...(matches.length === 0 ? explainNoSites(context) : []),
@@ -309,14 +322,14 @@ export function findCampsites(directory: Directory, search: CampsiteSearch): Cam
 function readFacilities({ handle }: Directory, ids: readonly string[]): Map<string, SiteFacility> {
   const rows = handle
     .prepare<SiteFacility>(
-      `SELECT rowid, id, name, kind, reservable FROM facility
+      `SELECT rowid, id, name, kind, raw_type, reservable FROM facility
        WHERE id IN (SELECT value FROM json_each(?))`,
     )
     .all(JSON.stringify(ids));
   return new Map(rows.map((row) => [row.id, row]));
 }
 
-/** What the order and the `loop` filter need, which the columns leave out. */
+/** What the order and the label filters need, which the columns leave out. */
 const readLabels = (
   { handle }: Directory,
   column: 'facility_id' | 'id',
@@ -421,11 +434,13 @@ interface NoticeContext {
   /** The verdicts returned. */
   fits: readonly Fit[];
   isFitWanted: (entry: Pick<Entry, 'fit'>) => boolean;
+  loopBit: number;
   matches: readonly Entry[];
   /** The sites `campsiteIds` names that exist, wherever they are. Undefined without the input. */
   named: readonly SiteLabel[] | undefined;
   /** The bits of `Entry.failed`. */
   names: readonly string[];
+  queryBit: number;
   rows: ReadonlyMap<string, SiteFacility>;
   search: CampsiteSearch;
 }
@@ -491,8 +506,10 @@ function describeLeftOut({
   entries,
   filters,
   isFitWanted,
+  loopBit,
   matches,
   named = [],
+  queryBit,
 }: NoticeContext): string[] {
   const matched = new Set(matches);
   const entryBySite = new Map(entries.map((entry) => [entry.label, entry]));
@@ -503,7 +520,8 @@ function describeLeftOut({
     const { failed, index } = entry;
     const causes = [
       ...filters.failuresAt(index),
-      ...(failed & loopBitOf(filters) ? ['loop'] : []),
+      ...(failed & loopBit ? ['loop'] : []),
+      ...(failed & queryBit ? ['query'] : []),
       ...(isFitWanted({ fit: filters.fitAt(index) }) ? [] : ['fits']),
     ];
     const cause = joinNames(causes);
@@ -532,7 +550,14 @@ function describeRigNotes({ entries, filters, matches, search }: NoticeContext):
 }
 
 /** For each of `names`, and after them for several at once, the sites only silence leaves out. */
-function countUnstated({ entries, filters, isFitWanted, names }: NoticeContext): number[] {
+function countUnstated({
+  entries,
+  filters,
+  isFitWanted,
+  loopBit,
+  names,
+  queryBit,
+}: NoticeContext): number[] {
   const counts: number[] = [];
   for (const entry of entries) {
     const { failed, index } = entry;
@@ -540,7 +565,7 @@ function countUnstated({ entries, filters, isFitWanted, names }: NoticeContext):
     if (isSingle(failed)) {
       if (isFitWanted(entry)) filters.countUnstated(counts, failed, index);
     } else if (
-      (failed & loopBitOf(filters)) === 0 &&
+      (failed & (loopBit | queryBit)) === 0 &&
       filters.isUndecided(index) &&
       isFitWanted({ fit: filters.fitAt(index) })
     ) {

@@ -64,6 +64,8 @@ export interface Directory extends Disposable {
   /** Files the sitemap index names. Undefined until it has been read. */
   readonly sitemapFilesExpected: number | undefined;
   readonly sitemapFilesRead: number;
+  /** Tour paths from the same page lists as `listed`, pinned for this request. */
+  readonly tourPaths: ReadonlyMap<string, string>;
 }
 
 /** An open generation, shared by the requests using it. */
@@ -86,6 +88,7 @@ class Generation {
       dataAsOf: this.current.exportDate,
       handle: this.#handle,
       listed: (kind, id) => pages.lookup(kind, id),
+      tourPaths: pages.tourPaths,
       siteColumns: () => {
         this.#columns ??= readSiteColumns(this.#handle);
         return this.#columns;

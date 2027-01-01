@@ -71,6 +71,7 @@ describe('describeZeroHit', () => {
       directory,
       filters,
       finder: FINDER,
+      hiddenMatches: 0,
       noun: NOUN,
       rerun: () => [],
       ...context,
@@ -85,6 +86,12 @@ describe('describeZeroHit', () => {
     );
     expect(await explain({ names, misses: [miss('a', [1, 2])] })).toBe(
       'No campground matched. Without agency, 1 matches.',
+    );
+  });
+
+  it('keeps filter advice when all matches are hidden', async () => {
+    expect(await explain({ hiddenMatches: 2, names: ['state'], misses: [miss('a', [0])] })).toBe(
+      'Without state, 1 matches.',
     );
   });
 

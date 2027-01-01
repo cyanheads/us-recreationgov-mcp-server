@@ -16,7 +16,7 @@ import {
   choiceList,
   idList,
   includeUnlistedSchema,
-  optionalText,
+  placeQuery,
   stateSchema,
   unreadIds,
 } from './_shared-schemas.js';
@@ -70,8 +70,8 @@ export const findPermitEntriesTool = tool('recreation_find_permit_entries', {
         `Up to ${MAX_ENTRIES} entry IDs from a previous result. Only entries matching the other filters, including facility_ids, are returned.`,
       );
     },
-    query: optionalText(
-      'Words from the name, type, permit zone, district, town, permit name, or description. Every word must appear.',
+    query: placeQuery(
+      'Words from the name, type, permit zone, district, town, permit name or description.',
     ),
     state: stateSchema,
     sections: choiceList(

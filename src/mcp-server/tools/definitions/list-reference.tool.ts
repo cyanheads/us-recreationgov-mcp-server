@@ -7,6 +7,7 @@
 import { tool, z } from '@cyanheads/mcp-ts-core';
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { getDirectory, getStatus } from '@/services/directory/directory-store.js';
+import { ATTRIBUTE_FILTERS } from '@/services/directory/site-attributes.js';
 import type { BuildStatus } from '@/services/directory/types.js';
 import { historyPeriod } from '@/services/history/booking-history.js';
 import { slicePage } from '@/services/query/finder-page.js';
@@ -39,28 +40,6 @@ const TOPICS = [
 ] as const;
 
 const ENTRIES: Noun = { one: 'entry', many: 'entries' };
-
-/** The campsite attributes a site filter reads, each with the inputs that do. */
-const ATTRIBUTE_FILTERS: ReadonlyMap<string, readonly string[]> = new Map([
-  ['Accessibility', ['accessible']],
-  ['Accessible Occupant Message', ['accessible']],
-  ['Driveway Entry', ['driveway_entry']],
-  ['Driveway Length', ['rig']],
-  ['Electricity Hookup', ['hookups', 'min_amps']],
-  ['Full Hookup', ['hookups', 'min_amps']],
-  ['Max Num of People', ['min_people', 'party_size']],
-  ['Max Num of Vehicles', ['rig']],
-  ['Max Vehicle Length', ['rig']],
-  ['Min Num of People', ['party_size']],
-  ['Pets Allowed', ['pets_allowed']],
-  ['Proximity to Water', ['water_proximity']],
-  ['Sewer Hookup', ['hookups']],
-  ['Site Access', ['rig']],
-  ['Site Length', ['rig']],
-  ['Tent Pad Length', ['rig']],
-  ['Tent Pad Width', ['rig']],
-  ['Water Hookup', ['hookups']],
-]);
 
 /** An attribute's entry with the filters that read it. One without a filter says nothing. */
 function describeAttribute(entry: ReferenceEntry): ReferenceEntry {

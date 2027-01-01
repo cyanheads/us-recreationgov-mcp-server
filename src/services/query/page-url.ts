@@ -7,6 +7,7 @@
  */
 
 import type { Directory } from '@/services/directory/directory-store.js';
+import { tourParent } from '@/services/directory/listed-index.js';
 import {
   type FacilityKind,
   type FacilityRow,
@@ -32,7 +33,7 @@ const RESERVABLE_PATHS: Partial<Record<FacilityKind, string>> = {
 };
 
 /** A facility, as far as its page depends on it. */
-export type PageFacility = Pick<FacilityRow, 'id' | 'kind' | 'reservable'>;
+export type PageFacility = Pick<FacilityRow, 'id' | 'kind' | 'raw_type' | 'reservable'>;
 
 const urlOf = (...segments: string[]) =>
   [SITE_URL, ...segments.map((segment) => encodeURI(segment))].join('/');
@@ -58,21 +59,34 @@ function pageOf(
 
 export function facilityPage(
   directory: Directory,
-  { id, kind, reservable }: PageFacility,
+  { id, kind, reservable, raw_type }: PageFacility,
 ): RecordPage {
   return pageOf(directory, 'facility', id, () =>
-    urlOf((reservable === 1 && RESERVABLE_PATHS[kind]) || 'camping/poi', id),
+    urlOf(
+      (reservable === 1 &&
+        (raw_type === 'Vehicle Permit' ? 'vehiclepermits' : RESERVABLE_PATHS[kind])) ||
+        'camping/poi',
+      id,
+    ),
   );
 }
 
-/**
- * The page of a facility the export lacks, as it does a few vehicle permits
- * people still book. Without its kind no path can be built, so only a page list
- * that names it gives one.
- */
+/** Without a directory record only the sitemap can supply a facility's path. */
 export function listedFacilityUrl(directory: Directory, id: string): string | undefined {
   const listed = directory.listed('facility', id);
   return listed.state === 'listed' ? `${SITE_URL}${listed.path}` : undefined;
+}
+
+/** Historical tickets can have no current tour, or no longer belong to this desk. */
+export function listedTourUrl(
+  directory: Directory,
+  facilityId: string,
+  tourId: string,
+): string | undefined {
+  const listed = directory.listed('tour', tourId);
+  return listed.state === 'listed' && tourParent(listed.path) === facilityId
+    ? `${SITE_URL}${listed.path}`
+    : undefined;
 }
 
 export function areaPage(directory: Directory, areaId: string): RecordPage {

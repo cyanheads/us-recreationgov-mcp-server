@@ -11,6 +11,7 @@ import { readdirSync, renameSync, rmdirSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { McpError } from '@cyanheads/mcp-ts-core/errors';
 import { openSqliteHandle } from '@cyanheads/mcp-ts-core/mirror';
+import type { VehiclePermit } from '../history/booking-history.js';
 import { buildFailure, exportRejected, hasReason } from './build-errors.js';
 import type { ControlDb } from './control-db.js';
 import {
@@ -91,6 +92,8 @@ export interface BuildOptions {
   control: ControlDb;
   deadlineMs: number;
   exportUrl: string;
+  /** Load the packaged supplement only when writing a new generation. */
+  getVehiclePermits?: () => readonly VehiclePermit[];
   /** Replaces {@link MINIMUM_ROWS}, for exports smaller than the real one. */
   minimumRows?: Readonly<Partial<Record<ExportTable, number>>>;
   mirrorDir: string;
@@ -194,6 +197,7 @@ class DirectoryBuild {
         const read = (table: ExportTable) =>
           progress.count(remote.read(members.get(table) as ZipEntry, signal));
         loaded = await loadDirectory(read, db, loadStateLocator(), {
+          vehiclePermits: this.#options.getVehiclePermits?.() ?? [],
           onPhase: (phase) => progress.enter(phase),
           pause: async () => {
             await new Promise((resolve) => setImmediate(resolve));

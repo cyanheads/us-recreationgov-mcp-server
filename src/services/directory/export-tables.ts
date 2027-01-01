@@ -36,6 +36,7 @@ export const EXPORT_TABLES = {
     'RecAreaDescription',
     'RecAreaDirections',
     'RecAreaUseFeeDescription',
+    'RecAreaMapURL',
   ],
   FacilityAddresses: [
     'FacilityID',
@@ -66,6 +67,7 @@ export const EXPORT_TABLES = {
     'FacilityUseFeeDescription',
     'FacilityAccessibilityText',
     'FacilityAdaAccess',
+    'FacilityMapURL',
   ],
   RecAreaFacilities: ['RecAreaID', 'FacilityID'],
   EntityActivities: ['ActivityID', 'EntityID'],

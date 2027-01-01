@@ -9,17 +9,13 @@
 
 import type { Directory } from '@/services/directory/directory-store.js';
 import type { ReadHandle } from '@/services/directory/read-only-handle.js';
-import {
-  foldApostrophes,
-  joinApostrophes,
-  SEARCH_INDEXES,
-  type SearchTable,
-} from '@/services/directory/schema.js';
+import { foldApostrophes, joinApostrophes, SEARCH_INDEXES } from '@/services/directory/schema.js';
 import {
   type Candidate,
   countSearchMatches,
   describeStateCodes,
   type Finder,
+  rowidsOf,
   sortOut,
 } from './filters.js';
 import {
@@ -27,6 +23,7 @@ import {
   type SearchQuery,
   type SearchTerm,
   shortenedQueries,
+  shortFormsIn,
   tellingTerms,
   within,
 } from './fts-query.js';
@@ -53,11 +50,12 @@ const wordsOf = (text: string) => tokensOf(joinApostrophes(foldApostrophes(text)
 const runTogether = ({ text }: SearchTerm) => wordsOf(text).join('');
 
 /** Insertions, deletions, substitutions, and swaps of neighbours that turn one word into another. */
-function editDistance(a: string, b: string): number {
+function editDistance(a: string, b: string, allowed: number): number {
   let beforeLast: number[] = [];
   let last = Array.from({ length: b.length + 1 }, (_, j) => j);
   for (let i = 1; i <= a.length; i++) {
     const row = [i];
+    let least = i;
     for (let j = 1; j <= b.length; j++) {
       const isSame = a[i - 1] === b[j - 1];
       let cost = Math.min(
@@ -69,7 +67,9 @@ function editDistance(a: string, b: string): number {
         cost = Math.min(cost, (beforeLast[j - 2] as number) + 1);
       }
       row.push(cost);
+      least = Math.min(least, cost);
     }
+    if (least > allowed) return least;
     beforeLast = last;
     last = row;
   }
@@ -80,14 +80,20 @@ function editDistance(a: string, b: string): number {
 interface Vocabulary {
   /** `bigmeadows` to `big meadows`: neighbours that people run together. */
   joined: ReadonlyMap<string, string>;
+  /** Activity and amenity terms have meanings of their own even in a place query. */
+  protectedWords: ReadonlySet<string>;
   /** Each word, with how many names hold it. */
   words: ReadonlyMap<string, number>;
 }
 
 function readVocabulary({ handle }: Directory, { from, scope, table }: Finder): Vocabulary {
+  const parents =
+    table === 'tour' || table === 'permit_entry'
+      ? ` UNION ALL SELECT name FROM facility WHERE id IN (SELECT facility_id FROM ${table})`
+      : '';
   const names = handle
     .prepare<{ name: string }>(
-      `SELECT ${table}.name AS name FROM ${from} WHERE ${scope} UNION ALL SELECT name FROM area`,
+      `SELECT ${table}.name AS name FROM ${from} WHERE ${scope} UNION ALL SELECT name FROM area${parents}`,
     )
     .all();
   const joined = new Map<string, string>();
@@ -103,7 +109,10 @@ function readVocabulary({ handle }: Directory, { from, scope, table }: Finder): 
       joined.set(word + next, `${word} ${next}`);
     });
   }
-  return { joined, words };
+  const labels = handle
+    .prepare<{ name: string }>('SELECT name FROM activity UNION SELECT name FROM attribute')
+    .all();
+  return { joined, words, protectedWords: new Set(labels.flatMap(({ name }) => wordsOf(name))) };
 }
 
 /** Each finder's vocabulary, dropped with its generation. */
@@ -123,25 +132,23 @@ function vocabularyOf(directory: Directory, finder: Finder): Vocabulary {
   return vocabulary;
 }
 
-/** The nearest word in use, the most used of equals. A word in use is nearest to itself. */
-function nearestWord(word: string, { words }: Vocabulary): string | undefined {
-  if (word.length < MIN_LETTERS) return undefined;
+/** Closest first, the most used of equals. A word in use is nearest to itself. */
+function nearWords(word: string, { words }: Vocabulary) {
+  const near: { distance: number; uses: number; word: string }[] = [];
+  if (word.length < MIN_LETTERS) return near;
   const allowed = word.length < LONG_WORD ? 1 : 2;
-  let best: { distance: number; uses: number; word: string } | undefined;
   for (const [candidate, uses] of words) {
     if (Math.abs(candidate.length - word.length) > allowed) continue;
-    const distance = editDistance(word, candidate);
+    const distance = editDistance(word, candidate, allowed);
     if (distance > allowed) continue;
-    if (!best || distance < best.distance || (distance === best.distance && uses > best.uses)) {
-      best = { distance, uses, word: candidate };
-    }
+    near.push({ distance, uses, word: candidate });
   }
-  return best?.word;
+  return near.sort((a, b) => a.distance - b.distance || b.uses - a.uses);
 }
 
 function respell(term: SearchTerm, vocabulary: Vocabulary): string | undefined {
   const word = runTogether(term);
-  return vocabulary.joined.get(word) ?? nearestWord(word, vocabulary);
+  return vocabulary.joined.get(word) ?? nearWords(word, vocabulary)[0]?.word;
 }
 
 /**
@@ -275,27 +282,55 @@ export function respellQuery(
   search: QuerySearch,
   isUnmatched: (term: SearchTerm) => boolean,
 ): MissRespelling | undefined {
-  const { directory, finder, query, rerun } = search;
-  const rejoined = rejoinQuery(search);
-  if (rejoined) return rejoined;
+  return (
+    tryShortForms(search) ??
+    rejoinQuery(search) ??
+    correctUnmatched(search, isUnmatched) ??
+    correctName(search, new Set())
+  );
+}
+
+/** Prefer an abbreviated trail name over an incidental mention of "trail head". */
+function tryShortForms(
+  { directory, finder, query, rerun }: QuerySearch,
+  answered?: ReadonlySet<number>,
+): MissRespelling | undefined {
   for (const text of shortenedQueries(query.text)) {
     const shorter = buildSearchQuery(text);
-    if (!shorter || !countSearchMatches(directory.handle, finder, shorter.match)) continue;
+    if (!shorter) continue;
+    const forms = shortFormsIn(shorter);
+    const trail = forms.has('th') || forms.has('tr');
+    if (answered && !trail) continue;
+    if (trail) {
+      const named = namedMatch({ directory, finder, query: shorter, rerun }, answered ?? new Set());
+      if (named) return named;
+      continue;
+    }
+    if (!countSearchMatches(directory.handle, finder, shorter.match)) continue;
     const { shown } = sortOut(rerun(shorter));
-    if (shown.length) {
+    if (shown.length)
       return {
         count: shown.length,
         counted: 'shown',
         text,
         notices: describeStateCodes(shorter, 'suggestion'),
       };
-    }
   }
-  if (!query.terms.some(isUnmatched)) return undefined;
+  return undefined;
+}
+
+function correctUnmatched(
+  search: QuerySearch,
+  isUnmatched: (term: SearchTerm) => boolean,
+): MissRespelling | undefined {
+  const { directory, finder, query, rerun } = search;
+  // A place can have no records here. Correcting “Washington DC” to “Washington” changes states.
+  const needsSpelling = (term: SearchTerm) => !term.state && isUnmatched(term);
+  if (!query.terms.some(needsSpelling)) return undefined;
 
   const vocabulary = vocabularyOf(directory, finder);
   const texts = query.terms.map((term) =>
-    isUnmatched(term) ? respell(term, vocabulary) : term.text,
+    needsSpelling(term) ? respell(term, vocabulary) : term.text,
   );
   const text = texts.join(' ');
   const respelled = buildSearchQuery(text);
@@ -316,16 +351,60 @@ export interface NameSearch extends QuerySearch {
   matched: readonly Candidate[];
 }
 
-/** The rows an FTS5 expression matches. */
-const rowidsOf = (handle: ReadHandle, search: SearchTable, match: string): ReadonlySet<number> =>
-  new Set(
-    handle
-      .prepare<{ rowid: number }>(`SELECT rowid FROM ${search} WHERE ${search} MATCH ?`)
-      .all(match)
-      .map(({ rowid }) => rowid),
-  );
-
 const matchesOf = (query: SearchQuery) => tellingTerms(query).map(({ match }) => match);
+
+/** A new result must hold every telling word in one name, never a patchwork of unrelated names. */
+function namedMatch(
+  { directory, finder, query, rerun }: QuerySearch,
+  answered: ReadonlySet<number>,
+): MissRespelling | undefined {
+  const { columns } = SEARCH_INDEXES[finder.search];
+  const fields = ['name', 'area_name', 'facility_name'].filter((key) =>
+    Object.hasOwn(columns, key),
+  );
+  const match = matchesOf(query).join(' AND ');
+  const named = rowidsOf(
+    directory.handle,
+    finder.search,
+    fields.map((field) => `(${within([field, 'state'], match)})`).join(' OR '),
+  );
+  if (!named.size) return undefined;
+  const { shown } = sortOut(rerun(query));
+  if (!shown.some(({ rowid }) => named.has(rowid) && !answered.has(rowid))) return undefined;
+  return {
+    count: shown.length,
+    text: query.text,
+    counted: 'shown',
+    notices: describeStateCodes(query, 'suggestion'),
+  };
+}
+
+/** Try a word that is in use elsewhere only with enough context to identify one place. */
+function correctName(
+  search: QuerySearch,
+  answered: ReadonlySet<number>,
+): MissRespelling | undefined {
+  const { directory, finder, query } = search;
+  const terms = query.terms.filter((term) => !term.isGeneric && !term.state);
+  if (terms.length < 2) return undefined;
+  const vocabulary = vocabularyOf(directory, finder);
+  const original = new Set(terms.map(runTogether));
+  const trials = terms.flatMap((term) => {
+    const word = runTogether(term);
+    if (word.length < 5 || vocabulary.protectedWords.has(word)) return [];
+    return nearWords(word, vocabulary)
+      .filter((candidate) => !original.has(candidate.word))
+      .map((candidate) => ({ ...candidate, term }));
+  });
+  for (const { term, word } of trials.sort((a, b) => a.distance - b.distance || b.uses - a.uses)) {
+    const text = query.terms.map((t) => (t === term ? word : t.text)).join(' ');
+    const alternate = text.length <= MAX_QUERY_LENGTH && buildSearchQuery(text);
+    if (!alternate) continue;
+    const named = namedMatch({ ...search, query: alternate }, answered);
+    if (named) return named;
+  }
+  return undefined;
+}
 
 /**
  * Another spelling for a query when no record it matched is called what it says.
@@ -337,11 +416,16 @@ export function respellName(search: NameSearch): Respelling | undefined {
   const { directory, finder, matched, query, rerun } = search;
   const { handle } = directory;
   const { identityColumns, townColumns } = SEARCH_INDEXES[finder.search];
-  const called = within([...identityColumns, ...townColumns], matchesOf(query).join(' AND '));
+  const called = within(
+    [...identityColumns, ...townColumns, 'state'],
+    matchesOf(query).join(' AND '),
+  );
   const isCalled = rowidsOf(handle, finder.search, called);
   if (matched.some(({ rowid }) => isCalled.has(rowid))) return undefined;
 
   const answered = new Set(matched.map(({ rowid }) => rowid));
+  const trail = tryShortForms(search, answered);
+  if (trail) return trail;
   for (const text of otherSpellings(search)) {
     const respelled = buildSearchQuery(text);
     if (!respelled) continue;
@@ -349,7 +433,7 @@ export function respellName(search: NameSearch): Respelling | undefined {
     const named = rowidsOf(
       handle,
       finder.search,
-      `(${within(identityColumns, matches.join(' AND '))}) AND (${within(['name'], matches.join(' OR '))})`,
+      `(${within([...identityColumns, 'state'], matches.join(' AND '))}) AND (${within(['name'], matches.join(' OR '))})`,
     );
     if (named.size === 0) continue;
     const found = sortOut(rerun(respelled)).shown;
@@ -357,7 +441,7 @@ export function respellName(search: NameSearch): Respelling | undefined {
       return { count: found.length, text };
     }
   }
-  return undefined;
+  return correctName(search, answered);
 }
 
 /** Two neighbouring words as one, then one word as two, then one misspelled word put right. */
@@ -373,13 +457,14 @@ function* otherSpellings({ directory, finder, query }: NameSearch): Generator<st
   const { columns: all, identityColumns, townColumns } = SEARCH_INDEXES[finder.search];
   // Keywords hold agency codes such as POCA, which no name has and nobody misspelled.
   const columns = [...identityColumns, ...townColumns, ...('keywords' in all ? ['keywords'] : [])];
-  const isKnown = ({ isGeneric, match }: SearchTerm, i: number) =>
+  const isKnown = ({ isGeneric, match, state }: SearchTerm, i: number) =>
     isGeneric ||
+    state !== undefined ||
     vocabulary.words.has(words[i] as string) ||
     countSearchMatches(directory.handle, finder, within(columns, match)) > 0;
   const misspelled = findMisspelled(terms, isKnown);
   if (misspelled === undefined) return;
-  const nearest = nearestWord(words[misspelled] as string, vocabulary);
+  const nearest = nearWords(words[misspelled] as string, vocabulary)[0]?.word;
   // One of the query's own words is no news, itself included.
   if (nearest === undefined || words.includes(nearest)) return;
   // A word that more records say than are named the other is meant as it is: "biking", not "hiking".
@@ -403,6 +488,6 @@ function findMisspelled(
 ): number | undefined {
   if (terms.length < 2) return undefined;
   const first = terms.findIndex((term, i) => !isKnown(term, i));
-  const isOnly = terms.every((term, i) => i <= first || isKnown(term, i));
-  return first >= 0 && isOnly ? first : undefined;
+  if (first < 0) return undefined;
+  return terms.every((term, i) => i <= first || isKnown(term, i)) ? first : undefined;
 }

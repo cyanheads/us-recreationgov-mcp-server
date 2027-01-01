@@ -32,6 +32,13 @@ const REPEATED = 'zebra larch zebra larch zebra larch';
 
 useDirectory({
   Facilities: appendRows([
+    campground('literal', 'Utah Tammar Lake', { FacilityDescription: OTHER_TEXT }),
+    campground('geographic', 'Tammar Lake', {
+      FacilityLatitude: '39.5',
+      FacilityLongitude: '-111.5',
+    }),
+    campground('path', 'West Tammar Trail', { FacilityDescription: OTHER_TEXT }),
+    campground('other-path', 'Tammar West TR', {}),
     campground('keywords', 'Elk Bend', { Keywords: REPEATED, FacilityDescription: REPEATED }),
     campground('one-word', 'Lone Larch', { Keywords: REPEATED }),
     campground('longer', 'Zebra Larch Horse and Group Camp', { Keywords: 'quartz' }),
@@ -140,6 +147,17 @@ describe('a text search', () => {
 
   it('puts the name that holds a short form as typed first, whatever else it can mean', async () => {
     expect(await campgrounds('dunnart canyon NM')).toEqual(['new-mexico', 'monument']);
+  });
+
+  it('ranks a literal state name first and explains geographic matches only when added', async () => {
+    const query = 'Utah Tammar Lake';
+    expect(await campgrounds(query)).toEqual(['literal', 'geographic']);
+    expect((await call(findCampgroundsTool, { query })).data.notice).toContain('by location');
+    const literal = await call(findCampgroundsTool, { query: 'Utah Tammar Lake basalt' });
+    expect(literal.data.total).toBe(1);
+    expect(literal.data.notice ?? '').not.toContain('by location');
+    expect(await campgrounds('West Tammar TR')).toEqual(['path', 'other-path']);
+    expect(await campgrounds('West Tammar Trail')).toEqual(['path']);
   });
 
   it('puts a campground before its group camp and its shelter', async () => {

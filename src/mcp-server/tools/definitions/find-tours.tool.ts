@@ -28,6 +28,7 @@ import {
   nearSchema,
   optionalFlag,
   optionalText,
+  placeQuery,
   stateSchema,
   stateSourceSchema,
   unreadIds,
@@ -94,8 +95,8 @@ export const findToursTool = tool('recreation_find_tours', {
     'Find ticketed tours by ID, duration, effort, tour distance, and number of steps. Tour distance can include travel by boat or vehicle. Request the description and accessibility sections for walking requirements. The result counts tours left out for missing traits.',
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   input: z.object({
-    query: optionalText(
-      'Words from the tour name, its type, its facility, or the description. Every word must appear.',
+    query: placeQuery(
+      'Words from the tour name, type, facility or description. For pages without details, search the facility name, area or kind.',
     ),
     near: nearSchema,
     state: stateSchema,
@@ -111,7 +112,7 @@ export const findToursTool = tool('recreation_find_tours', {
       return idList(
         0,
         MAX_TOURS,
-        `Up to ${MAX_TOURS} tour IDs from a previous result. Only tours matching the other filters, including facility_ids, are returned.`,
+        `Up to ${MAX_TOURS} tour IDs from a previous result. Intersects with facility_ids and place filters. Only recorded tours can be checked against trait filters.`,
       );
     },
     tour_type: optionalText(
@@ -141,8 +142,23 @@ export const findToursTool = tool('recreation_find_tours', {
     offset: offsetSchema,
   }),
   output: z.object({
-    tours: z.array(tourSchema).describe('Tours on this page.'),
-    total: z.number().describe('Tours that match, across all pages.'),
+    tours: z.array(tourSchema).describe('Recorded tours on this page.'),
+    tours_without_details: z
+      .array(
+        z
+          .object({
+            tour_id: z.string().describe('Tour ID from the page list.'),
+            facility_id: z.string().describe('Facility ID on the page path.'),
+            facility_name: z.string().optional().describe('Facility name when known.'),
+            booking_url: z.string().describe('Tour page for checking details and dates.'),
+          })
+          .describe('A listed tour without a directory record.'),
+      )
+      .optional()
+      .describe(
+        'Pages found by ID or place, repeated on every page outside total. Tour traits are unknown, even when filters are set.',
+      ),
+    total: z.number().describe('Recorded tours that match, across all pages.'),
     next_offset: nextOffsetSchema,
     hidden_unlisted: z
       .number()
@@ -231,6 +247,9 @@ export const findToursTool = tool('recreation_find_tours', {
     });
     return {
       tours: page.tours,
+      ...(page.toursWithoutDetails.length > 0 && {
+        tours_without_details: page.toursWithoutDetails,
+      }),
       total: page.total,
       ...(page.nextOffset !== undefined && { next_offset: page.nextOffset }),
       hidden_unlisted: page.hiddenUnlisted,
@@ -261,7 +280,25 @@ export const findToursTool = tool('recreation_find_tours', {
         body('Directions', tour.directions),
       ),
     );
-    return [{ type: 'text', text: blocks('## Tours', summary, ...rows) }];
+    const pages = result.tours_without_details?.map((tour) =>
+      facts(
+        ['Tour ID', tour.tour_id],
+        ['Facility ID', tour.facility_id],
+        ['Facility', tour.facility_name],
+        ['Booking page', pageLink(tour.booking_url)],
+      ),
+    );
+    return [
+      {
+        type: 'text',
+        text: blocks(
+          '## Tours',
+          summary,
+          ...rows,
+          pages ? blocks('## Tour pages without details', ...pages) : '',
+        ),
+      },
+    ];
   },
 });
 

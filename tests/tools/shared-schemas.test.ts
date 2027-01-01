@@ -479,7 +479,7 @@ describe('what a client is told', () => {
     ]);
     expect(Object.fromEntries(byTool)).toEqual({
       recreation_find_campgrounds: [200, 200, 200, 64, 200],
-      recreation_find_campsites: [64, 64, 200],
+      recreation_find_campsites: [64, 64, 200, 200],
       recreation_find_facilities: [200, 200, 200, 64, 200],
       recreation_get_facilities: [64],
       recreation_find_permit_entries: [64, 64, 200, 200],
@@ -502,6 +502,7 @@ describe('text that is too long', () => {
     [findCampgroundsTool, { activity: LONG }],
     [findCampgroundsTool, { area_id: LONG }],
     [findCampsitesTool, { facility_ids: ['10207636'], loop: LONG }],
+    [findCampsitesTool, { facility_ids: ['10207636'], query: LONG }],
     [findCampsitesTool, { facility_ids: [LONG] }],
     [findCampsitesTool, { campsite_ids: [LONG] }],
     [findPermitEntriesTool, { entry_ids: [LONG] }],

@@ -471,6 +471,8 @@ describe('recreation_find_permit_entries', () => {
         per_facility: [{ entries_published: 3 }],
       });
       expect(data.notice).toContain('Hidden entry IDs: 166.');
+      expect(data.notice).toContain('include_unlisted: true');
+      expect(data.notice).not.toContain('No entry matched.');
       const retry = await find({ ...input, include_unlisted: true, sections: ['parking'] });
       expect(retry.data.entries).toMatchObject([{ entry_id: '166', parking: expect.any(String) }]);
       expect(retry.text).not.toContain('**Description**');

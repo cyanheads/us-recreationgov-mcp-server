@@ -18,6 +18,7 @@ import {
   type Near,
   type PlaceFilters,
   readNames,
+  rowidsOf,
 } from './filters.js';
 import { joinNames, plural, roundMiles } from './phrasing.js';
 import {
@@ -130,6 +131,8 @@ export interface ZeroHitContext {
   directory: Directory;
   filters: PlaceFilters;
   finder: Finder;
+  /** A separate notice already names these matches and explains how to show them. */
+  hiddenMatches: number;
   /** Hidden records excluded: they don't come back when a filter goes. */
   misses: readonly NearMiss[];
   /** The bits of `restoredBy`; {@link filterNames} of the filters, then the finder's own. */
@@ -150,6 +153,7 @@ export function describeZeroHit({
   directory,
   filters,
   finder,
+  hiddenMatches,
   misses,
   names = filterNames(filters),
   noun,
@@ -183,7 +187,7 @@ export function describeZeroHit({
   const nameById = readNames(directory, finder.table, shown);
   const nameOf = ({ id }: Candidate) => nameById.get(id) ?? id;
 
-  const sentences = [`No ${noun.one} matched.`];
+  const sentences = hiddenMatches > 0 ? [] : [`No ${noun.one} matched.`];
   if (scope) sentences.push(scope);
   if (remedy) {
     const { count, filter, nearest: closest } = remedy;
@@ -262,20 +266,34 @@ function describeNames(list: string, isPartial: boolean): string {
   return `${isPartial ? ', including ' : ': '}${list}`;
 }
 
-/** The spelling of a name the caller may have meant, when nothing that matched is called what the query says. */
+/** Explain location-only matches and offer another spelling when none of the matches has the requested name. */
 export function describeOtherName(
   filters: PlaceFilters,
   noun: Noun,
+  shown: readonly Candidate[],
   search: Omit<NameSearch, 'query'>,
 ): string[] {
   const { search: query } = filters;
-  const respelled = query && respellName({ ...search, query });
-  if (!respelled) return [];
+  if (!query) return [];
+  const geography: string[] = [];
+  for (const { state, text } of query.terms) {
+    if (!state) continue;
+    const { finder, directory } = search;
+    const literal = rowidsOf(directory.handle, finder.search, state.literal);
+    if (shown.some((row) => !literal.has(row.rowid))) {
+      geography.push(
+        `Some results match "${text}" by location (${state.code}) even though their text lacks it.`,
+      );
+    }
+  }
+  const respelled = respellName({ ...search, query });
+  if (!respelled) return geography;
   const { count, text } = respelled;
   const asked = query.terms.map((term) => term.text).join(' ');
   // Another filter may have left out a record of that very name.
   const record = `${filterNames(filters).length > 1 ? 'matching ' : ''}${noun.one}`;
   return [
+    ...geography,
     `No ${record} is named "${asked}"; spelled "${text}", the query matches ${count.toLocaleString('en-US')}.`,
   ];
 }

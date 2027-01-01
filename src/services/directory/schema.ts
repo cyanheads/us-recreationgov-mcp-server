@@ -8,7 +8,7 @@
 import { EQUIPMENT } from './types.js';
 
 /** Raise on any change to the tables or to the meaning of a stored value; each version has its own folder. */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 /** Tables, without secondary indexes. `STRICT` turns a mistyped value into a failed build. */
 export const TABLES_SQL = `
@@ -247,6 +247,7 @@ export type SearchTable = 'area_fts' | 'entry_fts' | 'entry_rank_fts' | 'facilit
  */
 const FACILITY_KIND_SQL = `CASE facility.kind
           WHEN 'other' THEN NULL
+          WHEN 'permit' THEN CASE WHEN facility.raw_type = 'Vehicle Permit' THEN 'vehicle permit' ELSE 'permit' END
           WHEN 'day_pass' THEN 'day_pass day_use'
           WHEN 'timed_entry' THEN 'timed_entry ticket'
           WHEN 'ticket' THEN 'ticket' || CASE WHEN EXISTS (
@@ -256,17 +257,24 @@ const FACILITY_KIND_SQL = `CASE facility.kind
 // Keep RIDB's placeholder on the record, but never use it to identify an entry or permit.
 const ZONE_SQL = "NULLIF(NULLIF(trim(permit_entry.zone), '') COLLATE NOCASE, 'Unknown')";
 
+/** unicode61 treats private-use characters as letters. Reserve one for index-only words. */
+export const INDEX_PREFIX = '\u{E000}';
+/** The trailing digit keeps Porter from stemming different codes to the same word. */
+export const stateToken = (code: string) => `${INDEX_PREFIX}state${code}0`;
+const statesOf = (table: 'area' | 'facility') =>
+  `(SELECT group_concat(printf('${stateToken('%s')}', value), ' ') FROM json_each(${table}.states)) AS state`;
+
 /**
  * BM25 counts every indexed token in document length, even in a zero-weight
  * column. Keep a zone-free score so that publishing a zone doesn't demote
  * one of two otherwise identical entry codes.
  */
 const ENTRY_TEXT: SearchIndex = {
-  columns: { name: 10, district: 3, town: 2, facility_name: 2, kind: 1, description: 1 },
+  columns: { name: 10, district: 3, town: 2, facility_name: 2, kind: 1, description: 1, state: 0 },
   identityColumns: ['name', 'facility_name', 'kind'],
   townColumns: ['district', 'town'],
   rowsSql: `SELECT permit_entry.rowid AS doc, permit_entry.name, permit_entry.district, permit_entry.town, facility.name AS facility_name, permit_entry.description,
-        ${ZONE_SQL} AS zone, 'permit ' || permit_entry.type AS kind
+        ${ZONE_SQL} AS zone, 'permit ' || permit_entry.type AS kind, ${statesOf('facility')}
       FROM permit_entry JOIN facility ON facility.id = permit_entry.facility_id
       WHERE permit_entry.rowid > ? ORDER BY permit_entry.rowid LIMIT ?`,
 };
@@ -285,14 +293,17 @@ export const SEARCH_INDEXES: Readonly<Record<SearchTable, SearchIndex>> = {
       area_name: 3,
       city: 2,
       part_names: 2,
+      site_names: 2,
+      amenities: 1,
+      state: 0,
       zones: 3,
       kind: 1,
       description: 1,
     },
     identityColumns: ['name', 'area_name', 'zones', 'kind'],
     townColumns: ['city'],
-    rowsSql: `SELECT facility.rowid AS doc, facility.name, facility.keywords, area.name AS area_name, facility.city, facility.description,
-        ${FACILITY_KIND_SQL} AS kind,
+    rowsSql: `SELECT facility.rowid AS doc, facility.id AS facility_id, facility.name, facility.keywords, area.name AS area_name, facility.city, facility.description,
+        ${FACILITY_KIND_SQL} AS kind, ${statesOf('facility')},
         (SELECT group_concat(part.name, ' ') FROM (
           SELECT name FROM tour WHERE facility_id = facility.id
           UNION SELECT name FROM permit_entry WHERE facility_id = facility.id) AS part) AS part_names,
@@ -301,18 +312,17 @@ export const SEARCH_INDEXES: Readonly<Record<SearchTable, SearchIndex>> = {
       WHERE facility.rowid > ? ORDER BY facility.rowid LIMIT ?`,
   },
   area_fts: {
-    columns: { name: 10, keywords: 5, description: 1 },
+    columns: { name: 10, keywords: 5, description: 1, state: 0 },
     identityColumns: ['name'],
     townColumns: [],
-    rowsSql:
-      'SELECT rowid AS doc, name, keywords, description FROM area WHERE rowid > ? ORDER BY rowid LIMIT ?',
+    rowsSql: `SELECT rowid AS doc, name, keywords, description, ${statesOf('area')} FROM area WHERE rowid > ? ORDER BY rowid LIMIT ?`,
   },
   tour_fts: {
-    columns: { name: 10, facility_name: 4, kind: 1, description: 1 },
+    columns: { name: 10, facility_name: 4, kind: 1, description: 1, state: 0 },
     identityColumns: ['name', 'facility_name', 'kind'],
     townColumns: [],
     rowsSql: `SELECT tour.rowid AS doc, tour.name, facility.name AS facility_name, tour.description,
-        'tour ' || tour.type || ' ' || facility.kind AS kind
+        'tour ' || tour.type || ' ' || facility.kind AS kind, ${statesOf('facility')}
       FROM tour JOIN facility ON facility.id = tour.facility_id
       WHERE tour.rowid > ? ORDER BY tour.rowid LIMIT ?`,
   },
@@ -339,18 +349,46 @@ export const foldApostrophes = (text: string) =>
 export const joinApostrophes = (folded: string) =>
   folded.replace(/(?<=[\p{L}\p{M}])'(?=\p{L})/gu, '');
 
+/** Porter stems accessibility to access. Keep the original for broad searches and phrase order. */
+export const ACCESSIBILITY_TOKEN = `${INDEX_PREFIX}accessible0`;
+const ACCESSIBILITY = new Set([
+  'accessible',
+  'accessibility',
+  'accessibly',
+  // Whole-word variants found in the daily export.
+  'accessable',
+  'accesible',
+  'acessable',
+  'accessble',
+  'accessibilty',
+  'accesable',
+  'accessibiliy',
+  'accesibile',
+  'accessibile',
+  'accessbile',
+]);
+
+/** True for a whole word asking for accessibility, including RIDB misspellings. */
+export const isAccessibility = (word: string) => ACCESSIBILITY.has(word.toLowerCase());
+
 /**
  * A field as it is indexed. The tokenizer splits `O'Brien` in two, so the joined
  * form follows at the end, where it parts no words that are published together.
  */
 export function indexText(text: string): string {
   const folded = foldApostrophes(text);
-  if (joinApostrophes(folded) === folded) return folded;
-  const joined = folded.split(/[\s,]+/).flatMap((word) => {
-    const whole = joinApostrophes(word);
-    return whole === word ? [] : [whole];
-  });
-  return `${folded} ${[...new Set(joined)].join(' ')}`;
+  const joined =
+    joinApostrophes(folded) === folded
+      ? []
+      : folded.split(/[\s,]+/).flatMap((word) => {
+          const whole = joinApostrophes(word);
+          return whole === word ? [] : [whole];
+        });
+  const extra = [...new Set(joined)];
+  for (const [word] of folded.matchAll(/[\p{L}\p{M}\p{N}]+/gu)) {
+    if (isAccessibility(word)) extra.push(ACCESSIBILITY_TOKEN);
+  }
+  return extra.length ? `${folded} ${extra.join(' ')}` : folded;
 }
 
 /** A match's rank by its text, lowest first. */

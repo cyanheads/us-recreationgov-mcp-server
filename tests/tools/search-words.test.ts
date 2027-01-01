@@ -12,7 +12,7 @@ import { findCampgroundsTool } from '@/mcp-server/tools/definitions/find-campgro
 import { findFacilitiesTool } from '@/mcp-server/tools/definitions/find-facilities.tool.js';
 import { findPermitEntriesTool } from '@/mcp-server/tools/definitions/find-permit-entries.tool.js';
 import { findToursTool } from '@/mcp-server/tools/definitions/find-tours.tool.js';
-import { appendRows, call, plain, useDirectory } from './harness.js';
+import { appendRows, call, fail, plain, recoveryOf, useDirectory } from './harness.js';
 
 const facility = (
   FacilityID: string,
@@ -112,6 +112,27 @@ const OHIO = { FacilityLatitude: '40.2', FacilityLongitude: '-82.7' };
 
 useDirectory({
   Facilities: appendRows([
+    campground('mesa-day', 'Agave Mesa', UTAH),
+    campground('mesa-text', 'Agave Utah', OHIO),
+    campground('quoll-access', 'Quoll Boat Access', UTAH),
+    campground('quoll-ramp', 'Quoll Ramp', {
+      ...UTAH,
+      ...says('Accessible by boat. A wheelchair fits.'),
+    }),
+    facility('quoll-th', 'Quoll Pass TH', 'Facility', UTAH),
+    facility('quoll-tr', 'Quoll TR 7', 'Facility', UTAH),
+    facility('quoll-word', 'Quoll Summit', 'Facility', says('Quoll trail 7')),
+    facility('quoll-name', 'Great Quoll Mountains', 'Facility'),
+    facility('quoll-near', 'Quollsley', 'Facility', says('Great quollx mountains')),
+    facility('quoll-used', 'Quollx Lake', 'Facility'),
+    facility('quoll-accessble', 'Quollx Accessble Roof', 'Facility'),
+    facility('fen', 'Silver Bower', 'Ticket Facility', UTAH),
+    facility('fen-permit', 'Silver Bower', 'Permit', UTAH),
+    facility('ridge', 'Sable Ridge', 'Facility', { ParentRecAreaID: 'willow' }),
+    facility('different', 'Sable Ridgex', 'Facility'),
+    facility('ordinal', 'Seasonal', 'Facility', says('April 15 th')),
+    facility('split-head', 'Trail Head', 'Facility', says('Quoll Pass Trail Head')),
+    facility('bike', 'Mountain Hiking', 'Facility'),
     // One place, one record of each kind, none of which says what it is.
     campground('campground', 'Numbat Bend'),
     facility('permit', 'Numbat Rim', 'Permit'),
@@ -203,6 +224,7 @@ useDirectory({
   ]),
   // The record that says "bilby wood" has a site of each type; one of the two named Bilbywood has a standard one.
   Campsites: appendRows([
+    { ...site('mesa-site', 'mesa-day', 'STANDARD NONELECTRIC'), TypeOfUse: 'Day' },
     site('s1', 'bilby-text', 'STANDARD NONELECTRIC'),
     site('s2', 'bilby-text', 'YURT'),
     site('s3', 'bilby-1', 'CABIN NONELECTRIC'),
@@ -212,6 +234,8 @@ useDirectory({
     { ...site('s7', 'mulgalara', 'STANDARD NONELECTRIC'), TypeOfUse: 'Day' },
   ]),
   Tours: appendRows([
+    tour('tower', 'fen', 'Tower', 'Walk', 'Accessible by boat'),
+    tour('bowery', 'desk', 'Bowery', 'Walk'),
     tour('depths', 'ticket', 'Numbat Depths', 'Cave Tour'),
     tour('climb', 'ticket', 'Numbat Climb', 'Hike'),
     tour('seat', 'shuttle', 'Numbat Seat', 'Entry Ticket'),
@@ -225,6 +249,9 @@ useDirectory({
     tour('saddle', 'desk', 'Saddle (NM)', 'Hike'),
   ]),
   PermitEntrances: appendRows([
+    entry('capital', 'fen-permit', 'Washington', 'Trailhead'),
+    entry('tower', 'fen-permit', 'Tower', 'Trailhead', 'Accessible by boat'),
+    entry('bowery', 'yallara', 'Bowery', 'Trailhead'),
     entry('gap', 'permit', 'Numbat Gap', 'Trailhead'),
     entry('bilby', 'permit', 'Bilbywood Gap', 'Trailhead'),
     entry('bilby-text', 'permit', 'Quiet Gap', 'Trailhead', 'A bilby lives in the wood.'),
@@ -233,6 +260,8 @@ useDirectory({
     entry('saddle', 'yallara', 'Saddle (NM)', 'Trailhead'),
   ]),
   RecAreas: appendRows([
+    { RecAreaID: 'willow', RecAreaName: 'Willow Reserve', Enabled: 'true' },
+    { RecAreaID: 'willowx', RecAreaName: 'Willowx', Enabled: 'true' },
     { RecAreaID: 'kaluta', RecAreaName: 'Kalutawood Refuge', Enabled: 'true' },
     { RecAreaID: 'ochoco', RecAreaName: 'Ochoco NF-Ochoco East', Enabled: 'true' },
     { RecAreaID: 'saddle', RecAreaName: 'Saddle (NM)', Enabled: 'true' },
@@ -270,6 +299,133 @@ const facilities = async (query: string) =>
   (await call(findFacilitiesTool, { query })).data.facilities.map((row) => row.facility_id);
 const campgrounds = async (query: string) =>
   (await call(findCampgroundsTool, { query })).data.campgrounds.map((row) => row.facility_id);
+
+describe('search by state, access and name', () => {
+  it.each([findToursTool, findPermitEntriesTool])(
+    'finds the parent name and state on $name',
+    async (tool: AnyToolDefinition) => {
+      const { data, text } = await call(tool, { query: 'Silver Bowery UT' });
+      expect(data.notice).toContain('Spelled "Silver bower UT"');
+      expect(plain(text)).toContain('Spelled "Silver bower UT"');
+      const corrected = await call(tool, {
+        query: 'Silver Bower accessible UT',
+        sections: ['basics'],
+      });
+      expect(corrected.data.total).toBe(1);
+      expect(corrected.data.notice).toContain('by location');
+      expect((await call(tool, { query: 'Silver Bower OH' })).data.total).toBe(0);
+    },
+  );
+
+  it.each(['Washington DC', 'Washington, DC', 'Washington D.C.'])(
+    'does not correct %s to the state of Washington',
+    async (query) => {
+      const scope = { facility_ids: [], entry_ids: [] };
+      const { data, text } = await call(findPermitEntriesTool, { ...scope, query });
+      expect(data.total).toBe(0);
+      expect(data.notice).not.toMatch(/spelled "washington"/i);
+      expect(text).not.toMatch(/spelled "washington"/i);
+      expect(
+        (await call(findPermitEntriesTool, { ...scope, query: 'Washington' })).data.total,
+      ).toBeGreaterThan(0);
+    },
+  );
+
+  it('prefers an abbreviated name to a split in the description', async () => {
+    const { data } = await call(findFacilitiesTool, { query: 'Quoll Pass trailhead' });
+    expect(data.notice).toContain('Spelled "Quoll Pass TH", the query matches 1');
+    expect(await facilities('Quoll Pass T.H.')).toEqual(['quoll-th']);
+    expect(await facilities('Quoll TR 7')).toEqual(['quoll-tr', 'quoll-word']);
+    expect(
+      (await call(findFacilitiesTool, { query: 'Quoll trail 7', state: 'OH' })).data.notice,
+    ).not.toContain('Quoll TR');
+  });
+
+  it.each([
+    'April 15 trailhead',
+    'Sable Willowx',
+    'mountain biking',
+    'Quollx Lake',
+    'Quollx campground',
+  ])('does not suggest another place for %s', async (query) => {
+    expect((await call(findFacilitiesTool, { query })).data.notice ?? '').not.toMatch(/spelled/i);
+  });
+
+  it('explains location only for campgrounds that survive the site filters', async () => {
+    const query = 'Agave Utah';
+    const overnight = await call(findCampgroundsTool, { query });
+    expect(overnight.data.campgrounds).toMatchObject([{ facility_id: 'mesa-text' }]);
+    expect(overnight.data.notice ?? '').not.toContain('by location');
+    expect(overnight.text).not.toContain('by location');
+    const all = await call(findCampgroundsTool, { query, usage: 'any' });
+    expect(all.data.total).toBe(2);
+    expect(all.data.notice).toContain('by location (UT)');
+    expect(all.text).toContain('by location (UT)');
+  });
+
+  it('keeps state notices on a page past the end', async () => {
+    const { data } = await call(findCampgroundsTool, {
+      query: 'Quoll UT campground',
+      limit: 500,
+      offset: 2,
+    });
+    expect(data.total).toBe(2);
+    expect(data.notice).toContain('past the end');
+    expect(data.notice).toContain('by location');
+    const failure = await fail(findCampgroundsTool, { query: 'Quoll UT', state: 'Utha' });
+    const hint = recoveryOf(findCampgroundsTool, 'unknown_state');
+    expect(failure.data).toMatchObject({ reason: 'unknown_state', recovery: { hint } });
+    expect(failure.text).toContain(hint);
+  });
+
+  it('requires both terms of wheelchair-accessible and keeps index tokens private', async () => {
+    expect(await campgrounds('Quoll wheelchair-accessible UT')).toEqual(['quoll-ramp']);
+    expect(await campgrounds('Quoll wheelchair-accessible OH')).toEqual([]);
+    for (const word of ['accessible0', 'stateUT0', '\u{E000}accessible0', '\u{E000}stateUT0']) {
+      expect(await facilities(word)).toEqual([]);
+    }
+  });
+  it.each([
+    'accessible',
+    'accessibility',
+    'accessibly',
+    'accessable',
+    'accesible',
+    'acessable',
+    'accessble',
+    'accessibilty',
+    'accesable',
+    'accessibiliy',
+    'accesibile',
+    'accessibile',
+    'accessbile',
+  ])('matches %s to other spellings in RIDB', async (word) => {
+    expect(await facilities(`Quollx ${word}`)).toEqual(['quoll-accessble']);
+  });
+  it('separates accessibility from access', async () => {
+    expect(await campgrounds('Quoll accessible')).toEqual(['quoll-ramp']);
+  });
+
+  it('finds places whose text omits their state', async () => {
+    expect((await campgrounds('Quoll Utah')).sort()).toEqual(['quoll-access', 'quoll-ramp']);
+  });
+
+  it('suggests a trail abbreviation when there is a description match', async () => {
+    const { data } = await call(findFacilitiesTool, { query: 'Quoll trail 7' });
+    expect(data.notice).toContain('spelled "Quoll TR 7", the query matches 2');
+  });
+
+  it('corrects a word another place uses', async () => {
+    const { data } = await call(findFacilitiesTool, { query: 'Great Quollx Mountains' });
+    expect(data.notice).toContain('spelled "Great quoll Mountains"');
+  });
+
+  it('keeps boat access, the full trail word and an explicit state filter literal', async () => {
+    expect((await campgrounds('Quoll access')).sort()).toEqual(['quoll-access', 'quoll-ramp']);
+    expect(await facilities('Quoll trail 7')).toEqual(['quoll-word']);
+    expect((await call(findCampgroundsTool, { query: 'Quoll', state: 'OH' })).data.total).toBe(0);
+  });
+});
 
 describe('the word for a kind', () => {
   it.each<[word: string, found: string[]]>([

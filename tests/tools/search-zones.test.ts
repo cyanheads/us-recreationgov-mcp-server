@@ -25,7 +25,13 @@ const entry = (
 useDirectory({
   Facilities: appendRows(
     [
-      { FacilityID: 'ridge', FacilityName: 'Pika Ridge', FacilityTypeDescription: 'Permit' },
+      {
+        FacilityID: 'ridge',
+        FacilityName: 'Pika Ridge',
+        FacilityTypeDescription: 'Permit',
+        FacilityLatitude: '39.5',
+        FacilityLongitude: '-111.5',
+      },
       {
         FacilityID: 'other',
         FacilityName: 'Pika Flats',
@@ -75,6 +81,12 @@ it('keeps the code and zone distinct and leaves placeholder zones out of search'
 });
 
 it('places an exact entry name before the zone and the zone before descriptive text', async () => {
+  const located = await call(findPermitEntriesTool, {
+    query: 'Ochre Crags UT',
+    facility_ids: [],
+    entry_ids: [],
+  });
+  expect(located.data.entries.map((row) => row.entry_id)).toEqual(['zone', 'mentions']);
   const query = 'Ochre Crags';
   const { data } = await call(findPermitEntriesTool, { query, facility_ids: [], entry_ids: [] });
   expect(data.entries.map((row) => row.entry_id)).toEqual(['name', 'zone', 'mentions']);

@@ -23,8 +23,8 @@ import {
   agencySchema,
   areaIdSchema,
   choiceList,
+  facilityQuery,
   includeUnlistedSchema,
-  optionalText,
   stateSchema,
   typedFacilityOutput,
 } from './_shared-schemas.js';
@@ -35,9 +35,7 @@ export const findFacilitiesTool = tool('recreation_find_facilities', {
     'Find any Recreation.gov facility by name, place, or kind: wilderness and river permits, timed entry, tour desks, day passes, Christmas tree permits, venues, visitor centers, trailheads, picnic areas, and boat ramps. For campgrounds by site traits use recreation_find_campgrounds.',
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   input: z.object({
-    query: optionalText(
-      'Words from the name, keywords, area, city, kind, description, tour or permit entry names, or permit zones. Every word must appear.',
-    ),
+    query: facilityQuery,
     kinds: choiceList(
       FACILITY_KINDS,
       "Kinds of facility. Any one listed is enough. Some permits are filed as campground, ticket, or timed_entry, so if one doesn't turn up under permit, search again without kinds. Trailheads, picnic areas, and boat ramps are other; find them by name.",

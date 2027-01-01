@@ -5,11 +5,14 @@
  */
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { STATES } from '@/services/directory/state-locator.js';
 import { buildSearchQuery, shortenedQueries } from '@/services/query/fts-query.js';
 import { type LoadedFixture, loadFixture } from '../../fixtures/export-fixture.js';
 import { growthOf } from '../directory/regex-steps.js';
 
 const matchOf = (text: string) => buildSearchQuery(text)?.match;
+const withState = (literal: string, code: string) =>
+  `(${literal} OR state:"\u{E000}state${code}0")`;
 const NUL = String.fromCodePoint(0);
 
 describe('buildSearchQuery', () => {
@@ -49,7 +52,7 @@ describe('buildSearchQuery', () => {
     [
       'a word repeated in other spellings once',
       "Hawai'i Hawaii Hawai\u{2BB}i",
-      `("Hawai'i" OR "Hawaii")`,
+      withState(`("Hawai'i" OR "Hawaii")`, 'HI'),
     ],
     ['a word repeated with other accents once', 'Caf\u{E9} cafe\u{301} cafe', '"cafe"'],
     ['a control character as a space', `half${NUL}dome`, '"half" AND "dome"'],
@@ -75,7 +78,9 @@ describe('buildSearchQuery', () => {
     const group = `("${short}" OR "${long}")`;
     expect(matchOf(short)).toBe(group);
     // Written as people write it: in capitals, with a period.
-    expect(matchOf(`${short.toUpperCase()}.`)).toBe(group);
+    expect(matchOf(`${short.toUpperCase()}.`)).toBe(
+      short === 'mt' ? withState(group, 'MT') : group,
+    );
     if (long.includes(' ')) expect([...shortenedQueries(long)]).toContain(short.toUpperCase());
     if (!long.includes(' ')) expect(matchOf(long)).toBe(group);
   });
@@ -117,13 +122,16 @@ describe('buildSearchQuery', () => {
     ['mtns', 'mountain'],
     ['pt', 'point'],
     ['rec', 'recreation'],
+    ['th', 'trailhead'],
+    ['tr', 'trail'],
   ])('looks for %s written out as %s too', (short, ...long) => {
     const forms = [short, ...long].map((form) => `"${form}"`).join(' OR ');
     expect(matchOf(short)).toBe(`(${forms})`);
-    expect(matchOf(`${short.toUpperCase()}.`)).toBe(`(${forms})`);
+    const asCode = (literal: string) => (short === 'nm' ? withState(literal, 'NM') : literal);
+    expect(matchOf(`${short.toUpperCase()}.`)).toBe(asCode(`(${forms})`));
     // With a mark after every letter it may be published that way as well.
     const dotted = `${[...short.toUpperCase()].join('.')}.`;
-    expect(matchOf(dotted)).toBe(`(${forms} OR "${dotted}")`);
+    expect(matchOf(dotted)).toBe(asCode(`(${forms} OR "${dotted}")`));
     for (const name of long) expect([...shortenedQueries(name)]).toContain(short.toUpperCase());
   });
 
@@ -189,6 +197,31 @@ describe('buildSearchQuery', () => {
   });
 });
 
+describe('a state in the query', () => {
+  const states = (query: string) =>
+    buildSearchQuery(query)?.terms.flatMap((term) => term.state?.code ?? []);
+  it.each(STATES)('reads $name anywhere and $code at the end', ({ name, code }) => {
+    expect(states(`${name} park`)).toEqual([code]);
+    expect(states(code)).toEqual([code]);
+    expect(states(`park (${code}) campground`)).toEqual(code === 'IN' ? [] : [code]);
+    expect(states(`${code} park`)).toEqual([]);
+  });
+  it.each([
+    ['Washington, D.C.', 'DC'],
+    ['Hawaiʻi', 'HI'],
+    ['United States Virgin Islands', 'VI'],
+    ['Virgin Islands', 'VI'],
+  ])('recognizes %s as one name', (name, code) => {
+    expect(states(name)).toEqual([code]);
+  });
+  it.each(['Mt Hood', 'camping near me', 'permit id', 'is it ok', 'Mt. Whitney IN'])(
+    'keeps %s literal',
+    (text) => {
+      expect(states(text)).toEqual([]);
+    },
+  );
+});
+
 describe('shortenedQueries', () => {
   it.each([
     ['Mountains-Desert Peaks', 'MTNS-Desert Peaks'],
@@ -223,6 +256,7 @@ describe('the cost of a query twice as long', () => {
   it.each([
     ...["'", "a'", "a'b ", "a's", 's ', 'a s ', 's)', ' ', 'e\u{301}', "\u{2BB}a'"],
     ...['-', '.', '\n', 'nm ', 'nm\n', 'nm-', 'n.', '(nm', '-nm ', 'rec/a '],
+    ...['West Virginia ', 'accessible-', 'TH ', '  \r\n', '§1 x'],
   ])('is about twice as high for %j over and over', async (unit) => {
     expect(await growthOf((length) => buildSearchQuery(unit.repeat(length)))).toBeLessThan(2.5);
   });

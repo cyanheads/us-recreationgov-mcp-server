@@ -17,6 +17,11 @@ function pageKind(path: string): ListedKind {
   return TOUR_PATH.test(path) ? 'tour' : 'facility';
 }
 
+/** Facility segment of a path classified by TOUR_PATH, for both ticket and timed-entry pages. */
+export function tourParent(path: string): string {
+  return path.slice(path.indexOf('/', 1) + 1, path.lastIndexOf('/ticket/'));
+}
+
 /** One version of `listed.json`, indexed by record. */
 export class ListedIndex {
   /** Files the sitemap index names; undefined before the first one was read. */
@@ -29,6 +34,9 @@ export class ListedIndex {
     facility: new Map(),
     tour: new Map(),
   };
+
+  /** Known paths by tour ID, including pages without a corresponding export row. */
+  readonly tourPaths: ReadonlyMap<string, string> = this.#paths.tour;
 
   constructor(pages: ListedPages | undefined) {
     const files = Object.values(pages?.files ?? {});

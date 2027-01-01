@@ -59,7 +59,7 @@ const MCCOY_CREEK = '239049';
 const COCONINO_TREES = '0761fcb1-ebb8-11ea-895c-7e0f799b6940';
 /** Zion Mystery Canyon: 4 applications for December 2024, and no permit rows for it. */
 const MYSTERY_CANYON = '4251916';
-/** A vehicle permit booked in fiscal year 2025 that the export lacks, so it has no name. */
+/** A vehicle permit booked in fiscal year 2025 that the export lacks. */
 const VEHICLE_PERMIT = '250848';
 /** One early-access draw, for a campground. */
 const NORTH_PINES = '232449';
@@ -97,6 +97,8 @@ const LOTTERY_FACILITIES = [
 ];
 
 const SMALL_COUNT_NOTICE = 'A month with under 10 bookings gives only its count.';
+const RATE_NOTICE =
+  'Nightly and per-stay amounts are estimates before tax for the whole fiscal year. Totals can include cancellations and do not identify individual fees or current or seasonal prices.';
 const WITHHELD_NOTICE =
   'For a lottery month or early-access draw with fewer than 10 applications, the first and last application dates are withheld.';
 const ISSUED_NOTICE =
@@ -214,6 +216,21 @@ describe('recreation_get_booking_history', () => {
     expect(data.facilities[0]?.bookings_fy).toBe(total);
   });
 
+  it('keeps June desk totals in a mixed request past the last lottery page', async () => {
+    const { data } = await read({
+      facility_ids: [MAMMOTH_CAVE, ADVANCED_LOTTERY, '232123'],
+      arrival_months: [6],
+      limit: 1,
+      offset: 100,
+      order: 'fewest',
+    });
+    expect(data.facilities[0]?.reservations).toMatchObject([
+      { month: '2025-06', bookings: 24158, lead_days: { p50: 3, p90: 29 } },
+    ]);
+    expect(data.facilities[1]?.lottery?.by_date).toEqual([]);
+    expect(data.next_offset).toBeUndefined();
+  });
+
   it('reads a ticket desk without a length of stay', async () => {
     const { facility, text } = await readOne(MAMMOTH_CAVE);
     expect(facility.reservations).toHaveLength(12);
@@ -249,10 +266,10 @@ describe('recreation_get_booking_history', () => {
     expect(data.notice).toBe(TREE_NOTICE);
   });
 
-  it('reads a facility the export lacks, without a name', async () => {
+  it('uses the historical name for a vehicle permit absent from the export', async () => {
     const { data, facility, text } = await readOne(VEHICLE_PERMIT);
     expect(facility).toMatchObject({ facility_id: VEHICLE_PERMIT, found: true });
-    expect(facility).not.toHaveProperty('name');
+    expect(facility.name).toBe('Clear Creek Management Area');
     // Without its kind no path can be built, and no page list has been read.
     expect(facility).not.toHaveProperty('booking_url');
     expect(facility.reservations).toHaveLength(12);
@@ -262,7 +279,7 @@ describe('recreation_get_booking_history', () => {
       inventory_type: 'VEHICLE_PERMIT',
       median_nights: 0,
     });
-    expect(text).toContain(`### ${VEHICLE_PERMIT}\n`);
+    expect(text).toContain('### Clear Creek Management Area\n');
     expect(data).not.toHaveProperty('notice');
   });
 
@@ -471,7 +488,9 @@ describe('recreation_get_booking_history', () => {
       expect(sum(facility.reservations.map(({ bookings }) => bookings))).toBe(10_559);
       const record = await call(getFacilitiesTool, { facility_ids: [NORTH_PINES] });
       expect(record.data.facilities[0]?.bookings_fy).toBe(10_559);
-      expect(data.notice).toBe(`${EARLY_ACCESS_NOTICE} ${windowNotice(NORTH_PINES_LABEL)}`);
+      expect(data.notice).toBe(
+        `${RATE_NOTICE} ${EARLY_ACCESS_NOTICE} ${windowNotice(NORTH_PINES_LABEL)}`,
+      );
       expect(text).toContain('| 2025-01-02 | 8190 | 2024-11-25 | 2024-12-15 |');
     });
 
@@ -504,7 +523,7 @@ describe('recreation_get_booking_history', () => {
       expect(facility.reservations).toEqual([]);
       expect(facility.early_access_lotteries).toHaveLength(1);
       expect(data.notice).toBe(
-        `${NORTH_PINES_LABEL} has no arrivals in the months asked for; its months are 2024-10, 2025-04, 2025-05, 2025-06, 2025-07, 2025-08, and 2025-09. ${EARLY_ACCESS_NOTICE} ${windowNotice(NORTH_PINES_LABEL)}`,
+        `${NORTH_PINES_LABEL} has no arrivals in the months asked for; its months are 2024-10, 2025-04, 2025-05, 2025-06, 2025-07, 2025-08, and 2025-09. ${RATE_NOTICE} ${EARLY_ACCESS_NOTICE} ${windowNotice(NORTH_PINES_LABEL)}`,
       );
     });
 
@@ -514,7 +533,7 @@ describe('recreation_get_booking_history', () => {
         limit: 1,
       });
       expect(notice).toBe(
-        `${ISSUED_NOTICE} ${NO_APPLICATIONS_NOTICE} ${EARLY_ACCESS_NOTICE} ${windowNotice(`${NORTH_PINES_LABEL} and ${ADVANCED_LABEL}`)}`,
+        `${RATE_NOTICE} ${ISSUED_NOTICE} ${NO_APPLICATIONS_NOTICE} ${EARLY_ACCESS_NOTICE} ${windowNotice(`${NORTH_PINES_LABEL} and ${ADVANCED_LABEL}`)}`,
       );
     });
   });
@@ -618,7 +637,7 @@ describe('recreation_get_booking_history', () => {
     expect(facility.reservations[0]).toMatchObject({ bookings: 17 });
     expect(facility.reservations[0]).not.toHaveProperty('busiest_booking_dates');
     expect(data.notice).toBe(
-      'A month without busiest_booking_dates had no day with more than one booking.',
+      `A month without busiest_booking_dates had no day with more than one booking. ${RATE_NOTICE}`,
     );
   });
 
@@ -797,6 +816,31 @@ describe('recreation_get_booking_history', () => {
       ],
     };
 
+    it('checks the parent on listed tour links and reports thin months only when returned', async () => {
+      publishPages(directory.mirrorDir, {
+        '/tour/sitemap1.xml.gz': [
+          '/ticket/234640/ticket/106',
+          '/ticket/other/ticket/93',
+          '/ticket/10088514/ticket/10088515',
+        ],
+      });
+      const june = await readOne(MAMMOTH_CAVE, { arrival_months: [6], by_tour: true });
+      expect(june.data.tours?.find((t) => t.tour_id === '106')?.booking_url).toBe(
+        'https://www.recreation.gov/ticket/234640/ticket/106',
+      );
+      expect(june.data.tours?.find((t) => t.tour_id === '93')).not.toHaveProperty('booking_url');
+      expect(june.data.notice).not.toContain(SMALL_COUNT_NOTICE);
+      const august = await readOne(MAMMOTH_CAVE, { arrival_months: [8], by_tour: true });
+      expect(august.data.tours?.find((t) => t.tour_id === '94')?.reservations).toEqual([
+        { month: '2025-08', inventory_type: 'TICKET', bookings: 9 },
+      ]);
+      expect(august.data.notice?.split(SMALL_COUNT_NOTICE)).toHaveLength(2);
+      const unnamed = await readOne('10088514', { by_tour: true });
+      const first = unnamed.data.tours?.find((t) => t.tour_id === '10088515');
+      expect(first?.booking_url).toBe('https://www.recreation.gov/ticket/10088514/ticket/10088515');
+      expect(first).not.toHaveProperty('name');
+    });
+
     it('send nobody to a page that isn’t there', async () => {
       publishPages(directory.mirrorDir, pages);
       const { data, facility, text } = await readOne(FLOYD_COLLINS);
@@ -814,14 +858,14 @@ describe('recreation_get_booking_history', () => {
       // Glacier's page is in none of the lists above.
       const facility_ids = [GLACIER, NORTH_PINES, FLOYD_COLLINS, ADVANCED_LOTTERY, PINEGROVE];
       expect(await noticeOf({ facility_ids, limit: 1 })).toBe(
-        `${SMALL_COUNT_NOTICE} ${ISSUED_NOTICE} ${NO_APPLICATIONS_NOTICE} ${WITHHELD_NOTICE} ${EARLY_ACCESS_NOTICE} ${windowNotice(`${NORTH_PINES_LABEL} and ${ADVANCED_LABEL}`)} No booking page is listed today for "Glacier National Park Wilderness Permits" (${GLACIER}) or ${FLOYD_COLLINS_LABEL}.`,
+        `${SMALL_COUNT_NOTICE} ${RATE_NOTICE} ${ISSUED_NOTICE} ${NO_APPLICATIONS_NOTICE} ${WITHHELD_NOTICE} ${EARLY_ACCESS_NOTICE} ${windowNotice(`${NORTH_PINES_LABEL} and ${ADVANCED_LABEL}`)} No booking page is listed today for "Glacier National Park Wilderness Permits" (${GLACIER}) or ${FLOYD_COLLINS_LABEL}.`,
       );
     });
 
     it('give a page to a facility that only they and the history have', async () => {
       const { facility } = await readOne(VEHICLE_PERMIT);
       expect(facility.booking_url).toBe('https://www.recreation.gov/vehiclepermits/250848');
-      expect(facility).not.toHaveProperty('name');
+      expect(facility.name).toBe('Clear Creek Management Area');
       // One the history lacks too can't be told from a mistyped ID.
       const unbooked = await readOne('unbooked');
       expect(unbooked.facility).toEqual({
@@ -860,13 +904,62 @@ describe('recreation_get_booking_history without a directory', () => {
 
   const FROM_HISTORY = [PINEGROVE, ADVANCED_LOTTERY, NORTH_PINES, VEHICLE_PERMIT];
 
+  it('gives whole-year rates and only the requested tour months without opening a directory', async () => {
+    const { data, text } = await read({
+      facility_ids: ['232123', MAMMOTH_CAVE, '232447', '231935', '232250', '255240'],
+      arrival_months: [6],
+      by_tour: true,
+      offset: 100,
+      order: 'most',
+      limit: 1,
+    });
+    const [whitney, mammoth, upper, yurts, serrano, rv] = data.facilities;
+    expect(whitney?.nightly_rates).toContainEqual({
+      raw_type: 'STANDARD NONELECTRIC',
+      nightly_usd: 34,
+      per_stay_usd: 8,
+      bookings: 1429,
+      bookings_examined: 2351,
+    });
+    expect(upper?.nightly_rates).toContainEqual(
+      expect.objectContaining({ nightly_usd: 36, per_stay_usd: 0 }),
+    );
+    expect(yurts?.nightly_rates).toContainEqual(
+      expect.objectContaining({ raw_type: 'YURT', nightly_usd: 106.23, per_stay_usd: 107 }),
+    );
+    expect(serrano?.nightly_rates).toBeUndefined();
+    expect(rv?.nightly_rates?.find((row) => row.raw_type === 'RV ELECTRIC')).toBeUndefined();
+    expect(text).toContain('before tax');
+    expect(mammoth?.reservations[0]?.bookings).toBe(24158);
+    expect(data.tours).toHaveLength(17);
+    expect(data.tours?.find((t) => t.tour_id === '106')).toMatchObject({
+      facility_id: MAMMOTH_CAVE,
+      name: 'Frozen Niagara',
+      reservations: [{ month: '2025-06', bookings: 1078, lead_days: { p50: 22, p90: 42 } }],
+    });
+    expect(data.tours?.some((t) => t.booking_url)).toBe(false);
+    expect(data.notice).toContain('5 bookings');
+    expect(text).toContain('Frozen Niagara');
+  });
+
+  it('suggests the breakdown only when multiple historical products match', async () => {
+    const { data } = await readOne(MAMMOTH_CAVE, { arrival_months: [6] });
+    expect(data.tours).toBeUndefined();
+    expect(data.notice).toContain('by_tour');
+    expect((await readOne('232447', { by_tour: false })).data.notice).not.toContain('by_tour');
+    expect(
+      (await fail(getBookingHistoryTool, { facility_ids: [MAMMOTH_CAVE], by_tour: 'sometimes' }))
+        .text,
+    ).toContain('by_tour');
+  });
+
   it('answers for every facility the history holds, and links no page', async () => {
     const { data, text } = await read({ facility_ids: FROM_HISTORY, limit: 1 });
     expect(data.facilities.map(({ found, name }) => [found, name])).toEqual([
       [true, 'PINEGROVE'],
       [true, 'Enchantment Permit Area Advanced Lottery'],
       [true, 'North Pines Campground'],
-      [true, undefined],
+      [true, 'Clear Creek Management Area'],
     ]);
     for (const facility of data.facilities) expect(facility).not.toHaveProperty('booking_url');
     expect(data).toMatchObject({ fiscal_year: 2025, attribution: expect.any(String) });
@@ -874,7 +967,7 @@ describe('recreation_get_booking_history without a directory', () => {
     expect(data).not.toHaveProperty('sitemap_date');
     expect(text).not.toContain('Directory as of');
     expect(data.notice).toBe(
-      `${ISSUED_NOTICE} ${NO_APPLICATIONS_NOTICE} ${EARLY_ACCESS_NOTICE} These lottery windows are from fiscal year 2025; check the current window on Recreation.gov.`,
+      `${RATE_NOTICE} ${ISSUED_NOTICE} ${NO_APPLICATIONS_NOTICE} ${EARLY_ACCESS_NOTICE} These lottery windows are from fiscal year 2025; check the current window on Recreation.gov.`,
     );
   });
 

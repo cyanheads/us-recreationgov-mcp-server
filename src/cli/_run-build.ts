@@ -21,6 +21,7 @@ import { SCHEDULED_DEADLINE_MS } from '@/services/directory/job-runner.js';
 import { describeFailure, frameworkLog as log } from '@/services/directory/log.js';
 import { CRAWL_DELAY_MS, syncSitemaps } from '@/services/directory/sitemap-sync.js';
 import { SITE_URL } from '@/services/directory/types.js';
+import { getVehiclePermits } from '@/services/history/booking-history.js';
 
 /** A build run by hand gets twice as long as one the server starts. */
 const OPERATOR_BUILD_MS = 60 * 60_000;
@@ -37,7 +38,7 @@ folder in your cache directory.
 `;
 
 /** The hosts a build reads and how fast; tests point it at a local stand-in. */
-export interface BuildSources extends Pick<BuildOptions, 'minimumRows'> {
+export interface BuildSources extends Pick<BuildOptions, 'minimumRows' | 'getVehiclePermits'> {
   crawlDelayMs: number;
   exportUrl: string;
   siteUrl: string;
@@ -69,7 +70,7 @@ interface Command {
  */
 export async function runBuild(
   args: string[],
-  sources: Partial<BuildSources> = {},
+  sources: Partial<BuildSources> = { getVehiclePermits },
 ): Promise<number> {
   const command = readCommand(args);
   if (typeof command === 'number') return command;

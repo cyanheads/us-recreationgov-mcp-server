@@ -27,6 +27,7 @@ import {
   parseVehicles,
   parseWaterProximity,
 } from './parse-values.js';
+import { siteAmenity } from './site-attributes.js';
 import { type Pair, SitePairs } from './site-pairs.js';
 import { classifySiteType, isManagementType, namedPower } from './site-types.js';
 import { isInStateBounds, type Point } from './state-locator.js';
@@ -95,12 +96,16 @@ const DETAILED_EQUIPMENT: ReadonlySet<string> = new Set([
 
 /** What a facility's campsite records say about the facility. */
 export interface FacilitySites {
+  /** Amenity names from public sites only. */
+  amenities: Set<string>;
   /** Oldest creation date, YYYY-MM-DD. */
   firstCreated: string | null;
   latSum: number;
   /** Sites with coordinates, and the sums their mean is taken from. */
   located: number;
   lonSum: number;
+  /** Distinct public site and loop names. */
+  siteNames: Set<string>;
 }
 
 /** What the campsite members held, for the build's checks, counts, and log. */
@@ -195,7 +200,7 @@ export async function loadCampsites(
       const published = parsePoint(lat, lon);
       // Testing all 133,000 sites against the state polygons would add seconds to a build.
       const point = published && (isInStateBounds(published) ? published : repairPoint(published));
-      noteSite(facilities, facilityId, point, parseDate(created));
+      const sites = noteSite(facilities, facilityId, point, parseDate(created));
       if (isManagementType(rawType)) {
         managementSites++;
         return;
@@ -205,8 +210,14 @@ export async function loadCampsites(
       const values = new Map(
         attributePairs.filter(([name, value]) => name.trim() !== '' && value.trim() !== ''),
       );
-      for (const attribute of values.keys()) {
+      const siteName = cleanText(name);
+      const siteLoop = cleanText(loop);
+      addSiteName(sites.siteNames, siteName);
+      addSiteName(sites.siteNames, siteLoop);
+      for (const [attribute, value] of values) {
         attributeSites.set(attribute, (attributeSites.get(attribute) ?? 0) + 1);
+        const amenity = siteAmenity(attribute, value);
+        if (amenity) sites.amenities.add(amenity);
       }
       const type = classifySiteType(rawType);
       if (!type.mapped) unmappedTypes.set(rawType, (unmappedTypes.get(rawType) ?? 0) + 1);
@@ -225,8 +236,8 @@ export async function loadCampsites(
       insert([
         id,
         facilityId,
-        cleanText(name) ?? UNNAMED,
-        cleanText(loop),
+        siteName ?? UNNAMED,
+        siteLoop,
         type.type,
         JSON.stringify(type.also),
         rawType.trim(),
@@ -279,15 +290,80 @@ export async function loadCampsites(
   };
 }
 
+/** Exclude labels made entirely of codes, site types or instructions. */
+const GENERIC = new Set([
+  'and',
+  'area',
+  'backpacking',
+  'cabin',
+  'camp',
+  'campground',
+  'camping',
+  'campsite',
+  'campsites',
+  'day',
+  'double',
+  'electric',
+  'group',
+  'groupsite',
+  'grp',
+  'hike',
+  'host',
+  'loop',
+  'lower',
+  'main',
+  'management',
+  'multi',
+  'none',
+  'nonelectric',
+  'only',
+  'pavilion',
+  'pay',
+  'picnic',
+  'scan',
+  'scanpay',
+  'shelter',
+  'single',
+  'singles',
+  'site',
+  'sites',
+  'standard',
+  'tent',
+  'unknown',
+  'unnamed',
+  'upper',
+  'use',
+  'walk',
+]);
+
+function addSiteName(names: Set<string>, raw: string | null): void {
+  if (!raw) return;
+  const name = raw.toLowerCase().replace(/\s+/g, ' ');
+  if (names.has(name)) return;
+  for (const [word] of name.matchAll(/[\p{L}\p{N}]+/gu)) {
+    if (word.length >= 3 && /^\p{L}+$/u.test(word) && !GENERIC.has(word)) {
+      names.add(copyString(name));
+      return;
+    }
+  }
+}
+
 function noteSite(
   facilities: Map<string, FacilitySites>,
   facilityId: string,
   point: { lat: number; lon: number } | null,
   created: string | null,
-): void {
+): FacilitySites {
   let sites = facilities.get(facilityId);
   if (!sites) {
-    sites = { firstCreated: null, located: 0, latSum: 0, lonSum: 0 };
+    sites = {
+      amenities: new Set(),
+      siteNames: new Set(),
+      firstCreated: null,
+      located: 0,
+      latSum: 0,
+      lonSum: 0,
+    };
     facilities.set(copyString(facilityId), sites);
   }
   if (created && (sites.firstCreated === null || created < sites.firstCreated)) {
@@ -298,4 +374,5 @@ function noteSite(
     sites.latSum += point.lat;
     sites.lonSum += point.lon;
   }
+  return sites;
 }

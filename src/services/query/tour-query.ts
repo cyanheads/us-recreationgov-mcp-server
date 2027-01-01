@@ -28,6 +28,7 @@ import { tourPage } from './page-url.js';
 import { joinNames, plural, quoteName, roundMiles } from './phrasing.js';
 import { present, sectionPicker } from './present.js';
 import { describeUnstated } from './site-filters.js';
+import { findTourPages, type TourWithoutDetails } from './tour-pages.js';
 import type { Noun } from './zero-hit.js';
 
 const TOURS: Noun = { one: 'tour', many: 'tours' };
@@ -109,6 +110,7 @@ export interface TourPage extends FinderPage {
    */
   leftOutUnrecorded: Record<string, number>;
   tours: TourResult[];
+  toursWithoutDetails: TourWithoutDetails[];
 }
 
 /**
@@ -120,14 +122,16 @@ export function findTours(directory: Directory, search: TourSearch): TourPage {
   const { handle } = directory;
   const { facilityIds, includeUnlisted, limit, maxSteps, offset, sections } = search;
   const { area_id, near, query, state } = search;
-  const filters = placeFilters(handle, { area_id, near, query, state }, 'facility');
+  const filters = placeFilters(directory, { area_id, near, query, state }, 'facility');
+  const pages = findTourPages(directory, filters, facilityIds, search.tourIds);
+  const hasPages = pages.notices.length > 0;
   if (search.tourIds.length > 0) {
     addListFilter(filters, 'tour_ids', 'tour.id', search.tourIds);
   }
   if (facilityIds.length > 0) {
     addListFilter(filters, 'facility_ids', 'tour.facility_id', facilityIds);
   }
-  addTourType(handle, filters, search.tourType);
+  addTourType(handle, filters, search.tourType, hasPages);
   if (search.accessible !== undefined) {
     const { accessible } = search;
     addFilter(filters, 'accessible', accessible, 'tour.accessible = ?', accessible ? 1 : 0);
@@ -143,15 +147,16 @@ export function findTours(directory: Directory, search: TourSearch): TourPage {
       sortOut(open).shown.filter(({ rowid }) => ((unrecorded.get(rowid) ?? 0) >> bit) & 1).length,
   );
 
-  const asked = describeFacilities(directory, facilityIds);
+  const asked = describeFacilities(directory, facilityIds, pages.parents);
   const page = readFinderPage(directory, {
     candidates: open.filter(isJudged),
     filters,
     finder: TOUR_FINDER,
     includeUnlisted,
-    isExplained: asked.isFruitless,
+    // Without a recorded ID to look for, widening the radius cannot recover a missing point.
+    isExplained: asked.isFruitless || (pages.onlyPageIds && pages.accounted.size > 0),
     limit,
-    noun: TOURS,
+    noun: hasPages ? { one: 'recorded tour', many: 'recorded tours' } : TOURS,
     offset,
     pinned: ['facility_ids', 'tour_ids'],
   });
@@ -159,16 +164,18 @@ export function findTours(directory: Directory, search: TourSearch): TourPage {
     ...page,
     leftOutUnrecorded: Object.fromEntries(traits.map((name, bit) => [name, leftOut[bit] ?? 0])),
     tours: readTours(directory, page.records, sections),
+    toursWithoutDetails: pages.rows,
     notices: [
       ...asked.notices,
       ...describeSelectedIds(
         directory,
         'tour',
-        search.tourIds,
+        search.tourIds.filter((id) => !pages.accounted.has(id)),
         search.unreadFacilityIds,
         open,
         isJudged,
       ),
+      ...pages.notices,
       ...page.notices,
       ...(maxSteps === undefined ? [] : describeStepless(directory, page.shown, sections)),
       ...describeUnstated(traits, leftOut, TOURS),
@@ -179,7 +186,12 @@ export function findTours(directory: Directory, search: TourSearch): TourPage {
 // ── Filters ─────────────────────────────────────────────────────────────
 
 /** `cave` and `cave tour` both name `Cave Tour`. A type no tour has matches nothing. */
-function addTourType(handle: ReadHandle, filters: PlaceFilters, text: string | undefined): void {
+function addTourType(
+  handle: ReadHandle,
+  filters: PlaceFilters,
+  text: string | undefined,
+  hasPages: boolean,
+): void {
   if (text === undefined) return;
   const types = handle
     .prepare<{ type: string }>('SELECT DISTINCT type FROM tour ORDER BY type')
@@ -191,7 +203,7 @@ function addTourType(handle: ReadHandle, filters: PlaceFilters, text: string | u
     types.find((type) => fold(type) === `${target} tour`);
   if (!match) {
     filters.notices.push(
-      `No tour has the type "${text}"; the types are ${joinNames(types.map(quoteName))}.`,
+      `No ${hasPages ? 'recorded tour' : 'tour'} has the type "${text}"; the types are ${joinNames(types.map(quoteName))}.`,
     );
   }
   addFilter(filters, 'tour_type', match ?? text, 'tour.type = ?', match ?? text);
@@ -326,14 +338,15 @@ function readTours(
 function describeFacilities(
   directory: Directory,
   ids: readonly string[],
+  pageParents: ReadonlySet<string>,
 ): { isFruitless: boolean; notices: string[] } {
   const rows = readFacilityRows<FacilityListRow & { tour_count: number }>(directory, ids, [
     'tour_count',
   ]);
-  const unknown = ids.filter((id) => !rows.has(id));
-  const bare = [...rows.values()].filter((row) => row.tour_count === 0);
+  const unknown = ids.filter((id) => !rows.has(id) && !pageParents.has(id));
+  const bare = [...rows.values()].filter((row) => row.tour_count === 0 && !pageParents.has(row.id));
   return {
-    isFruitless: ids.length > 0 && unknown.length + bare.length === ids.length,
+    isFruitless: ids.length > 0 && ![...rows.values()].some((row) => row.tour_count > 0),
     notices: [
       ...describeUnknownFacilities(directory, unknown),
       ...(bare.length > 0

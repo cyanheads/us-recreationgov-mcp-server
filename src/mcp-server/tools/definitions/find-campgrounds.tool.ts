@@ -23,10 +23,10 @@ import {
   areaIdSchema,
   choice,
   facilityOutput,
+  facilityQuery,
   includeUnlistedSchema,
   offByDefault,
   optionalFlag,
-  optionalText,
   SITE_USAGES,
   siteFilterInputs,
   stateSchema,
@@ -39,9 +39,7 @@ export const findCampgroundsTool = tool('recreation_find_campgrounds', {
     "Find federal campgrounds, cabins, lookouts, yurts, and group sites whose individual sites meet the need: rig type and length, hookups, amps, group size, accessibility. Each result counts the sites that match and those whose fit the published data can't settle. Pass coordinates for a place; this tool does not geocode. Results describe the directory, not open dates.",
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   input: z.object({
-    query: optionalText(
-      'Words from the name, keywords, area, kind, description or permit zones. Every word must appear.',
-    ),
+    query: facilityQuery,
     near: nearBesideOrderSchema,
     state: stateSchema,
     agency: agencySchema,

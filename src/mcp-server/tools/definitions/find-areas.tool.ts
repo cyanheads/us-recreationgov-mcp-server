@@ -29,7 +29,7 @@ import {
   lastUpdatedSchema,
   linksOutput,
   nearSchema,
-  optionalText,
+  placeQuery,
   stateSchema,
   stateSourceSchema,
   unreadIds,
@@ -92,7 +92,7 @@ export const findAreasTool = tool('recreation_find_areas', {
     'Find national forests, parks, BLM districts, wildlife refuges, and lake projects, with counts of what each contains. The area_id works as a filter on the campground, facility, and tour finders.',
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   input: z.object({
-    query: optionalText('Words from the name, keywords, or description. Every word must appear.'),
+    query: placeQuery('Words from the name, keywords or description.'),
     get area_ids() {
       return idList(0, MAX_AREAS, `Up to ${MAX_AREAS} area IDs, to read known areas.`);
     },

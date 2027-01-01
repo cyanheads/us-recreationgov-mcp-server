@@ -14,7 +14,14 @@ import { idsWithoutHistory, LOTTERY_ORDERS, readBookings } from '@/services/quer
 import { directoryEnrichment, directoryTrailer, enrichDirectory } from './_enrichment.js';
 import { applyLimit, limitSchema, nextOffsetSchema, offsetSchema } from './_page-limit.js';
 import { blocks, facts, pageLink, record, table } from './_render.js';
-import { applyIdCap, choice, idList, monthList, unreadIds } from './_shared-schemas.js';
+import {
+  applyIdCap,
+  choice,
+  idList,
+  monthList,
+  offByDefault,
+  unreadIds,
+} from './_shared-schemas.js';
 
 const reservationSchema = z
   .object({
@@ -125,7 +132,7 @@ const facilitySchema = z
     name: z
       .string()
       .optional()
-      .describe('Name as published. Absent for the few facilities the RIDB export lacks.'),
+      .describe('Facility name from the directory or reservation archive when known.'),
     found: z.boolean().describe('Whether the history or the directory has this facility.'),
     booking_url: z
       .string()
@@ -136,6 +143,34 @@ const facilitySchema = z
     reservations: z
       .array(reservationSchema)
       .describe('Bookings by arrival month. Empty when none are on record.'),
+    nightly_rates: z
+      .array(
+        z
+          .object({
+            raw_type: z.string().describe('Site type in the reservation archive.'),
+            nightly_usd: z
+              .number()
+              .describe(
+                'Estimated nightly amount in US dollars, from the increase between the most common one-night and two-night totals.',
+              ),
+            per_stay_usd: z
+              .number()
+              .describe(
+                'Estimated fixed amount per stay in US dollars. Individual fees cannot be identified.',
+              ),
+            bookings: z
+              .number()
+              .describe('Bookings at the most common total for their stay length.'),
+            bookings_examined: z
+              .number()
+              .describe('Undiscounted one- to three-night bookings with positive totals examined.'),
+          })
+          .describe('One site type with consistent increases in the most common pre-tax totals.'),
+      )
+      .optional()
+      .describe(
+        'Whole fiscal year estimates before tax, independent of arrival_months. Cancellations may be included. These are neither current nor seasonal prices.',
+      ),
     lottery: lotterySchema
       .optional()
       .describe(
@@ -156,7 +191,7 @@ const MAX_FACILITIES = 10;
 export const getBookingHistoryTool = tool('recreation_get_booking_history', {
   title: 'Get booking history',
   description:
-    'Read how a facility was booked in one past fiscal year, which the result names: lead times by arrival month, the busiest booking days, and for lotteries applications by month and first-choice date, permits issued, and when people applied, early-access draws included. A past record, not current dates or odds.',
+    'Read one past fiscal year of bookings, including monthly lead times, busiest booking days, optional tour breakdowns, and historical campsite rate estimates. For lotteries, see applications by month and first-choice date, permits issued, and when people applied, including early-access draws. No current prices, dates or odds.',
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   input: z.object({
     get facility_ids() {
@@ -167,7 +202,10 @@ export const getBookingHistoryTool = tool('recreation_get_booking_history', {
       );
     },
     arrival_months: monthList(
-      'Only these calendar months of arrival, 1 to 12, for every month and lottery-date row. Default all.',
+      'Only these calendar months of arrival, 1 to 12, for every month and lottery-date row, including tour months. Default all. nightly_rates always covers the whole fiscal year.',
+    ),
+    by_tour: offByDefault(
+      'Include tours by facility_id with bookings by historical ticket product. Default false. Use recreation_find_tours for duration, effort and steps.',
     ),
     order: choice(
       LOTTERY_ORDERS,
@@ -186,6 +224,34 @@ export const getBookingHistoryTool = tool('recreation_get_booking_history', {
     arrivals_from: z.string().describe('First arrival date covered, YYYY-MM-DD.'),
     arrivals_to: z.string().describe('Last arrival date covered, YYYY-MM-DD.'),
     facilities: z.array(facilitySchema).describe('Facilities in the order asked.'),
+    tours: z
+      .array(
+        z
+          .object({
+            facility_id: z.string().describe('Facility that sold this product.'),
+            tour_id: z
+              .string()
+              .describe('Historical ticket product ID. It may no longer have a tour record.'),
+            name: z
+              .string()
+              .optional()
+              .describe('Tour name when the export matches both product and facility.'),
+            booking_url: z
+              .string()
+              .optional()
+              .describe('Tour page when listed under this facility.'),
+            reservations: z
+              .array(reservationSchema)
+              .describe(
+                'Bookings for the selected arrival months, also counted in facility totals.',
+              ),
+          })
+          .describe('One historical ticket or timed-entry product.'),
+      )
+      .optional()
+      .describe(
+        'Products with bookings in the requested months, grouped by facility in the order asked. Only with by_tour.',
+      ),
     next_offset: nextOffsetSchema.describe(
       'Offset of the next page of lottery dates. Absent when no facility has more.',
     ),
@@ -244,6 +310,7 @@ export const getBookingHistoryTool = tool('recreation_get_booking_history', {
     const history = readBookings(directory, {
       facilityIds: asked.ids,
       arrivalMonths: input.arrival_months,
+      byTour: input.by_tour,
       order: input.order,
       limit,
       offset: input.offset,
@@ -255,6 +322,7 @@ export const getBookingHistoryTool = tool('recreation_get_booking_history', {
       arrivals_from: arrivalsFrom,
       arrivals_to: arrivalsTo,
       facilities: history.facilities,
+      ...(history.tours.length > 0 && { tours: history.tours }),
       ...(history.nextOffset !== undefined && { next_offset: history.nextOffset }),
       ...(asked.unread.length > 0 && { unread_facility_ids: asked.unread }),
     };
@@ -279,11 +347,53 @@ export const getBookingHistoryTool = tool('recreation_get_booking_history', {
           ),
         ]),
         reservationTable(facility.reservations),
+        facility.nightly_rates
+          ? blocks(
+              '**Whole fiscal year estimates before tax (USD)**',
+              table(
+                [
+                  'Site type',
+                  'Nightly',
+                  'Per stay',
+                  'Bookings at usual totals',
+                  'Bookings examined',
+                ],
+                facility.nightly_rates.map((row) => [
+                  row.raw_type,
+                  row.nightly_usd,
+                  row.per_stay_usd,
+                  row.bookings,
+                  row.bookings_examined,
+                ]),
+              ),
+            )
+          : '',
         ...lotteryBlocks(facility.lottery),
         earlyAccessTable(facility.early_access_lotteries),
       ),
     );
-    return [{ type: 'text', text: blocks('## Booking history', summary, ...records) }];
+    const tours = (result.tours ?? []).map((tour) =>
+      blocks(
+        facts(
+          ['Facility ID', tour.facility_id],
+          ['Historical tour ID', tour.tour_id],
+          ['Name', tour.name],
+          ['Tour page', pageLink(tour.booking_url)],
+        ),
+        reservationTable(tour.reservations),
+      ),
+    );
+    return [
+      {
+        type: 'text',
+        text: blocks(
+          '## Booking history',
+          summary,
+          ...records,
+          ...(tours.length ? ['## Historical ticket products', ...tours] : []),
+        ),
+      },
+    ];
   },
 });
 

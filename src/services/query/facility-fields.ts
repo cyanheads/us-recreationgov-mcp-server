@@ -12,7 +12,7 @@ import { roundMiles } from './phrasing.js';
 import { present } from './present.js';
 
 /** The columns {@link facilityFields} reads, for a query over `facility LEFT JOIN area`. */
-const FACILITY_COLUMNS = `facility.id, facility.name, facility.kind, facility.agency,
+const FACILITY_COLUMNS = `facility.id, facility.name, facility.kind, facility.raw_type, facility.agency,
   facility.area_id, area.name AS area_name, facility.states, facility.state_source, facility.lat,
   facility.lon, facility.coord_source, facility.reservable`;
 
@@ -26,6 +26,7 @@ export type FacilityListRow = Pick<
   | 'lat'
   | 'lon'
   | 'name'
+  | 'raw_type'
   | 'reservable'
   | 'state_source'
   | 'states'

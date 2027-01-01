@@ -57,6 +57,17 @@ const tidyId = (value: unknown) => (Number.isSafeInteger(value) ? String(value) 
 export const optionalText = (description: string) =>
   z.preprocess(tidy, z.string().max(MAX_TEXT_LENGTH).optional()).describe(description);
 
+/** The five full-text finders share state alternatives and word matching. */
+export const placeQuery = (fields: string) =>
+  optionalText(
+    `${fields} All search terms must match. A state name or trailing uppercase code can match the record's state. Use state for a strict filter. In longer queries IN remains a stop word.`,
+  );
+
+/** Both finders use the same facility index, including terms contributed by individual sites. */
+export const facilityQuery = placeQuery(
+  'Words from the name, keywords, area, city, kind, description, tour or permit entry names, permit zones, distinctive site and loop names, or site amenities. An amenity can belong to a different site than the one matching your filters.',
+);
+
 /** An optional record ID. */
 export const optionalId = (description: string) =>
   z.preprocess(tidyId, z.string().max(MAX_ID_LENGTH).optional()).describe(description);
@@ -392,13 +403,19 @@ export const facilityOutput = {
 export const typedFacilityOutput = {
   ...facilityOutput,
   kind: z.enum(FACILITY_KINDS).describe('What it is, as the kinds filter names it.'),
-  raw_type: z.string().describe("RIDB's own type name."),
+  raw_type: z
+    .string()
+    .describe(
+      "RIDB's type name, or Vehicle Permit for a facility supplied by the reservation archive.",
+    ),
   entry_count: z
     .number()
     .describe('Entry points RIDB publishes under it, for recreation_find_permit_entries.'),
   tour_count: z
     .number()
-    .describe('Tours recorded under it, unlisted ones included, for recreation_find_tours.'),
+    .describe(
+      'Tours recorded by RIDB, including unlisted ones. recreation_find_tours separately lists pages without records.',
+    ),
 };
 
 /** RIDB dates the record as a whole, including bulk changes. */

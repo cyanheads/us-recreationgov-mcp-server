@@ -105,7 +105,10 @@ type TypedFacilityOutput = FacilityOutput &
 export const typedFacilityLines = (facility: TypedFacilityOutput): string[] => [
   facts(
     ['Kind', facility.kind],
-    ['RIDB type', facility.raw_type],
+    [
+      facility.raw_type === 'Vehicle Permit' ? 'Reservation archive type' : 'RIDB type',
+      facility.raw_type,
+    ],
     ['Entry points', facility.entry_count],
     ['Tours', facility.tour_count],
   ),

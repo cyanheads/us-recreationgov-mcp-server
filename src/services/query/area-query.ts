@@ -15,6 +15,7 @@ import {
   readAddresses,
   readLinks,
 } from './entity-details.js';
+import { describeOtherIds } from './facility-ids.js';
 import {
   addListFilter,
   type Candidate,
@@ -90,7 +91,7 @@ export interface AreaPage extends Omit<FinderPage, 'hiddenUnlisted'> {
 export function findAreas(directory: Directory, search: AreaSearch): AreaPage {
   const { activity, agency, areaIds, include, limit, near, offset, query, state } = search;
   const { handle } = directory;
-  const filters = placeFilters(handle, { activity, agency, near, query, state }, 'area');
+  const filters = placeFilters(directory, { activity, agency, near, query, state }, 'area');
   if (areaIds.length > 0) addListFilter(filters, 'area_ids', 'area.id', areaIds);
   const known = new Set(
     handle
@@ -115,7 +116,10 @@ export function findAreas(directory: Directory, search: AreaSearch): AreaPage {
     notFound,
     notices: [
       ...(notFound.length > 0
-        ? [`No area has the ID ${joinNames(notFound, 'or')}; search with query to find its ID.`]
+        ? [
+            `No area has the ID ${joinNames(notFound, 'or')}; search with query to find its ID.`,
+            ...describeOtherIds(directory, notFound),
+          ]
         : []),
       ...page.notices,
       ...(near

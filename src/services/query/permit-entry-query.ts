@@ -91,7 +91,7 @@ export function findPermitEntries(
   search: PermitEntrySearch,
 ): FinderPage & { entries: PermitEntryResult[]; facilities: PermitFacility[] } {
   const { facilityIds, includeUnlisted, limit, offset, query, state } = search;
-  const filters = placeFilters(directory.handle, { query, state }, 'facility');
+  const filters = placeFilters(directory, { query, state }, 'facility');
   if (search.entryIds.length > 0) {
     addListFilter(filters, 'entry_ids', 'permit_entry.id', search.entryIds);
   }
@@ -154,6 +154,7 @@ function readPermitFacilities(directory: Directory, ids: readonly string[]): Per
 }
 
 type EntryRow = PermitEntryRow & {
+  raw_type: string;
   facility_name: string;
   kind: FacilityKind;
   reservable: SqlBoolean;
@@ -167,7 +168,7 @@ function readEntries(
   const wants = sectionPicker(sections);
   const rows = directory.handle
     .prepare<EntryRow>(
-      `SELECT permit_entry.*, facility.name AS facility_name, facility.kind, facility.reservable
+      `SELECT permit_entry.*, facility.name AS facility_name, facility.kind, facility.raw_type, facility.reservable
        FROM permit_entry JOIN facility ON facility.id = permit_entry.facility_id
        WHERE permit_entry.id IN (SELECT value FROM json_each(?))`,
     )

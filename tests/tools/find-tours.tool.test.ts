@@ -756,6 +756,29 @@ describe('recreation_find_tours', () => {
   describe('page lists', () => {
     const HIDDEN = ['1008', '101', '108', '109', '122', '124', '142', '2', '45', '97'];
 
+    it('retains the nearest recorded match when other pages have no location', async () => {
+      publishPages(directory.mirrorDir, {
+        '/tour/sitemap1.xml.gz': ['/ticket/233266/ticket/101'],
+        '/timedentry_tour/sitemap1.xml.gz': ['/timed-entry/10086910/ticket/unplaced'],
+      });
+      for (const tour_ids of [[], ['unplaced', '101']]) {
+        const input = {
+          tour_ids,
+          near: { ...AT_MAMMOTH_CAVE, radius_miles: 50 },
+          tour_type: 'Pass',
+        };
+        const { data, text } = await find(input);
+        expect(data.notice).toContain('without a location for near');
+        expect(data.notice).toContain(
+          'nearest recorded tour is "Adult Annual Pass" at 347.6 miles',
+        );
+        expect(text).toContain('near.radius_miles: 348 reaches it.');
+        expect(await ids({ ...input, near: { ...AT_MAMMOTH_CAVE, radius_miles: 348 } })).toEqual([
+          '101',
+        ]);
+      }
+    });
+
     it('hide nothing while one is missing', async () => {
       const { '/tour/sitemap1.xml.gz': _, ...read } = REAL_PAGES;
       publishPages(directory.mirrorDir, read, { unread: ['/tour/sitemap1.xml.gz'] });
@@ -792,8 +815,10 @@ describe('recreation_find_tours', () => {
       const { data } = await find(input);
       expect(data).toMatchObject({ tours: [], total: 0, hidden_unlisted: 1 });
       expect(data.notice).toMatch(
-        /^1 unlisted tour matches: "Discovery in the Dark Headlamp Tour"\. It has no page today; repeat with include_unlisted: true\. No tour matched\./,
+        /^1 unlisted tour matches: "Discovery in the Dark Headlamp Tour"\. It has no page today; repeat with include_unlisted: true\./,
       );
+      expect(data.notice).not.toContain('No tour matched.');
+      expect(data.notice).toContain('Alone,');
       expect(await ids({ ...input, include_unlisted: true })).toEqual(['122']);
     });
 
